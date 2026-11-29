@@ -99,6 +99,7 @@ El proyecto está mantenido por [KiritoAPT2](https://github.com/KiritoAPT2).
 | | | Dedicatoria |
 | :-: | :-: | :---------- |
 | 🫶 | 1 | **TeamAnimax** — Por el apoyo incondicional y los buenos momentos. Esto también es suyo. |
+| 🎵 | 2 | **BitChord** y la comunidad open-source — Por servir de base técnica bajo licencia GPLv3. |
 
 ## <samp><a id="licencia"></a>Licencia</samp>
 
