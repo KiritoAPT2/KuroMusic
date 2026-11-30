@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/KiritoAPT2/KuroMusic/releases/latest"><img src="./.github/badges/release.svg" alt="Release"></a>
-  <a href="https://github.com/KiritoAPT2/KuroMusic/releases"><img src="./.github/badges/downloads.svg" alt="Descargas"></a>
+  <a href="https://github.com/KiritoAPT2/KuroMusic/releases"><img src="https://img.shields.io/github/downloads/KiritoAPT2/KuroMusic/total?label=Descargas&color=10B981" alt="Descargas"></a>
   <a href="https://github.com/KiritoAPT2/KuroMusic/blob/main/LICENSE"><img src="./.github/badges/license.svg" alt="License"></a>
   <a href="https://t.me/KiritoAPT2"><img src="./.github/badges/telegram.svg" alt="Telegram"></a>
   <a href="https://kiritoapt2.github.io/KuroMusic-Web/"><img src="./.github/badges/website.svg" alt="Website"></a>
