@@ -74,9 +74,9 @@ build_abi() {
         --enable-avfilter \
         --disable-network --disable-everything \
         --enable-decoder="$DECODERS" \
-        ${EXTRA_CONFIGURE:-} $6 >/dev/null
-    make -j"$JOBS" >/dev/null
-    make install >/dev/null
+        ${EXTRA_CONFIGURE:-} $6
+    make -j"$JOBS"
+    make install
 
     local out="$REPO/app/src/main/jniLibs/$abi"
     mkdir -p "$out"
