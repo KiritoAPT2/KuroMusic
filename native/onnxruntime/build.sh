@@ -22,7 +22,7 @@
 #
 # Runs on Linux, e.g. WSL:
 #   wsl -d Ubuntu -- bash /mnt/d/AndroidPorjects/BitChord/native/onnxruntime/build.sh
-# Needs: git, python3, curl, unzip, zip, cmake >= 3.28 and ninja on PATH (or
+# Needs: git, python3, curl, unzip, cmake >= 3.28 and ninja on PATH (or
 # CMAKE / NINJA), and the Linux Android NDK r27 (ANDROID_NDK).
 set -euo pipefail
 
@@ -119,6 +119,15 @@ for abi in $(ls "$AAR_DIR/jni"); do
 done
 
 rm -f "$OUT" && mkdir -p "$(dirname "$OUT")"
-(cd "$AAR_DIR" && zip -q -r -X "$OUT" .)
+(cd "$AAR_DIR" && python3 -c "
+import zipfile, os, sys
+out = sys.argv[1]
+with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as zf:
+    for root, dirs, files in os.walk('.'):
+        dirs.sort(); files.sort()
+        for f in files:
+            path = os.path.join(root, f)
+            zf.write(path)
+" "$OUT")
 ls -l "$OUT"
 for abi in "${ABIS[@]}"; do ls -l "$AAR_DIR/jni/$abi/"; done
