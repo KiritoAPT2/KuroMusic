@@ -35,8 +35,8 @@ val androidSdk: String? = file("local.properties")
 
 if (androidSdk != null && file(androidSdk).isDirectory) {
     include(":app")
-    include(":tv")
-    include(":wearos")
+    if (file("tv/build.gradle.kts").isFile) include(":tv")
+    if (file("wearos/build.gradle.kts").isFile) include(":wearos")
 } else {
     logger.lifecycle("No Android SDK found — building the desktop targets only.")
 }
