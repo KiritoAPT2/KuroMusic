@@ -74,6 +74,16 @@ Puedes [descargar](https://github.com/KiritoAPT2/KuroMusic/releases) la última 
 > [!TIP]
 > **¿No sabes qué APK descargar?** Descarga **`KuroMusic.apk`** (es la versión universal, funciona en todos los teléfonos Android). Si quieres una descarga más ligera (~40 MB) para celulares modernos de 64 bits, usa **`KuroMusic-arm64-v8a-release.apk`**.
 
+### Instalar y actualizar con Zapstore
+
+KuroMusic está listada y **reclamada por su desarrollador** en [Zapstore](https://zapstore.dev): la identidad Nostr de **KiritoAPT2** está vinculada al certificado del APK y el relay verifica cada release antes de mostrarlo.
+
+- **[👉 Abrir KuroMusic en Zapstore](https://zapstore.dev/apps/com.kuromusic)**
+- Desarrollador verificado: **KiritoAPT2** (`npub174d8v…qw7zl7`)
+- Certificado: `81e37eb8…643edd7` · Última versión: **2.0** (version code `43`)
+
+O manualmente: instala [Zapstore](https://zapstore.dev/download), busca **KuroMusic** y pulsa **Install**.
+
 ### Actualizar automáticamente con Obtainium
 Si usas **[Obtainium](https://github.com/ImranR98/Obtainium)**, puedes agregar **KuroMusic** con un solo clic para recibir actualizaciones directo desde GitHub Releases:
 
