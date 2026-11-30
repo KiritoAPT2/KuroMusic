@@ -988,13 +988,47 @@ object AppSettings {
     val downloadsAllowedNow: Boolean
         get() = !wifiOnlyDownloads.value || meteredConnection.value != true
 
+    private const val PREFS_NAME = "kuromusic_settings"
+    private const val LEGACY_PREFS_NAME = "bitchord_settings"
+    private const val KEY_MIGRATED_PREFS = "_migrated_from_bitchord"
+
+    /**
+     * Opens the app settings preferences, migrating once from the legacy
+     * `bitchord_settings` file if present so existing users keep their settings.
+     */
+    internal fun openSettingsPrefs(context: Context): SharedPreferences {
+        val newPrefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (!newPrefs.getBoolean(KEY_MIGRATED_PREFS, false)) {
+            val legacyPrefs = context.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE)
+            val legacyEntries = legacyPrefs.all
+            val editor = newPrefs.edit()
+            if (legacyEntries.isNotEmpty()) {
+                for ((key, value) in legacyEntries) {
+                    when (value) {
+                        is Boolean -> editor.putBoolean(key, value)
+                        is Int -> editor.putInt(key, value)
+                        is Long -> editor.putLong(key, value)
+                        is Float -> editor.putFloat(key, value)
+                        is String -> editor.putString(key, value)
+                        is Set<*> -> {
+                            @Suppress("UNCHECKED_CAST")
+                            editor.putStringSet(key, value as Set<String>)
+                        }
+                    }
+                }
+            }
+            editor.putBoolean(KEY_MIGRATED_PREFS, true).commit()
+        }
+        return newPrefs
+    }
+
     /**
      * [authStore] is the application's own, passed in rather than opened again:
      * each open of the encrypted store is a keystore round trip, and a second
      * one here was a measurable slice of cold start.
      */
     fun init(context: Context, authStore: AuthStore) {
-        prefs = context.getSharedPreferences("bitchord_settings", Context.MODE_PRIVATE)
+        prefs = openSettingsPrefs(context)
         this.authStore = authStore
         moveSecretsOutOfSettings()
         com.kuromusic.data.spotify.LocalPlaylistStore.init(context)

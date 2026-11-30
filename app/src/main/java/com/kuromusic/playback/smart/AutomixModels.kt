@@ -47,7 +47,7 @@ object AutomixModels {
      * disk they keep the plain names.
      */
     private const val RELEASE_URL =
-        "https://github.com/KiritoAPT2/KuroMusic/releases/latest/download/model_"
+        "https://github.com/KiritoAPT2/KuroMusic/releases/download/2.0.0/model_"
 
     val BEAT = Model(
         BeatTracker.MODEL_ASSET,
