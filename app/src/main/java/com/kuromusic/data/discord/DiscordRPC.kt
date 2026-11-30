@@ -22,13 +22,13 @@ import java.util.Locale
  * The presence Discord renders from one [updateSong] call:
  *
  * ```
- *   Listening to BitChord          <- activityName, or the app's own name
+ *   Listening to KuroMusic          <- activityName, or the app's own name
  *   ┌────┐  Song title             <- details
  *   │art │  Artist                 <- state
  *   └────┘  Hi-Res Lossless · FLAC · 4608 kbps · 24-bit · 96 kHz
  *           ▁▁▁▁▁▁ 1:04 / 3:47     <- from the timestamps
  *   [ Listen on YouTube Music ]    <- button 1
- *   [ Visit BitChord           ]   <- button 2
+ *   [ Visit KuroMusic           ]   <- button 2
  * ```
  */
 class DiscordRPC(
@@ -119,7 +119,7 @@ class DiscordRPC(
             //
             // A track with no artwork — or with artwork Discord can't reach,
             // which is anything that isn't an http URL — sends none, and Discord
-            // draws the BitChord application's own icon in its place.
+            // draws the KuroMusic application's own icon in its place.
             // Discord fetches it with no fallback, so a YouTube cover goes at
             // the size every video has rather than one an old upload 404s on.
             largeImage = song.artworkAt(ART_PX)
@@ -146,7 +146,7 @@ class DiscordRPC(
     /**
      * The name Discord puts after "Listening to". Taken from the app's own
      * label so it tracks a rename, with the dev flavor's suffix dropped —
-     * a side-by-side dev install should still look like bitchord to everyone
+     * a side-by-side dev install should still look like kuromusic to everyone
      * else on Discord.
      */
     private fun appName(): String =

@@ -1202,7 +1202,7 @@
     <string name="onboarding_sign_in_google">Google로 로그인</string>
     <string name="onboarding_skip_sign_in">로그인 건너뛰기</string>
     <string name="onboarding_back">뒤로</string>
-    <!-- Settings: BitChord for Wear OS -->
+    <!-- Settings: KuroMusic for Wear OS -->
     <string name="wear_os_section">Wear OS용 KuroMusic</string>
     <string name="wear_os_page_title">Wear OS</string>
     <string name="wear_os_your_watches">내 워치</string>

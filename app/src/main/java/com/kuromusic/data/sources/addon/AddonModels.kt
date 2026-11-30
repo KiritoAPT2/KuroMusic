@@ -49,7 +49,7 @@ data class AddonManifest(
      *
      * Read mostly for its *defaults*. The protocol has the host render a form
      * for these and send whatever the user picked back as query parameters on
-     * every request; BitChord draws that form for `quality` alone — see
+     * every request; KuroMusic draws that form for `quality` alone — see
      * [qualityOptions] — and sends the declared defaults for the rest. That is
      * explicitly enough — the spec says an addon "that never reads a setting
      * still behaves correctly", and the default is what the reference host

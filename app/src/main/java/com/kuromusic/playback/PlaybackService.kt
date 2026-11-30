@@ -829,7 +829,7 @@ class PlaybackService : MediaLibraryService() {
     )
 
     /**
-     * The BitChord watch app as the speaker — the same model as Cast: the phone
+     * The KuroMusic watch app as the speaker — the same model as Cast: the phone
      * keeps the queue paused, the watch plays it and owns the clock. See
      * [WearBridge.createSpeaker].
      */
@@ -5480,7 +5480,7 @@ class PlaybackService : MediaLibraryService() {
      * Two measurements, in order of directness:
      *
      *  - **What the decoder says.** `Format.bitrate` is populated for the
-     *    containers that carry the field, which for what BitChord plays means
+     *    containers that carry the field, which for what KuroMusic plays means
      *    MP4/AAC — the 320kbps copy a module served last session reports itself
      *    exactly.
      *  - **What the cache entry weighs.** Opus in WebM, which is what YouTube

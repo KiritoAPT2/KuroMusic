@@ -70,7 +70,7 @@ object MusicOnlyPlayback {
         return isActive() && videoId !in kept.value && videoId !in settled.value
     }
 
-    /** A download has no `bitchord` URI, so it is never converted: it is what's on the device. */
+    /** A download has no `kuromusic` URI, so it is never converted: it is what's on the device. */
     fun wants(item: MediaItem): Boolean = item.localConfiguration?.uri?.let(::holds) == true
 
     /** [videoId] plays as itself: no audio version, or none in time. */
