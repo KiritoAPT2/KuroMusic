@@ -600,3 +600,24 @@ if (providers.gradleProperty("kuro.bundleWear").orNull?.trim() != "false" && fin
         variant.sources.assets?.addGeneratedSourceDirectory(bundle, BundleWearApk::outputDir)
     }
 }
+
+androidComponents.onVariants { variant ->
+    val flavor = variant.productFlavors.firstOrNull { it.first == "env" }?.second ?: return@onVariants
+    val type = variant.buildType ?: return@onVariants
+    variant.outputs.forEach { output ->
+        val impl = output as? com.android.build.api.variant.impl.VariantOutputImpl ?: return@forEach
+        val abi = output.filters.firstOrNull {
+            it.filterType == com.android.build.api.variant.FilterConfiguration.FilterType.ABI
+        }?.identifier
+        val name = buildList {
+            add("KuroMusic")
+            when (flavor) {
+                "foss" -> add("Foss")
+                "dev" -> add("Dev")
+            }
+            if (type == "debug") add("Debug")
+            abi?.let(::add)
+        }.joinToString("-") + ".apk"
+        impl.outputFileName.set(name)
+    }
+}

@@ -1,6 +1,6 @@
 repository: https://github.com/kiritoapt2/kuromusic
 release_source: https://github.com/KiritoAPT2/KuroMusic
-match: '^KuroMusic-foss\.apk$'
+match: '^KuroMusic-Foss\.apk$'
 metadata_sources:
     - fastlane
     - github
