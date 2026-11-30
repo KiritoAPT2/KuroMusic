@@ -16,7 +16,7 @@
 # --disable-everything it carries no filters.
 #
 # Run from any bash with GNU make, e.g. MSYS2 on Windows:
-#   D:/msys64/usr/bin/bash.exe -lc "/d/AndroidPorjects/BitChord/native/ffmpeg/build.sh"
+#   D:/msys64/usr/bin/bash.exe -lc "/d/AndroidProjects/KuroMusic/native/ffmpeg/build.sh"
 # Needs: git, make, a host C compiler (HOST_CC, default gcc — configure only
 # probes it), and an Android NDK (ANDROID_NDK or the one pinned below).
 set -euo pipefail
@@ -36,6 +36,7 @@ case "$(uname -s)" in
     *) HOST=linux-x86_64; EXE= ;;
 esac
 TC="$NDK/toolchains/llvm/prebuilt/$HOST/bin"
+HOST_CC="${HOST_CC:-gcc}"
 JOBS="${JOBS:-$(nproc 2>/dev/null || echo 8)}"
 
 DECODERS=ac4,alac,ac3,eac3,truehd,mlp,dca,flac,mp3,aac,vorbis,opus,pcm_alaw,pcm_mulaw
@@ -61,7 +62,7 @@ build_abi() {
     ./configure \
         --prefix="$prefix" \
         --enable-cross-compile --target-os=android --arch="$arch" --cpu="$cpu" \
-        --host-cc="${HOST_CC:-gcc}" \
+        --host-cc="$HOST_CC" \
         --cc="$TC/clang$EXE" --cxx="$TC/clang++$EXE" \
         --ar="$TC/llvm-ar$EXE" --nm="$TC/llvm-nm$EXE" \
         --ranlib="$TC/llvm-ranlib$EXE" --strip="$TC/llvm-strip$EXE" \
@@ -74,9 +75,9 @@ build_abi() {
         --enable-avfilter \
         --disable-network --disable-everything \
         --enable-decoder="$DECODERS" \
-        ${EXTRA_CONFIGURE:-} $6 >/dev/null
-    make -j"$JOBS" >/dev/null
-    make install >/dev/null
+        ${EXTRA_CONFIGURE:-} $6
+    make -j"$JOBS"
+    make install
 
     local out="$REPO/app/src/main/jniLibs/$abi"
     mkdir -p "$out"

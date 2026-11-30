@@ -3,11 +3,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/KiritoAPT2/KuroMusic/releases/latest"><img src="./.github/badges/release.svg" alt="Release"></a>
-  <a href="https://github.com/KiritoAPT2/KuroMusic/releases"><img src="./.github/badges/downloads.svg" alt="Descargas"></a>
-  <a href="https://github.com/KiritoAPT2/KuroMusic/blob/main/LICENSE"><img src="./.github/badges/license.svg" alt="License"></a>
-  <a href="https://t.me/KiritoAPT2"><img src="./.github/badges/telegram.svg" alt="Telegram"></a>
-  <a href="https://kiritoapt2.github.io/KuroMusic-Web/"><img src="./.github/badges/website.svg" alt="Website"></a>
+  <a href="https://github.com/KiritoAPT2/KuroMusic/releases"><img src="https://img.shields.io/github/downloads/KiritoAPT2/KuroMusic/total?label=Descargas&amp;color=10B981" alt="Descargas" height="20"></a>
+  <a href="https://github.com/KiritoAPT2/KuroMusic/blob/main/LICENSE"><img src="./.github/badges/license.svg" alt="License" height="20"></a>
+  <a href="https://t.me/KiritoAPT2"><img src="./.github/badges/telegram.svg" alt="Telegram" height="20"></a>
+  <a href="https://kiritoapt2.github.io/KuroMusic-Web/"><img src="./.github/badges/website.svg" alt="Website" height="20"></a>
+  <a href="https://zapstore.dev/apps/com.kuromusic"><img src="https://zapstore.dev/public/get-it-on-zapstore.svg" alt="Get it on Zapstore" height="20"></a>
 </p>
 
 <pre align="center">
@@ -71,7 +71,17 @@ cd KuroMusic
 Puedes [descargar](https://github.com/KiritoAPT2/KuroMusic/releases) la última versión instalable (APK) de **KuroMusic** o visitar la [página web oficial](https://kiritoapt2.github.io/KuroMusic-Web/).
 
 > [!TIP]
-> **¿No sabes qué APK descargar?** Descarga **`KuroMusic.apk`** (es la versión universal, funciona en todos los teléfonos Android). Si quieres una descarga más ligera (~40 MB) para celulares modernos de 64 bits, usa **`KuroMusic-arm64-v8a-release.apk`**.
+> **¿No sabes qué APK descargar?** Descarga **`KuroMusic.apk`** (es la versión universal, funciona en todos los teléfonos Android). Si quieres una descarga más ligera (~40 MB) para celulares modernos de 64 bits, usa **`KuroMusic-arm64-v8a.apk`**.
+
+### Instalar y actualizar con Zapstore
+
+KuroMusic está listada y **reclamada por su desarrollador** en [Zapstore](https://zapstore.dev): la identidad Nostr de **KiritoAPT2** está vinculada al certificado del APK y el relay verifica cada release antes de mostrarlo.
+
+- **[👉 Abrir KuroMusic en Zapstore](https://zapstore.dev/apps/com.kuromusic)**
+- Desarrollador verificado: **KiritoAPT2** (`npub174d8v…qw7zl7`)
+- Certificado: `81e37eb8…643edd7` · Última versión: **2.0** (version code `43`)
+
+O manualmente: instala [Zapstore](https://zapstore.dev/download), busca **KuroMusic** y pulsa **Install**.
 
 ### Actualizar automáticamente con Obtainium
 Si usas **[Obtainium](https://github.com/ImranR98/Obtainium)**, puedes agregar **KuroMusic** con un solo clic para recibir actualizaciones directo desde GitHub Releases:

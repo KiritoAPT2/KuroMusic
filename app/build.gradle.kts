@@ -564,7 +564,7 @@ abstract class BundleWearApk : DefaultTask() {
         out.mkdirs()
         val apk = apks.asFileTree.matching { include("*.apk") }.files.singleOrNull()
             ?: throw GradleException("Expected exactly one watch APK in ${apks.files}")
-        val target = out.resolve("BitChordWear.apk")
+        val target = out.resolve("KuroMusicWear.apk")
         apk.copyTo(target, overwrite = true)
         val digest = MessageDigest.getInstance("SHA-256")
         target.inputStream().use { input ->
@@ -575,7 +575,7 @@ abstract class BundleWearApk : DefaultTask() {
                 digest.update(buffer, 0, read)
             }
         }
-        out.resolve("BitChordWear.sha256").writeText(digest.digest().joinToString("") { "%02x".format(it) })
+        out.resolve("KuroMusicWear.sha256").writeText(digest.digest().joinToString("") { "%02x".format(it) })
     }
 }
 
@@ -592,5 +592,26 @@ if (providers.gradleProperty("kuro.bundleWear").orNull?.trim() != "false" && fin
             apks.from(rootProject.layout.projectDirectory.dir("wearos/build/outputs/apk/$flavor/$type"))
         }
         variant.sources.assets?.addGeneratedSourceDirectory(bundle, BundleWearApk::outputDir)
+    }
+}
+
+androidComponents.onVariants { variant ->
+    val flavor = variant.productFlavors.firstOrNull { it.first == "env" }?.second ?: return@onVariants
+    val type = variant.buildType ?: return@onVariants
+    variant.outputs.forEach { output ->
+        val impl = output as? com.android.build.api.variant.impl.VariantOutputImpl ?: return@forEach
+        val abi = output.filters.firstOrNull {
+            it.filterType == com.android.build.api.variant.FilterConfiguration.FilterType.ABI
+        }?.identifier
+        val name = buildList {
+            add("KuroMusic")
+            when (flavor) {
+                "foss" -> add("Foss")
+                "dev" -> add("Dev")
+            }
+            if (type == "debug") add("Debug")
+            abi?.let(::add)
+        }.joinToString("-") + ".apk"
+        impl.outputFileName.set(name)
     }
 }
