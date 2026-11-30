@@ -28,6 +28,7 @@ set -euo pipefail
 
 ORT_VERSION=1.28.0
 ORT_COMMIT=da9b5e364c465de65c49d91e696cd6485270757f
+ORT_REPO="${ORT_REPO:-https://gitverse.ru/auroraos/mirror_onnxruntime.git}"
 ABIS=(arm64-v8a armeabi-v7a x86_64)
 API=24
 
@@ -51,7 +52,7 @@ python3 -c "import flatbuffers" 2>/dev/null \
     || python3 -m pip install -q --target "$WORK/pydeps" flatbuffers
 
 if [ ! -d "$SRC/.git" ]; then
-    git clone --depth 1 --branch "v$ORT_VERSION" https://github.com/microsoft/onnxruntime "$SRC"
+    git clone --depth 1 --branch "v$ORT_VERSION" "$ORT_REPO" "$SRC"
 fi
 [ "$(git -C "$SRC" rev-parse HEAD)" = "$ORT_COMMIT" ] || { echo "onnxruntime is not at v$ORT_VERSION"; exit 1; }
 
@@ -86,8 +87,16 @@ curl -fsSL -o "$WORK/official.aar" \
     "https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/$ORT_VERSION/onnxruntime-android-$ORT_VERSION.aar"
 unzip -q "$WORK/official.aar" -d "$AAR_DIR"
 
-READELF="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
-STRIP="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*) NDK_HOST=windows-x86_64 ;;
+    *) NDK_HOST=linux-x86_64 ;;
+esac
+READELF="$NDK/toolchains/llvm/prebuilt/$NDK_HOST/bin/llvm-readelf"
+STRIP="$NDK/toolchains/llvm/prebuilt/$NDK_HOST/bin/llvm-strip"
+if [ "$NDK_HOST" = windows-x86_64 ]; then
+    READELF="$READELF.exe"
+    STRIP="$STRIP.exe"
+fi
 for abi in $(ls "$AAR_DIR/jni"); do
     if [[ ! " ${ABIS[*]} " =~ " $abi " ]]; then
         # BitChord ships no other native code for this ABI, so no device runs it.
