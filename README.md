@@ -8,6 +8,7 @@
   <a href="https://github.com/KiritoAPT2/KuroMusic/blob/main/LICENSE"><img src="./.github/badges/license.svg" alt="License"></a>
   <a href="https://t.me/KiritoAPT2"><img src="./.github/badges/telegram.svg" alt="Telegram"></a>
   <a href="https://kiritoapt2.github.io/KuroMusic-Web/"><img src="./.github/badges/website.svg" alt="Website"></a>
+  <a href="https://zapstore.dev/apps/com.kuromusic"><img src="https://zapstore.dev/public/get-it-on-zapstore.svg" alt="Get it on Zapstore" height="20"></a>
 </p>
 
 <pre align="center">
