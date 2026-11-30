@@ -36,8 +36,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
 WORK="${WORK:-$HOME/ort-build}"
 NDK="${ANDROID_NDK:-$WORK/android-ndk-r27}"
-CMAKE="${CMAKE:-$(command -v cmake || echo "$WORK/tools/cmake/bin/cmake")}"
-NINJA="${NINJA:-$(command -v ninja || echo "$WORK/tools/ninja")}"
+CMAKE="${CMAKE:-$(command -v cmake || echo "$WORK/pydeps/bin/cmake")}"
+NINJA="${NINJA:-$(command -v ninja || echo "$WORK/pydeps/bin/ninja")}"
 SRC="$WORK/onnxruntime"
 OUT="$REPO/app/libs/onnxruntime-android-$ORT_VERSION-automix.aar"
 JOBS="${JOBS:-$(nproc)}"
@@ -48,8 +48,8 @@ mkdir -p "$WORK"
 # ORT's operator-reduction script parses the config through flatbuffers; kept in
 # a private directory so the system Python is left alone.
 export PYTHONPATH="$WORK/pydeps${PYTHONPATH:+:$PYTHONPATH}"
-python3 -c "import flatbuffers" 2>/dev/null \
-    || python3 -m pip install -q --target "$WORK/pydeps" flatbuffers
+python3 -c "import flatbuffers, cmake, ninja" 2>/dev/null \
+    || python3 -m pip install -q --target "$WORK/pydeps" flatbuffers cmake ninja
 
 if [ ! -d "$SRC/.git" ]; then
     git clone --depth 1 --branch "v$ORT_VERSION" "$ORT_REPO" "$SRC"
