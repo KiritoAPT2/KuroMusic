@@ -114,6 +114,7 @@ android {
         // the same GitHub release, told apart by file name. See
         // AppUpdateChecker.apkAssetUrl.
         buildConfigField("String", "UPDATE_APK_PREFIX", "\"KuroMusic-\"")
+        buildConfigField("boolean", "ENABLE_SELF_UPDATER", "true")
     }
 
     splits {
@@ -149,6 +150,7 @@ android {
         create("foss") {
             dimension = "env"
             // Same package ID, built without Google Play Services (for IzzyOnDroid / F-Droid).
+            buildConfigField("boolean", "ENABLE_SELF_UPDATER", "false")
         }
     }
 

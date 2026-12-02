@@ -2085,29 +2085,31 @@ fun SettingsScreen(
 
         // Actualizaciones (al final en su propio apartado)
         if (section == null && searchQuery.isBlank()) {
-            val updateScope = rememberCoroutineScope()
-            var checkingUpdates by remember { mutableStateOf(false) }
+            if (com.kuromusic.BuildConfig.ENABLE_SELF_UPDATER) {
+                val updateScope = rememberCoroutineScope()
+                var checkingUpdates by remember { mutableStateOf(false) }
 
-            SettingsGroup(header = "Actualizaciones") {
-                SettingsRow(
-                    icon = Icons.Rounded.Cached,
-                    title = if (checkingUpdates) "Buscando actualizaciones..." else "Buscar actualizaciones",
-                    subtitle = "GitHub: KiritoAPT2/KuroMusic",
-                    onClick = {
-                        if (!checkingUpdates) {
-                            checkingUpdates = true
-                            updateScope.launch {
-                                com.kuromusic.data.AppUpdateChecker.check()
-                                checkingUpdates = false
-                                if (com.kuromusic.data.AppUpdateChecker.available.value == null) {
-                                    Toast.makeText(context, "KuroMusic está actualizado (v$version)", Toast.LENGTH_SHORT).show()
+                SettingsGroup(header = "Actualizaciones") {
+                    SettingsRow(
+                        icon = Icons.Rounded.Cached,
+                        title = if (checkingUpdates) "Buscando actualizaciones..." else "Buscar actualizaciones",
+                        subtitle = "GitHub: KiritoAPT2/KuroMusic",
+                        onClick = {
+                            if (!checkingUpdates) {
+                                checkingUpdates = true
+                                updateScope.launch {
+                                    com.kuromusic.data.AppUpdateChecker.check()
+                                    checkingUpdates = false
+                                    if (com.kuromusic.data.AppUpdateChecker.available.value == null) {
+                                        Toast.makeText(context, "KuroMusic está actualizado (v$version)", Toast.LENGTH_SHORT).show()
+                                    }
                                 }
                             }
-                        }
-                    },
-                )
+                        },
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
             }
-            Spacer(Modifier.height(8.dp))
 
         Text(
             text = buildAnnotatedString {
