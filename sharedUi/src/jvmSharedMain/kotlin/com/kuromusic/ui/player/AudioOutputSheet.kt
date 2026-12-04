@@ -468,7 +468,16 @@ private fun VolumeRow(routeKey: Any) {
             tint = Color.White.copy(alpha = 0.6f),
             modifier = Modifier.size(20.dp),
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(8.dp))
+        VolumeStepButton(
+            label = "−",
+            onClick = {
+                val next = (level - VOLUME_STEP).coerceIn(0f, 1f)
+                level = next
+                system.set(next)
+            },
+        )
+        Spacer(Modifier.width(8.dp))
         ThinSlider(
             value = level,
             onValueChange = {
@@ -480,6 +489,34 @@ private fun VolumeRow(routeKey: Any) {
             idleHeight = 6.dp,
             activeHeight = 10.dp,
             modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(8.dp))
+        VolumeStepButton(
+            label = "+",
+            onClick = {
+                val next = (level + VOLUME_STEP).coerceIn(0f, 1f)
+                level = next
+                system.set(next)
+            },
+        )
+    }
+}
+
+@Composable
+private fun VolumeStepButton(label: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(28.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.10f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = Color.White.copy(alpha = 0.9f),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
         )
     }
 }
@@ -503,3 +540,4 @@ private fun iconFor(device: AudioOutputDevice): ImageVector = when (device.kind)
 /** How many times the level is re-read after a route change, and how far apart. */
 private const val VOLUME_REREADS = 4
 private const val VOLUME_REREAD_GAP_MS = 250L
+private const val VOLUME_STEP = 0.05f

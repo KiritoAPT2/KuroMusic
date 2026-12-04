@@ -277,6 +277,12 @@ interface PlayerSettingsSource {
     val hideStatusBar: StateFlow<Boolean>
     val lastPlayerScreen: StateFlow<LastPlayerScreen>
     val playerTheme: StateFlow<PlayerTheme>
+    val playerCoverStyle: StateFlow<com.kuromusic.data.settings.PlayerCoverStyle>
+        get() = MutableStateFlow(com.kuromusic.data.settings.PlayerCoverStyle.CLASSIC)
+    val playerSeekBarStyle: StateFlow<com.kuromusic.data.settings.PlayerSeekBarStyle>
+        get() = MutableStateFlow(com.kuromusic.data.settings.PlayerSeekBarStyle.CLASSIC)
+    val playerControlsStyle: StateFlow<com.kuromusic.data.settings.PlayerControlsStyle>
+        get() = MutableStateFlow(com.kuromusic.data.settings.PlayerControlsStyle.CLASSIC)
     val lyricsBlur: StateFlow<Boolean>
     val lyricsOffsetMs: StateFlow<Int>
     val lyricsSourceOrder: StateFlow<List<LyricsSource>>

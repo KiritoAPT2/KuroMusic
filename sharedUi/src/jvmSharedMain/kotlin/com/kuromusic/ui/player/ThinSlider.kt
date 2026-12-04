@@ -36,6 +36,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -45,6 +46,7 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kuromusic.data.settings.MixBlend
+import com.kuromusic.data.settings.PlayerSeekBarStyle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -104,10 +106,26 @@ fun ThinSlider(
      * are — see [vibrantChrome]. The colours are then the dodge's ink.
      */
     vibrant: Boolean = false,
+    seekBarStyle: PlayerSeekBarStyle = PlayerSeekBarStyle.CLASSIC,
+    accentColor: Color = activeColor,
 ) {
+    val effectiveIdleHeight = when (seekBarStyle) {
+        PlayerSeekBarStyle.THIN -> 2.5.dp
+        PlayerSeekBarStyle.YOUTUBE_DOT -> 3.5.dp
+        PlayerSeekBarStyle.SPOTIFY_PILL -> 9.dp
+        PlayerSeekBarStyle.WAVE -> 16.dp
+        else -> idleHeight
+    }
+    val effectiveActiveHeight = when (seekBarStyle) {
+        PlayerSeekBarStyle.THIN -> 5.dp
+        PlayerSeekBarStyle.YOUTUBE_DOT -> 5.dp
+        PlayerSeekBarStyle.SPOTIFY_PILL -> 12.dp
+        PlayerSeekBarStyle.WAVE -> 22.dp
+        else -> activeHeight
+    }
     var dragging by remember { mutableStateOf(false) }
     val height by animateDpAsState(
-        targetValue = if (dragging) activeHeight else idleHeight,
+        targetValue = if (dragging) effectiveActiveHeight else effectiveIdleHeight,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow,
@@ -157,7 +175,7 @@ fun ThinSlider(
         modifier = modifier
             .fillMaxWidth()
             // Generous invisible touch target — the visible bar is only ~7dp.
-            .height(activeHeight + 22.dp)
+            .height(effectiveActiveHeight + 22.dp)
             // One gesture loop for both taps and drags. Two separate detectors
             // — a drag one plus a tap one — meant taps never landed: the drag
             // detector took the pointer and a tap has no drag to report.
@@ -193,70 +211,123 @@ fun ThinSlider(
                 .vibrantChrome(vibrant),
         ) {
             val radius = CornerRadius(size.height / 2f)
-            drawRoundRect(color = inactiveColor, cornerRadius = radius)
-            // Between the two track colours, and drawn *under* the played fill:
-            // once the playhead reaches the window the transition is no longer
-            // upcoming, and the ordinary progress colour taking it over is what
-            // says so.
-            //
-            // Feathered at both ends rather than drawn as a capsule of its own:
-            // a blend has no hard edge in time, so the marker shouldn't either.
-            // It is painted across the bar's own capsule, so its ends dissolve
-            // into the track instead of sitting on it as a second pill.
-            shownWindow?.takeIf { windowAlpha > 0f }?.let { window ->
-                val from = size.width * window.start.coerceIn(0f, 1f)
-                val to = size.width * window.endInclusive.coerceIn(0f, 1f)
-                val span = to - from
-                if (span > 0f) {
-                    val feather = (span * WINDOW_FEATHER_SHARE)
-                        .coerceIn(WINDOW_FEATHER_MIN.toPx(), WINDOW_FEATHER_MAX.toPx())
-                        .coerceAtMost(span / 2f)
-                    val f = feather / span
-                    val full = markerColor.alpha * windowAlpha
-                    // Smoothstep down each feather: no slope break where the
-                    // ramp meets the flat middle, so there is no line for the
-                    // eye to catch at either end.
-                    val ramp = (0..WINDOW_FEATHER_STEPS).map { step ->
-                        val t = step / WINDOW_FEATHER_STEPS.toFloat()
-                        t to markerColor.copy(alpha = full * t * t * (3f - 2f * t))
-                    }
-                    val stops = ramp.map { (t, c) -> f * t to c } +
-                        ramp.reversed().map { (t, c) -> 1f - f * t to c }
-                    drawRoundRect(
-                        brush = Brush.horizontalGradient(
-                            colorStops = stops.toTypedArray(),
-                            startX = from,
-                            endX = to,
-                        ),
-                        size = size,
-                        cornerRadius = radius,
-                    )
-                }
-            }
-            // While a blend runs the whole bar is the fill, outgoing song and
-            // incoming alike, and it is the fill's opacity that carries the mix:
-            // brightest on each beat, easing down between them over the unplayed
-            // track colour. A drag in progress always shows the finger.
             val cover = if (dragging) 0f else mixPulse?.cover ?: 0f
             val base = value.coerceIn(0f, 1f)
             val fraction = base + (1f - base) * cover
-            // Scaled by [fillFactor]: retracted to nothing while the sheen
-            // runs (two white signals on one bar would read as progress
-            // fighting the wait) and slid back in when the switch lands. The
-            // capsule's minimum width rides the same factor, so the nub at
-            // zero progress retires with the fill instead of sitting as a
-            // dot under the sheen.
             val filled = size.width * fraction * fillFactor
-            if (filled > 0f) {
+
+            if (seekBarStyle == PlayerSeekBarStyle.WAVE) {
+                val barCount = 36
+                val step = size.width / barCount
+                val barWidth = (step * 0.54f).coerceAtLeast(2.dp.toPx())
                 val alpha = if (dragging) activeColor.alpha else mixPulse?.alpha(activeColor.alpha) ?: activeColor.alpha
-                drawRoundRect(
-                    color = activeColor.copy(alpha = alpha),
-                    size = Size(
-                        filled.coerceAtLeast(size.height * fillFactor).coerceAtMost(size.width),
-                        size.height,
-                    ),
-                    cornerRadius = radius,
-                )
+                for (i in 0 until barCount) {
+                    val amp = 0.30f + 0.70f * kotlin.math.abs(kotlin.math.sin((i * 0.95f + 0.3f).toDouble())).toFloat()
+                    val barH = (size.height * amp).coerceAtLeast(3.dp.toPx())
+                    val x = i * step + (step - barWidth) / 2f
+                    val y = (size.height - barH) / 2f
+                    val isPlayed = (x + barWidth / 2f) <= filled
+                    drawRoundRect(
+                        color = if (isPlayed) accentColor.copy(alpha = alpha) else inactiveColor,
+                        topLeft = Offset(x, y),
+                        size = Size(barWidth, barH),
+                        cornerRadius = CornerRadius(barWidth / 2f),
+                    )
+                }
+            } else {
+                drawRoundRect(color = inactiveColor, cornerRadius = radius)
+                shownWindow?.takeIf { windowAlpha > 0f }?.let { window ->
+                    val from = size.width * window.start.coerceIn(0f, 1f)
+                    val to = size.width * window.endInclusive.coerceIn(0f, 1f)
+                    val span = to - from
+                    if (span > 0f) {
+                        val feather = (span * WINDOW_FEATHER_SHARE)
+                            .coerceIn(WINDOW_FEATHER_MIN.toPx(), WINDOW_FEATHER_MAX.toPx())
+                            .coerceAtMost(span / 2f)
+                        val f = feather / span
+                        val full = markerColor.alpha * windowAlpha
+                        val ramp = (0..WINDOW_FEATHER_STEPS).map { step ->
+                            val t = step / WINDOW_FEATHER_STEPS.toFloat()
+                            t to markerColor.copy(alpha = full * t * t * (3f - 2f * t))
+                        }
+                        val stops = ramp.map { (t, c) -> f * t to c } +
+                            ramp.reversed().map { (t, c) -> 1f - f * t to c }
+                        drawRoundRect(
+                            brush = Brush.horizontalGradient(
+                                colorStops = stops.toTypedArray(),
+                                startX = from,
+                                endX = to,
+                            ),
+                            size = size,
+                            cornerRadius = radius,
+                        )
+                    }
+                }
+                if (filled > 0f) {
+                    val alpha = if (dragging) activeColor.alpha else mixPulse?.alpha(activeColor.alpha) ?: activeColor.alpha
+                    val fillWidth = filled.coerceAtLeast(size.height * fillFactor).coerceAtMost(size.width)
+                    if (seekBarStyle == PlayerSeekBarStyle.GLOW) {
+                        drawRoundRect(
+                            brush = Brush.horizontalGradient(
+                                listOf(
+                                    accentColor.copy(alpha = alpha),
+                                    activeColor.copy(alpha = alpha),
+                                ),
+                            ),
+                            size = Size(fillWidth, size.height),
+                            cornerRadius = radius,
+                        )
+                        drawCircle(
+                            color = accentColor.copy(alpha = 0.45f),
+                            radius = size.height * 1.15f,
+                            center = Offset(fillWidth, size.height / 2f),
+                        )
+                        drawCircle(
+                            color = Color.White,
+                            radius = size.height * 0.65f,
+                            center = Offset(fillWidth, size.height / 2f),
+                        )
+                    } else if (seekBarStyle == PlayerSeekBarStyle.YOUTUBE_DOT) {
+                        drawRoundRect(
+                            color = accentColor.copy(alpha = alpha),
+                            size = Size(fillWidth, size.height),
+                            cornerRadius = radius,
+                        )
+                        drawCircle(
+                            color = accentColor.copy(alpha = 0.28f),
+                            radius = if (dragging) 10.dp.toPx() else 0f,
+                            center = Offset(fillWidth, size.height / 2f),
+                        )
+                        drawCircle(
+                            color = Color.White,
+                            radius = if (dragging) 7.dp.toPx() else 5.dp.toPx(),
+                            center = Offset(fillWidth, size.height / 2f),
+                        )
+                    } else if (seekBarStyle == PlayerSeekBarStyle.SPOTIFY_PILL) {
+                        drawRoundRect(
+                            brush = Brush.horizontalGradient(
+                                listOf(
+                                    accentColor.copy(alpha = alpha),
+                                    activeColor.copy(alpha = alpha),
+                                ),
+                            ),
+                            size = Size(fillWidth, size.height),
+                            cornerRadius = radius,
+                        )
+                        drawRoundRect(
+                            color = Color.White.copy(alpha = 0.22f),
+                            size = size,
+                            cornerRadius = radius,
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+                        )
+                    } else {
+                        drawRoundRect(
+                            color = activeColor.copy(alpha = alpha),
+                            size = Size(fillWidth, size.height),
+                            cornerRadius = radius,
+                        )
+                    }
+                }
             }
         }
         // Composed only while switching or mixing. The infinite animation therefore costs no

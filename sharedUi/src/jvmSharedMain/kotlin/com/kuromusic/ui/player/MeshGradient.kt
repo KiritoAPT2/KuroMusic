@@ -55,10 +55,10 @@ import kotlin.math.min
 import kotlin.math.sin
 
 private val FallbackColors = listOf(
-    Color(0xFF3A1C71),
-    Color(0xFFD76D77),
-    Color(0xFF2B5876),
-    Color(0xFFFFAF7B),
+    Color(0xFF0B0A14),
+    Color(0xFF5B21B6),
+    Color(0xFF7C3AED),
+    Color(0xFF1E1B4B),
 )
 
 /** The four mesh colours, wrapped so the backdrop can skip recomposition. */

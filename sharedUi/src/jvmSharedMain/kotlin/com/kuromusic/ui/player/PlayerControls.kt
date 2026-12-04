@@ -240,6 +240,8 @@ internal fun PlayerScrubber(
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     // One clock for the bar and the "Mixing" label, so they breathe on the same beat.
     val mixPulse = rememberMixPulse({ mixBlend.value }, enabled = !reduceAnimation)
+    val seekBarStyle by PlayerSettings.playerSeekBarStyle.collectAsStateWithLifecycle()
+    val accentColor = MaterialTheme.colorScheme.primary
     Column(Modifier.fillMaxWidth()) {
         val ink = sliderInk()
         ThinSlider(
@@ -254,6 +256,8 @@ internal fun PlayerScrubber(
             activeColor = ink?.active ?: Color.White.copy(alpha = 0.92f),
             inactiveColor = ink?.inactive ?: Color.White.copy(alpha = 0.26f),
             markerColor = ink?.marker ?: Color.White.copy(alpha = 0.5f),
+            seekBarStyle = seekBarStyle,
+            accentColor = accentColor,
         )
         Box(
             modifier = Modifier
@@ -652,6 +656,9 @@ internal fun TransportRow(
     val playTouch = if (compact) 76.dp else 92.dp
     val skipSize = if (compact) 44.dp else PLAYER_SKIP_ICON_SIZE
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val controlsStyle by PlayerSettings.playerControlsStyle.collectAsStateWithLifecycle()
+    val primary = MaterialTheme.colorScheme.primary
+    val secondary = MaterialTheme.colorScheme.secondary
     val previousMotion = rememberPlayerSkipMotion(active = animationsActive, reduceMotion = reduceAnimation)
     val nextMotion = rememberPlayerSkipMotion(active = animationsActive, reduceMotion = reduceAnimation)
     val playVector = vectorResource(Res.drawable.ic_player_play)
@@ -661,6 +668,54 @@ internal fun TransportRow(
         active = animationsActive && !isLoading && playVector.root.size > 0 && pauseVector.root.size > 0,
         reduceMotion = reduceAnimation,
     )
+    val skipBackdrop: Modifier = when (controlsStyle) {
+        com.kuromusic.data.settings.PlayerControlsStyle.CIRCLE_GLASS -> Modifier
+            .size(if (compact) 46.dp else 54.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.12f))
+            .border(0.75.dp, Color.White.copy(alpha = 0.24f), CircleShape)
+        com.kuromusic.data.settings.PlayerControlsStyle.SQUIRCLE_PRO -> Modifier
+            .size(if (compact) 46.dp else 54.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White.copy(alpha = 0.10f))
+            .border(0.75.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(16.dp))
+        else -> Modifier
+    }
+    val playBackdrop: Modifier = when (controlsStyle) {
+        com.kuromusic.data.settings.PlayerControlsStyle.PILL_ACCENT -> Modifier
+            .size(width = if (compact) 76.dp else 94.dp, height = if (compact) 54.dp else 66.dp)
+            .clip(CircleShape)
+            .background(Brush.linearGradient(listOf(primary.copy(alpha = 0.92f), secondary.copy(alpha = 0.85f))))
+            .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+        com.kuromusic.data.settings.PlayerControlsStyle.SPOTIFY_CIRCLE -> Modifier
+            .size(if (compact) 56.dp else 68.dp)
+            .clip(CircleShape)
+            .background(Color.White)
+        com.kuromusic.data.settings.PlayerControlsStyle.CIRCLE_GLASS -> Modifier
+            .size(if (compact) 58.dp else 70.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.16f))
+            .border(1.dp, Color.White.copy(alpha = 0.30f), CircleShape)
+        com.kuromusic.data.settings.PlayerControlsStyle.SQUIRCLE_PRO -> Modifier
+            .size(if (compact) 58.dp else 68.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(Brush.linearGradient(listOf(primary.copy(alpha = 0.88f), secondary.copy(alpha = 0.78f))))
+            .border(1.dp, Color.White.copy(alpha = 0.26f), RoundedCornerShape(22.dp))
+        else -> Modifier
+    }
+    val effectiveSkipSize = when (controlsStyle) {
+        com.kuromusic.data.settings.PlayerControlsStyle.CIRCLE_GLASS,
+        com.kuromusic.data.settings.PlayerControlsStyle.SQUIRCLE_PRO -> skipSize * 0.58f
+        else -> skipSize
+    }
+    val effectivePlaySize = when (controlsStyle) {
+        com.kuromusic.data.settings.PlayerControlsStyle.CLASSIC -> playSize
+        else -> playSize * 0.50f
+    }
+    val playTint = when (controlsStyle) {
+        com.kuromusic.data.settings.PlayerControlsStyle.SPOTIFY_CIRCLE -> Color(0xFF111115)
+        else -> Color.White
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         // SpaceAround, not SpaceEvenly: the outer margins take half a gap, so
@@ -671,7 +726,7 @@ internal fun TransportRow(
         TransportGlyph(
             icon = Res.drawable.ic_player_previous,
             contentDescription = stringResource(Res.string.widget_previous),
-            size = skipSize,
+            size = effectiveSkipSize,
             touchSize = PLAYER_SKIP_TOUCH_SIZE,
             heightScale = PLAYER_SKIP_HEIGHT_SCALE,
             onClick = onPrevious,
@@ -679,6 +734,7 @@ internal fun TransportRow(
             haptic = Haptic.SkipPrevious,
             skipMotion = previousMotion,
             skipPrevious = true,
+            backdropModifier = skipBackdrop,
         )
         if (isLoading) {
             // Same footprint as the play/pause target — a smaller box here
@@ -694,23 +750,26 @@ internal fun TransportRow(
             TransportGlyph(
                 icon = if (isPlaying) Res.drawable.ic_player_pause else Res.drawable.ic_player_play,
                 contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
-                size = playSize,
+                size = effectivePlaySize,
                 touchSize = playTouch,
                 onClick = onPlayPause,
                 haptic = if (isPlaying) Haptic.Pause else Haptic.Resume,
                 playPauseMotion = playPauseMotion,
+                backdropModifier = playBackdrop,
+                tint = playTint,
             )
         }
         TransportGlyph(
             icon = Res.drawable.ic_player_next,
             contentDescription = stringResource(Res.string.widget_next),
-            size = skipSize,
+            size = effectiveSkipSize,
             touchSize = PLAYER_SKIP_TOUCH_SIZE,
             heightScale = PLAYER_SKIP_HEIGHT_SCALE,
             onClick = onNext,
             enabled = nextEnabled,
             haptic = Haptic.SkipNext,
             skipMotion = nextMotion,
+            backdropModifier = skipBackdrop,
         )
     }
 }
@@ -1167,6 +1226,8 @@ private fun TransportGlyph(
     skipMotion: PlayerSkipMotion? = null,
     skipPrevious: Boolean = false,
     playPauseMotion: ExpandedPlayPauseMotion? = null,
+    backdropModifier: Modifier = Modifier,
+    tint: Color = Color.White,
 ) {
     val haptics = rememberHaptics()
     val interactionSource = remember { MutableInteractionSource() }
@@ -1178,22 +1239,6 @@ private fun TransportGlyph(
     Box(
         modifier = Modifier
             .size(touchSize)
-            .then(
-                if (skipMotion != null) Modifier.playerSkipPressCircle(
-                    motion = skipMotion,
-                    interactionSource = interactionSource,
-                    enabled = enabled,
-                    tint = Color.White.copy(alpha = alpha),
-                    glyphSize = size,
-                    diameter = PLAYER_PRESS_CIRCLE_DIAMETER,
-                ) else if (playPauseMotion != null) Modifier.expandedPlayPausePressCircle(
-                    motion = playPauseMotion,
-                    interactionSource = interactionSource,
-                    tint = Color.White.copy(alpha = alpha),
-                    glyphSize = size,
-                    diameter = PLAYER_PRESS_CIRCLE_DIAMETER,
-                ) else Modifier,
-            )
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -1206,11 +1251,31 @@ private fun TransportGlyph(
             },
         contentAlignment = Alignment.Center,
     ) {
+        Box(
+            modifier = backdropModifier
+                .then(
+                    if (skipMotion != null) Modifier.playerSkipPressCircle(
+                        motion = skipMotion,
+                        interactionSource = interactionSource,
+                        enabled = enabled,
+                        tint = tint.copy(alpha = alpha),
+                        glyphSize = size,
+                        diameter = PLAYER_PRESS_CIRCLE_DIAMETER,
+                    ) else if (playPauseMotion != null) Modifier.expandedPlayPausePressCircle(
+                        motion = playPauseMotion,
+                        interactionSource = interactionSource,
+                        tint = tint.copy(alpha = alpha),
+                        glyphSize = size,
+                        diameter = PLAYER_PRESS_CIRCLE_DIAMETER,
+                    ) else Modifier,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
         if (skipMotion != null) {
             PlayerSkipGlyph(
                 motion = skipMotion,
                 contentDescription = contentDescription,
-                tint = Color.White.copy(alpha = alpha),
+                tint = tint.copy(alpha = alpha),
                 modifier = Modifier
                     .size(size)
                     .then(if (heightScale != 1f) Modifier.graphicsLayer { scaleY = heightScale } else Modifier),
@@ -1223,7 +1288,7 @@ private fun TransportGlyph(
                 playPainter = painterResource(Res.drawable.ic_player_play),
                 pausePainter = painterResource(Res.drawable.ic_player_pause),
                 contentDescription = contentDescription,
-                tint = Color.White.copy(alpha = alpha),
+                tint = tint.copy(alpha = alpha),
                 modifier = Modifier.size(size),
             )
         } else {
@@ -1235,6 +1300,7 @@ private fun TransportGlyph(
                     .size(size)
                     .then(if (heightScale != 1f) Modifier.graphicsLayer { scaleY = heightScale } else Modifier),
             )
+        }
         }
     }
 }

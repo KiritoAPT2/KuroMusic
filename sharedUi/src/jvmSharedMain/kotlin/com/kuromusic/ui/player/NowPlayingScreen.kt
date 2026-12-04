@@ -66,6 +66,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.Icon
@@ -167,7 +169,9 @@ import com.kuromusic.data.canvas.CanvasSource
 import com.kuromusic.data.lyrics.LyricLine
 import com.kuromusic.data.lyrics.LyricsSource
 import com.kuromusic.data.settings.LastPlayerScreen
+import com.kuromusic.data.settings.PlayerCoverStyle
 import com.kuromusic.data.settings.PlayerTheme
+import kotlinx.coroutines.isActive
 import com.kuromusic.data.model.LikeStatus
 import com.kuromusic.data.model.PlaybackSourceType
 import com.kuromusic.data.model.PLAYER_ART_PX
@@ -881,6 +885,9 @@ fun NowPlayingScreen(
     accountName: String?,
     likeStatus: LikeStatus,
     onToggleLike: () -> Unit,
+    showDownloadButton: Boolean = false,
+    isDownloaded: Boolean = false,
+    onToggleDownload: (() -> Unit)? = null,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
@@ -1158,6 +1165,20 @@ fun NowPlayingScreen(
     val canvasCover = remember(canvas?.url) { mutableFloatStateOf(if (promotedCanvas?.incomingReady == true) 1f else 0f) }
     // What the main player stands on — see [PlayerTheme].
     val playerTheme by PlayerSettings.playerTheme.collectAsStateWithLifecycle()
+    val playerCoverStyle by PlayerSettings.playerCoverStyle.collectAsStateWithLifecycle()
+    val vinylRotation = remember(song.videoId) { Animatable(0f) }
+    LaunchedEffect(song.videoId, isPlaying, playerCoverStyle) {
+        if (playerCoverStyle == PlayerCoverStyle.VINYL && isPlaying) {
+            while (isActive) {
+                val start = vinylRotation.value % 360f
+                vinylRotation.snapTo(start)
+                vinylRotation.animateTo(
+                    targetValue = start + 360f,
+                    animationSpec = tween(durationMillis = 16_000, easing = LinearEasing),
+                )
+            }
+        }
+    }
     // Both meshes follow a playing clip's colours. The blurred still cover has
     // nothing to re-tint, and each read is a GPU readback.
     val tintsOffClip = playerTheme != PlayerTheme.SIMPLE
@@ -1588,7 +1609,7 @@ fun NowPlayingScreen(
     // A music video sits in the card's place at its own 16:9, never full bleed.
     val heroMode = !videoMode && (
         spotifyCanvasOnPhone ||
-            (fullBleedArt && playerFillsWindow(windowWidth))
+            (fullBleedArt && playerCoverStyle == PlayerCoverStyle.CLASSIC && playerFillsWindow(windowWidth))
         )
 
     // Whether there's a still image to blow out — a placeholder tile is a card
@@ -2537,6 +2558,9 @@ fun NowPlayingScreen(
                                     likeStatus = likeStatus,
                                     showRevertCue = showRevertCue,
                                     onToggleLike = onToggleLike,
+                                    showDownloadButton = showDownloadButton,
+                                    isDownloaded = isDownloaded,
+                                    onToggleDownload = onToggleDownload,
                                     onOpenMenu = onOpenMenu,
                                     onOpenAlbum = onOpenAlbum,
                                     onOpenArtist = onOpenArtist,
@@ -2731,12 +2755,17 @@ fun NowPlayingScreen(
                 val legacyMeshBackdrop = !tabletArtworkBackdrop && !spotifyCanvasPresentation &&
                     playerTheme == PlayerTheme.LEGACY
                 val artworkMeshBackdrop = !tabletArtworkBackdrop && playerTheme == PlayerTheme.DEFAULT
+                val oledBackdrop = !tabletArtworkBackdrop && !spotifyCanvasPresentation &&
+                    playerTheme == PlayerTheme.OLED
+                val darkGradientBackdrop = !tabletArtworkBackdrop && !spotifyCanvasPresentation &&
+                    playerTheme == PlayerTheme.DARK_GRADIENT
                 val fullArtworkBackdropAlpha by animateFloatAsState(
                     targetValue = if (
                         !legacyMeshBackdrop &&
                         (tabletArtworkBackdrop || blurAvailable) &&
                         (!spotifyCanvasPresentation || lyricsOpen || queueOpen) &&
-                        (!artworkMeshBackdrop || lyricsOpen || queueOpen)
+                        (!artworkMeshBackdrop || lyricsOpen || queueOpen) &&
+                        ((!oledBackdrop && !darkGradientBackdrop) || lyricsOpen || queueOpen)
                     ) 1f else 0f,
                     animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
                     label = "fullArtworkBackdropCrossfade",
@@ -2753,6 +2782,30 @@ fun NowPlayingScreen(
                         .recordBackdrop(backdropLayer)
                         .hazeSource(playerHaze, zIndex = -1f),
                 ) {
+                    if (oledBackdrop) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(Color.Black)
+                                .then(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier),
+                        )
+                    }
+                    if (darkGradientBackdrop) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            Color(0xFF1A1826),
+                                            Color(0xFF0A0A0E),
+                                            Color.Black,
+                                        ),
+                                    ),
+                                )
+                                .then(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier),
+                        )
+                    }
                     if (legacyMeshBackdrop) {
                         // v1.5's backdrop, restored verbatim: no seam, because the blobs
                         // are not anchored to anything on screen — they fill the player and
@@ -3741,6 +3794,17 @@ fun NowPlayingScreen(
                                 }
                                 .graphicsLayer {
                                     val shown = sleeveShown()
+                                    val collapse = p()
+                                    val customShape = when {
+                                        !heroMode && !videoMode && playerCoverStyle == PlayerCoverStyle.VINYL -> {
+                                            val pct = ((1f - collapse) * 50f).roundToInt().coerceIn(10, 50)
+                                            RoundedCornerShape(percent = pct)
+                                        }
+                                        !heroMode && !videoMode && playerCoverStyle == PlayerCoverStyle.EDGE_TO_EDGE -> {
+                                            RoundedCornerShape(lerp(4.dp, 8.dp, collapse))
+                                        }
+                                        else -> dockFrame.cornerShape(sleeveCorner())
+                                    }
                                     // A drop shadow grounds a photo; on the flat
                                     // placeholder tile it has nothing to sit behind, so
                                     // it just reads as a second, darker square ringing
@@ -3755,15 +3819,33 @@ fun NowPlayingScreen(
                                     } else {
                                         0f
                                     }
-                                    shape = dockFrame.cornerShape(sleeveCorner())
+                                    shape = customShape
                                     // What `.shadow` did: it clips only when it casts.
                                     clip = coverLoaded()
                                 }
                                 .graphicsLayer {
+                                    val collapse = p()
+                                    val customShape = when {
+                                        !heroMode && !videoMode && playerCoverStyle == PlayerCoverStyle.VINYL -> {
+                                            val pct = ((1f - collapse) * 50f).roundToInt().coerceIn(10, 50)
+                                            RoundedCornerShape(percent = pct)
+                                        }
+                                        !heroMode && !videoMode && playerCoverStyle == PlayerCoverStyle.EDGE_TO_EDGE -> {
+                                            RoundedCornerShape(lerp(4.dp, 8.dp, collapse))
+                                        }
+                                        else -> dockFrame.cornerShape(sleeveCorner())
+                                    }
+                                    if (!heroMode && !videoMode && playerCoverStyle == PlayerCoverStyle.VINYL) {
+                                        rotationZ = vinylRotation.value * (1f - collapse)
+                                    } else if (!heroMode && !videoMode && playerCoverStyle == PlayerCoverStyle.EDGE_TO_EDGE) {
+                                        val edgeBoost = 1f + 0.06f * (1f - collapse) * dockT()
+                                        scaleX = edgeBoost
+                                        scaleY = edgeBoost
+                                    }
                                     // Clipped a second time, as `.shadow` and then
                                     // `.clip` always did: a card's anti-aliased corners
                                     // come out as they did before the banner moved in.
-                                    shape = dockFrame.cornerShape(sleeveCorner())
+                                    shape = customShape
                                     clip = true
                                     // The mask below erases part of what this layer
                                     // drew, which it can only do in a buffer of its own.
@@ -4255,6 +4337,21 @@ fun NowPlayingScreen(
                             // local file or a finished download, whose star is the
                             // device's own Liked playlist and needs no account.
                             // One frost behind both discs — see [GlassDiscPair].
+                            if (showDownloadButton && !song.videoId.startsWith("local:") && onToggleDownload != null) {
+                                GlassDiscPair(
+                                    hazeState = playerHaze,
+                                    overlayOpen = { overlayOpen.value },
+                                ) {
+                                    CircleGlyph(
+                                        icon = if (isDownloaded) Icons.Rounded.DownloadDone else Icons.Rounded.Download,
+                                        contentDescription = if (isDownloaded) "Descargada" else "Descargar",
+                                        onClick = onToggleDownload,
+                                        active = isDownloaded,
+                                        haptic = if (isDownloaded) Haptic.ToggleOff else Haptic.ToggleOn,
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
+                            }
                             GlassDiscPair(
                                 hazeState = playerHaze,
                                 overlayOpen = { overlayOpen.value },

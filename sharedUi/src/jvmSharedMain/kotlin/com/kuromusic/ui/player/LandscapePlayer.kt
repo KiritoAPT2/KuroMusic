@@ -34,6 +34,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -459,6 +461,9 @@ internal fun LandscapeCredits(
     /** The menu glyph is briefly the undo arrow after a quality upgrade. */
     showRevertCue: Boolean,
     onToggleLike: () -> Unit,
+    showDownloadButton: Boolean = false,
+    isDownloaded: Boolean = false,
+    onToggleDownload: (() -> Unit)? = null,
     onOpenMenu: () -> Unit,
     onOpenAlbum: (String) -> Unit,
     /** Null browse id for anyone but the lead credit — see [NowPlayingScreen]. */
@@ -510,6 +515,18 @@ internal fun LandscapeCredits(
         // Same gate as the portrait player's: no account to like against for a
         // guest — but a local file or a finished download is liked on the
         // device, which needs none.
+        if (showDownloadButton && !song.videoId.startsWith("local:") && onToggleDownload != null) {
+            GlassDiscPair(hazeState = hazeState, overlayOpen = overlayOpen) {
+                CircleGlyph(
+                    icon = if (isDownloaded) Icons.Rounded.DownloadDone else Icons.Rounded.Download,
+                    contentDescription = if (isDownloaded) "Descargada" else "Descargar",
+                    onClick = onToggleDownload,
+                    active = isDownloaded,
+                    haptic = if (isDownloaded) Haptic.ToggleOff else Haptic.ToggleOn,
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+        }
         GlassDiscPair(hazeState = hazeState, overlayOpen = overlayOpen) {
             if (signedIn || song.localUri != null) {
                 val liked = likeStatus == LikeStatus.LIKE
