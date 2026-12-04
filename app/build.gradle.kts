@@ -155,8 +155,14 @@ android {
     }
 
     sourceSets {
-        getByName("dev").java.srcDir("src/gms/java")
-        getByName("prod").java.srcDir("src/gms/java")
+        getByName("dev") {
+            java.srcDir("src/gms/java")
+            manifest.srcFile("src/gms/AndroidManifest.xml")
+        }
+        getByName("prod") {
+            java.srcDir("src/gms/java")
+            manifest.srcFile("src/gms/AndroidManifest.xml")
+        }
     }
 
     signingConfigs {
