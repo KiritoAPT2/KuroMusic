@@ -22,6 +22,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kuromusic.data.settings.AppSettings
+import com.kuromusic.ui.theme.kuroAuroraColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlin.math.max
@@ -52,6 +55,8 @@ fun AuroraBackground(
     content: @Composable () -> Unit
 ) {
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val kuroTheme by AppSettings.kuroTheme.collectAsStateWithLifecycle()
+    val themeAuroraTint = remember(kuroTheme) { kuroAuroraColor(kuroTheme) }
 
     val animatedDynamicColor by animateColorAsState(
         targetValue = color,
@@ -89,11 +94,11 @@ fun AuroraBackground(
         }
     }
 
-    val brushColors = remember(animatedDynamicColor, isDarkTheme) {
+    val brushColors = remember(animatedDynamicColor, isDarkTheme, themeAuroraTint) {
         if (isDarkTheme) {
             val defaultColor = Color(0xFF121212)
             val isDynamic = animatedDynamicColor != defaultColor
-            val primary = if (isDynamic) animatedDynamicColor else PurpleElectric
+            val primary = if (isDynamic) animatedDynamicColor else themeAuroraTint
             val secondary = defaultColor
             AuroraBrushColors(
                 topPrimary = primary,
@@ -108,10 +113,12 @@ fun AuroraBackground(
                 blendMode = BlendMode.Plus
             )
         } else {
-            val lightTint = if (animatedDynamicColor != PurpleElectric) {
-                animatedDynamicColor.copy(alpha = 0.35f).compositeOver(Color.White)
-            } else {
+            val isDynamic = animatedDynamicColor != PurpleElectric && animatedDynamicColor != Color(0xFF121212)
+            val baseTint = if (isDynamic) animatedDynamicColor else themeAuroraTint
+            val lightTint = if (baseTint == PurpleElectric) {
                 LightPrimary
+            } else {
+                baseTint.copy(alpha = 0.35f).compositeOver(Color.White)
             }
             AuroraBrushColors(
                 topPrimary = lightTint,
