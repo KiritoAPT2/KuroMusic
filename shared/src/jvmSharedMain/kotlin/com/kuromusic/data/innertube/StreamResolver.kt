@@ -69,6 +69,10 @@ object StreamResolver {
     @Volatile
     var premiumAudio: () -> Boolean = { false }
 
+    /** When true, transient network / 429 errors are not cached as unplayable. */
+    @Volatile
+    var skipTempErrorCache: () -> Boolean = { true }
+
     /**
      * Drops the remembered stream URLs, so the next play of a track resolves
      * afresh — for a setting that changes which stream a resolve picks.
@@ -358,8 +362,24 @@ object StreamResolver {
     }
 
     private fun rememberUnplayable(videoId: String, reason: String) {
+        if (skipTempErrorCache() && isTransientFailureReason(reason)) return
         if (unplayable.size > MAX_REMEMBERED) unplayable.clear()
         unplayable[videoId] = Verdict(reason, MonotonicClock.nowMs())
+    }
+
+    private fun isTransientFailureReason(reason: String): Boolean {
+        val lower = reason.lowercase()
+        return "429" in lower ||
+            "too many requests" in lower ||
+            "timeout" in lower ||
+            "timed out" in lower ||
+            "unable to resolve host" in lower ||
+            "connectexception" in lower ||
+            "socket" in lower ||
+            "network" in lower ||
+            "502" in lower ||
+            "503" in lower ||
+            "504" in lower
     }
 
     /**

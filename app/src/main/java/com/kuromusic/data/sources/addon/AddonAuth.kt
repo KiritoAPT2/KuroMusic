@@ -52,13 +52,13 @@ import java.util.concurrent.TimeUnit
  * Wire format: "Addon auth" in the KuroMusic addon docs, protocol version 1.
  */
 object AddonAuth {
-    const val TOKEN_HEADER = "X-BitChord-Token"
-    const val PROOF_HEADER = "X-BitChord-Proof"
-    private const val PROOF_CONTEXT = "bitchord-addon-proof/v1"
+    const val TOKEN_HEADER = "X-KuroMusic-Token"
+    const val PROOF_HEADER = "X-KuroMusic-Proof"
+    private const val PROOF_CONTEXT = "kuromusic-addon-proof/v1"
 
-    private const val TAG = "BitChord"
+    private const val TAG = "KuroMusic"
     private const val KEYSTORE = "AndroidKeyStore"
-    private const val ALIAS_PREFIX = "bitchord_addon_auth_"
+    private const val ALIAS_PREFIX = "kuromusic_addon_auth_"
 
     /** Refreshed this long before expiry, so an in-flight search never carries a token about to lapse. */
     private const val REFRESH_BEFORE_MS = 5 * 60_000L
@@ -109,8 +109,8 @@ object AddonAuth {
 
     /** Restores the last token, so a process restart doesn't cost a fresh attestation. */
     fun init(context: Context) {
-        testerPrefs = context.getSharedPreferences("bitchord_tester", Context.MODE_PRIVATE)
-        val p = context.getSharedPreferences("bitchord_addon_auth", Context.MODE_PRIVATE)
+        testerPrefs = context.getSharedPreferences("kuromusic_tester", Context.MODE_PRIVATE)
+        val p = context.getSharedPreferences("kuromusic_addon_auth", Context.MODE_PRIVATE)
         prefs = p
         val token = p.getString("token", null)
         val alias = p.getString("alias", null)

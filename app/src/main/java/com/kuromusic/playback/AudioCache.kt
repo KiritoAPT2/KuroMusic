@@ -553,7 +553,7 @@ object AudioCache {
      * resolved at all.
      */
     fun originOf(uri: Uri): Origin? {
-        if (!::cache.isInitialized || uri.scheme != "bitchord") return null
+        if (!::cache.isInitialized || !com.kuromusic.playback.smart.AutomixAnalysisSource.isInternalUriScheme(uri.scheme)) return null
         val key = keyFactory.buildCacheKey(DataSpec(uri))
         return runCatching { cache.getContentMetadata(key).get(META_ORIGIN, null as String?) }
             .getOrNull()
@@ -729,7 +729,7 @@ object AudioCache {
         if (playedIds.size > MAX_NOTED_SONGS) playedIds.clear()
         playedIds += song.videoId
         noteSongs(listOf(song))
-        if (!::cache.isInitialized || uri?.scheme != "bitchord") return
+        if (!::cache.isInitialized || uri == null || !com.kuromusic.playback.smart.AutomixAnalysisSource.isInternalUriScheme(uri.scheme)) return
         scope.launch {
             val key = keyFactory.buildCacheKey(DataSpec(uri))
             runCatching {
@@ -759,7 +759,7 @@ object AudioCache {
      */
     fun recordServed(spec: DataSpec, servedUrl: String) {
         if (!::cache.isInitialized) return
-        if (spec.uri.scheme != "bitchord") return
+        if (!com.kuromusic.playback.smart.AutomixAnalysisSource.isInternalUriScheme(spec.uri.scheme)) return
         val mediaId = mediaIdIn(spec.uri) ?: return
         val key = spec.key ?: keyFactory.buildCacheKey(spec)
         val origin = originOf(spec.uri, mediaId, servedUrl)
@@ -1036,7 +1036,7 @@ object AudioCache {
         // No upstream factory, so anything not on disk fails rather than streams.
         val source = CacheDataSource.Factory().setCache(cache).createDataSource()
         val spec = DataSpec.Builder()
-            .setUri(Uri.parse("bitchord://cache"))
+            .setUri(Uri.parse("kuromusic://cache"))
             .setKey(copy.key)
             .setPosition(0)
             .setLength(copy.length)
@@ -1240,7 +1240,7 @@ object AudioCache {
      * way on a direct-mode miss.
      */
     private fun settleDirectEntry(uri: Uri) {
-        if (uri.scheme != "bitchord" || uri.authority != "watch") return
+        if (!com.kuromusic.playback.smart.AutomixAnalysisSource.isInternalUriScheme(uri.scheme) || uri.authority != "watch") return
         val videoId = uri.getQueryParameter("v") ?: return
         // A rendition of its own (an upgrade, a revert), the watch's capped
         // copy and Automix's Opus are none of this: each has its own entry.
@@ -1466,7 +1466,7 @@ object AudioCache {
                 // earlier play: the player reads that head straight off disk,
                 // and the pin would then stream the substitute after it. That
                 // track's way up is the second look — see [heldByYouTube].
-                val youTubeFilled = heldByYouTube(cacheKeyOf(Uri.parse("bitchord://watch?v=$next")))
+                val youTubeFilled = heldByYouTube(cacheKeyOf(Uri.parse("kuromusic://watch?v=$next")))
                 val warmed = if (substitutable && target != null && !pinnedToYouTube && !youTubeFilled) {
                     runCatching { SourceResolver.prefetchSubstitute(target) }
                         .onFailure { TrackLog.d(TAG, "warm-up substitute failed for $next: ${it.message}", about = next) }
@@ -1551,7 +1551,7 @@ object AudioCache {
                     // rest streamed after it — see [settleDirectEntry]. The
                     // Opus goes first, or the addon is not pinned at all and
                     // playback's own open settles it.
-                    val key = cacheKeyOf(Uri.parse("bitchord://watch?v=$id"))
+                    val key = cacheKeyOf(Uri.parse("kuromusic://watch?v=$id"))
                     if (addon != null && heldByYouTube(key)) dropYouTubeEntry(key, id)
                     if (addon != null && heldByYouTube(key)) return@launch
                     StreamChoice.remember(id, stream, substituted = addon != null)
@@ -1874,7 +1874,7 @@ object AudioCache {
      * "openable with exactly these bytes".
      */
     private fun alignmentPrefixBytes(videoId: String): Long {
-        val watch = Uri.parse("bitchord://watch?v=$videoId")
+        val watch = Uri.parse("kuromusic://watch?v=$videoId")
         val opus = Uri.parse(AutomixAnalysisSource.opusUri(videoId))
         val renditions = renditionsOf(watch)
         val sameSource = renditions
@@ -1951,7 +1951,7 @@ object AudioCache {
                     // regardless.
                     pull(
                         videoId,
-                        Uri.parse("bitchord://watch?v=$videoId"),
+                        Uri.parse("kuromusic://watch?v=$videoId"),
                         0,
                         want,
                         /* pinKey = */ false,
@@ -2351,7 +2351,7 @@ object AudioCache {
      * from a track played earlier, or skipped back to — costs only the rest.
      */
     private suspend fun fetch(videoId: String, position: Long, length: Long) =
-        fetch(videoId, Uri.parse("bitchord://watch?v=$videoId"), position, length)
+        fetch(videoId, Uri.parse("kuromusic://watch?v=$videoId"), position, length)
 
     /**
      * [pinKey] forces the write to land under [cacheKey] instead of wherever

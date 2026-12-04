@@ -1451,6 +1451,9 @@ class PlaybackService : MediaLibraryService() {
         localBitrateCache.clear()
         measuredBitrateCache.clear()
         QualityUpgrade.forgetLastSession()
+        StreamResolver.skipTempErrorCache = { AppSettings.skipTempStreamErrorCache.value }
+        LastPlayed.atomicSave = { AppSettings.atomicQueueSave.value }
+        BoundedContextPersistence.atomicSave = { AppSettings.atomicQueueSave.value }
 
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider.Builder(this)
@@ -2074,7 +2077,7 @@ class PlaybackService : MediaLibraryService() {
             // local files whose videoId is a content:// URI that cannot resolve.
             val fallback = if (uri.scheme == "content" || uri.scheme == "file") {
                 item.mediaId.takeIf { it.isNotBlank() }?.let { vid ->
-                    if (Downloads.saved.value.containsKey(vid)) "bitchord://watch?v=$vid" else null
+                    if (Downloads.saved.value.containsKey(vid)) "kuromusic://watch?v=$vid" else null
                 }
             } else null
             if (fallback != null) {
@@ -7270,7 +7273,8 @@ class PlaybackService : MediaLibraryService() {
         // A track picked from an addon is that addon's or nothing, an upgrade
         // was auditioned before it was swapped in, and a revert is YouTube's
         // own audio — none of them is a substitute to measure.
-        if (uri.scheme != "bitchord" || uri.authority == "source") return
+        // Accept both kuromusic:// and legacy bitchord:// URIs for backward compatibility.
+        if (!com.kuromusic.playback.smart.AutomixAnalysisSource.isInternalUriScheme(uri.scheme) || uri.authority == "source") return
         if (QualityUpgrade.cacheTag(uri) != null) return
         val key = uri.toString()
         if (key == lengthCheckedUri) return
@@ -8487,7 +8491,13 @@ class PlaybackService : MediaLibraryService() {
      * never connect an account, and this is called from the middle of every
      * track change.
      */
+    private fun isScreenInteractive(): Boolean {
+        val pm = getSystemService(android.os.PowerManager::class.java) ?: return true
+        return pm.isInteractive
+    }
+
     private fun pushDiscordPresence(exoPlayer: ExoPlayer) {
+        if (AppSettings.screenOffPowerSave.value && !isScreenInteractive()) return
         val rpc = discordRpc ?: return
         val song = exoPlayer.currentMediaItem?.toSong() ?: return
         // Read on the main thread, before the push is handed to IO: by the time
@@ -8751,6 +8761,10 @@ class PlaybackService : MediaLibraryService() {
         if (lyricsTickerJob?.isActive == true) return
         lyricsTickerJob = scope.launch(Dispatchers.Main) {
             while (isActive) {
+                if (AppSettings.screenOffPowerSave.value && !isScreenInteractive()) {
+                    delay(1500L)
+                    continue
+                }
                 updateLyricSubtitle()
                 delay(500L)
             }
@@ -8768,7 +8782,12 @@ class PlaybackService : MediaLibraryService() {
         val currentSong = exoPlayer.currentMediaItem?.toSong() ?: return
         val lines = serviceLyrics
         val pos = crossfade?.loopPositionMs() ?: exoPlayer.currentPosition
-        val subtitleText = if (lines != null && lines.isNotEmpty() && AppSettings.syncedLyrics.value) {
+        val subtitleText = if (
+            lines != null &&
+            lines.isNotEmpty() &&
+            AppSettings.syncedLyrics.value &&
+            AppSettings.lyricsInNotification.value
+        ) {
             val idx = lines.indexOfLast { it.timeMs <= pos }
             val currentLine = lines.getOrNull(idx)
             if (currentLine != null && !currentLine.isGap && currentLine.text.isNotBlank()) {

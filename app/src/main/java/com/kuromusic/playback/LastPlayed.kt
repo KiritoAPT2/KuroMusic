@@ -18,10 +18,15 @@ object LastPlayed {
     class Snapshot(val songs: List<Song>, val index: Int, val positionMs: Long)
 
     private lateinit var prefs: SharedPreferences
+    private var atomicBackupFile: java.io.File? = null
     private val json = Json { ignoreUnknownKeys = true }
+
+    @Volatile
+    var atomicSave: () -> Boolean = { true }
 
     fun init(context: Context) {
         prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        atomicBackupFile = java.io.File(context.filesDir, "last_played_queue.json")
     }
 
     internal fun window(size: Int, index: Int): IntRange {
@@ -45,10 +50,27 @@ object LastPlayed {
         val encoded = runCatching {
             json.encodeToString(StoredQueue.serializer(), stored)
         }.getOrNull() ?: return
-        prefs.edit()
+        val editor = prefs.edit()
             .putString(KEY_QUEUE, encoded)
             .putInt(KEY_INDEX, safeIndex - bounds.first)
-            .apply()
+        if (atomicSave()) {
+            writeAtomicBackup(encoded)
+            editor.commit()
+        } else {
+            editor.apply()
+        }
+    }
+
+    private fun writeAtomicBackup(encoded: String) {
+        val target = atomicBackupFile ?: return
+        runCatching {
+            val tmp = java.io.File(target.parentFile, "${target.name}.tmp")
+            tmp.writeText(encoded, Charsets.UTF_8)
+            if (!tmp.renameTo(target)) {
+                target.writeText(encoded, Charsets.UTF_8)
+                tmp.delete()
+            }
+        }
     }
 
     /**

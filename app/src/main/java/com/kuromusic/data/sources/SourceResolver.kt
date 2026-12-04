@@ -318,7 +318,7 @@ object SourceResolver {
     fun directAddons(): List<MusicSource> {
         val active = SourceRegistry.activeForPlayback()
         val youtube = active.firstOrNull { it.kind == SourceKind.YOUTUBE } ?: return emptyList()
-        return rankedAbove(youtube.configId, active).filter { it.kind == SourceKind.ADDON }
+        return rankedAbove(youtube.configId, active).filter { it.kind.isUserAdded }
     }
 
     /**

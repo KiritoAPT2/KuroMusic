@@ -473,12 +473,31 @@ internal object QuickJsExecutor {
         }
     }
 
+    private fun isSafeModuleUrl(rawUrl: String): Boolean {
+        val parsed = runCatching { java.net.URI(rawUrl) }.getOrNull() ?: return false
+        val scheme = parsed.scheme?.lowercase(Locale.ROOT) ?: return false
+        if (scheme != "https" && scheme != "http") return false
+        val host = parsed.host?.lowercase(Locale.ROOT) ?: return false
+        if (host == "localhost" || host == "127.0.0.1" || host == "::1" || host == "0.0.0.0" || host.endsWith(".local")) {
+            return false
+        }
+        val addr = runCatching { java.net.InetAddress.getByName(host) }.getOrNull()
+        if (addr != null && (addr.isLoopbackAddress || addr.isSiteLocalAddress || addr.isLinkLocalAddress || addr.isAnyLocalAddress)) {
+            return false
+        }
+        return true
+    }
+
     private fun fetchUrlSync(
         url: String,
         method: String,
         headersJson: String,
         body: String?,
     ): Pair<Int, String> {
+        if (!isSafeModuleUrl(url)) {
+            TrackLog.w(TAG, "Blocked unsafe module URL: ${redactModuleUrl(url)}")
+            return 403 to """{"error":"Blocked unsafe module URL"}"""
+        }
         val builder = Request.Builder().url(url)
 
         var hasUserAgent = false

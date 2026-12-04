@@ -40,6 +40,9 @@ object BoundedContextPersistence {
     )
 
     private lateinit var prefs: SharedPreferences
+
+    @Volatile
+    var atomicSave: () -> Boolean = { true }
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -91,7 +94,8 @@ object BoundedContextPersistence {
         val encoded = encode(state) ?: return
         synchronized(this) {
             if (startedAt != generation) return
-            write(state, encoded).apply()
+            val editor = write(state, encoded)
+            if (atomicSave()) editor.commit() else editor.apply()
         }
     }
 

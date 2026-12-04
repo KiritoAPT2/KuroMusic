@@ -15,6 +15,13 @@ package com.kuromusic.playback.smart
     fun isCanonicalYouTubeRendition(videoId: String?, cacheKey: String): Boolean =
         videoId == null || cacheKey == videoId
 
+    const val INTERNAL_URI_SCHEME = "kuromusic"
+    // Backward compatibility: legacy scheme accepted when reading cached/saved BitChord URIs.
+    const val LEGACY_URI_SCHEME = "bitchord"
+
+    fun isInternalUriScheme(scheme: String?): Boolean =
+        scheme == INTERNAL_URI_SCHEME || scheme == LEGACY_URI_SCHEME
+
     /**
      * A private playback URI for analysis-only reads.
      *
@@ -23,7 +30,7 @@ package com.kuromusic.playback.smart
      * Automix: its independently cached copy must always be YouTube Opus,
      * even while playback is JioSaavn or a lossless upgrade.
      */
-    fun opusUri(videoId: String): String = "bitchord://watch?v=$videoId&$OPUS_QUERY_PARAMETER=1"
+    fun opusUri(videoId: String): String = "$INTERNAL_URI_SCHEME://watch?v=$videoId&$OPUS_QUERY_PARAMETER=1"
 
     fun requestsYouTubeOpus(marker: String?): Boolean = marker == "1"
 }

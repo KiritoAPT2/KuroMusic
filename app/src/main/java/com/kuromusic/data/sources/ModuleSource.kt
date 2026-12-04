@@ -34,7 +34,7 @@ class ModuleSource(
 ) : MusicSource, SourceRegistry.ConfigBacked {
 
     override val configId: String get() = config.id
-    override val kind: SourceKind get() = SourceKind.MODULE
+    override val kind: SourceKind get() = config.kind
     override val displayName: String get() = config.displayName
 
     /**
@@ -109,10 +109,14 @@ class ModuleSource(
             val indexUrl = config.baseUrl
             val baseUrl = indexUrl.substringBeforeLast("/")
 
-            val modules = manager.fetchIndex(indexUrl).getOrElse { e ->
+            val allModules = manager.fetchIndex(indexUrl).getOrElse { e ->
                 TrackLog.w(TAG, "${config.displayName}: index fetch failed — ${e.message}")
                 return@withContext emptyList()
             }
+            val modules = allModules.filterNot {
+                it.id in config.disabledModuleIds || it.id in config.removedModuleIds
+            }
+            if (modules.isEmpty()) return@withContext emptyList()
 
             val perModule = coroutineScope {
                 val answers = arrayOfNulls<List<Song>>(modules.size)
@@ -154,6 +158,12 @@ class ModuleSource(
             }
             interleave(perModule).take(limit)
         }
+
+    suspend fun loadedModules(): List<SpineModule> = withContext(Dispatchers.IO) {
+        if (config.baseUrl.isBlank()) return@withContext emptyList()
+        manager.fetchIndex(config.baseUrl).getOrDefault(emptyList())
+            .filterNot { it.id in config.removedModuleIds }
+    }
 
     /** One module's answers, or an empty list if it couldn't give any. */
     private suspend fun searchOne(
@@ -234,7 +244,9 @@ class ModuleSource(
                 TrackLog.w(TAG, "${config.displayName}: index fetch failed — ${e.message}")
                 return@withContext null
             }
-            val module = modules.firstOrNull { it.id == moduleId } ?: run {
+            val module = modules.firstOrNull {
+                it.id == moduleId && it.id !in config.disabledModuleIds && it.id !in config.removedModuleIds
+            } ?: run {
                 TrackLog.w(TAG, "${config.displayName}: module '$moduleId' not found in index")
                 return@withContext null
             }
@@ -243,13 +255,18 @@ class ModuleSource(
                 TrackLog.w(TAG, "${config.displayName}: load failed for $moduleId — ${e.message}")
                 return@withContext null
             }
-            val streamResponse = manager.getStreamUrl(
-                loaded = loaded,
-                trackId = upstreamId,
-                quality = request.tier,
-                settings = settingsFor(request),
-            ).getOrElse { e ->
+            val streamResponse = withTimeoutOrNull(STREAM_TIMEOUT_MS) {
+                manager.getStreamUrl(
+                    loaded = loaded,
+                    trackId = upstreamId,
+                    quality = request.tier,
+                    settings = settingsFor(request),
+                )
+            }?.getOrElse { e ->
                 TrackLog.w(TAG, "${config.displayName}: getStreamUrl failed for $upstreamId — ${e.message}")
+                return@withContext null
+            } ?: run {
+                TrackLog.w(TAG, "${config.displayName}: getStreamUrl timed out for $upstreamId")
                 return@withContext null
             }
             val url = streamResponse.streamUrl?.ifBlank { null } ?: run {
@@ -565,8 +582,9 @@ class ModuleSource(
          * longer the rest then get. Both are latency the listener spends
          * staring at a paused player, so neither is generous.
          */
-        const val SEARCH_BUDGET_MS = 8_000L
-        const val SEARCH_GRACE_MS = 2_500L
+        const val SEARCH_BUDGET_MS = 4_500L
+        const val SEARCH_GRACE_MS = 1_500L
+        const val STREAM_TIMEOUT_MS = 8_000L
 
         /**
          * The budget for the background pass, which runs while a track is

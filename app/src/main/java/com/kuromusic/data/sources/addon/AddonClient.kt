@@ -392,7 +392,11 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
             val wait = client.newCall(request).execute().use { response ->
                 val authChallenge = response.takeIf { it.code == 401 }
                     ?.header("WWW-Authenticate")
-                    ?.takeIf { it.trimStart().startsWith("BitChord", ignoreCase = true) }
+                    ?.takeIf {
+                        val trimmed = it.trimStart()
+                        trimmed.startsWith("KuroMusic", ignoreCase = true) ||
+                            trimmed.startsWith("BitChord", ignoreCase = true)
+                    }
                 when {
                     response.isSuccessful ->
                         return@withContext response.body?.string()?.takeIf { it.isNotBlank() }

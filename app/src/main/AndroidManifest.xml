@@ -247,6 +247,16 @@
                     android:host="party" />
             </intent-filter>
 
+            <!-- Optional external source/module index import from KuroMusic Web. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="kuromusic"
+                    android:host="add-source" />
+            </intent-filter>
+
             <!--
               Share → KuroMusic, from YT Music's own share sheet or from
               anywhere a link can be sent. The text is whatever the sending app

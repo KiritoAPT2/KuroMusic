@@ -15,8 +15,10 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +26,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -37,10 +40,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -54,10 +60,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kuromusic.data.settings.AppBarStyle
+import com.kuromusic.data.settings.AppSettings
+import com.kuromusic.data.settings.KuroTheme
+import com.kuromusic.data.settings.PlayerControlsStyle
+import com.kuromusic.data.settings.ThemeMode
+import com.kuromusic.ui.components.IosSwitch
+import com.kuromusic.ui.theme.kuroThemePalette
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
@@ -107,7 +122,9 @@ fun OnboardingScreen(
     var name by rememberSaveable { mutableStateOf(initialName) }
     val focusManager = LocalFocusManager.current
 
-    BackHandler(enabled = page == PAGE_CONNECT) { page = PAGE_NAME }
+    BackHandler(enabled = page > PAGE_NAME) {
+        page = if (page == PAGE_CONNECT) PAGE_CUSTOMIZE else PAGE_NAME
+    }
     // "Sign in with Google" goes through the app's own sign-in WebView, raised
     // over this page; the account landing is what ends the welcome.
     LaunchedEffect(signedIn, page) {
@@ -174,11 +191,17 @@ fun OnboardingScreen(
                             if (chosen.isEmpty()) return@next
                             focusManager.clearFocus()
                             onNameChosen(chosen)
+                            page = PAGE_CUSTOMIZE
+                        },
+                    )
+                    PAGE_CUSTOMIZE -> CustomizePage(
+                        onBack = { page = PAGE_NAME },
+                        onNext = {
                             if (signedIn) onFinish() else page = PAGE_CONNECT
                         },
                     )
                     else -> ConnectPage(
-                        onBack = { page = PAGE_NAME },
+                        onBack = { page = PAGE_CUSTOMIZE },
                         onSignIn = onSignIn,
                         onSkip = onFinish,
                     )
@@ -435,7 +458,238 @@ private fun BackButton(onClick: () -> Unit) {
 }
 
 private const val PAGE_NAME = 0
-private const val PAGE_CONNECT = 1
+private const val PAGE_CUSTOMIZE = 1
+private const val PAGE_CONNECT = 2
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ColumnScope.CustomizePage(
+    onBack: () -> Unit,
+    onNext: () -> Unit,
+) {
+    val appBarStyle by AppSettings.appBarStyle.collectAsStateWithLifecycle()
+    val dynamicAurora by AppSettings.dynamicAurora.collectAsStateWithLifecycle()
+    val kuroTheme by AppSettings.kuroTheme.collectAsStateWithLifecycle()
+    val themeMode by AppSettings.themeMode.collectAsStateWithLifecycle()
+    val controlsStyle by AppSettings.playerControlsStyle.collectAsStateWithLifecycle()
+
+    Spacer(Modifier.height(16.dp))
+    BackButton(onClick = onBack)
+    Spacer(Modifier.height(18.dp))
+
+    Text(
+        text = "Personaliza tu KuroMusic",
+        style = MaterialTheme.typography.headlineMedium,
+        fontWeight = FontWeight.Bold,
+        color = Color.White,
+    )
+    Spacer(Modifier.height(6.dp))
+    Text(
+        text = "Elige cómo se ve tu app antes de empezar. Siempre puedes cambiarlo en Ajustes.",
+        style = MaterialTheme.typography.bodyMedium,
+        color = Color.White.copy(alpha = 0.78f),
+    )
+    Spacer(Modifier.height(18.dp))
+
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        // 1. Estilo de barra inferior (AppBar)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "Estilo de barra inferior",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White.copy(alpha = 0.9f),
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                AppBarStyle.entries.forEach { style ->
+                    val selected = style == appBarStyle
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(
+                                if (selected) Color.White else Color.White.copy(alpha = 0.14f),
+                            )
+                            .clickable { AppSettings.setAppBarStyle(style) }
+                            .padding(horizontal = 14.dp, vertical = 9.dp),
+                    ) {
+                        Text(
+                            text = style.label,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (selected) Color.Black else Color.White,
+                        )
+                    }
+                }
+            }
+        }
+
+        // 2. Aurora dinámica
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(Color.White.copy(alpha = 0.12f))
+                .clickable { AppSettings.setDynamicAurora(!dynamicAurora) }
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Aurora dinámica",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White,
+                )
+                Text(
+                    text = "Adapta los colores y la aurora a la carátula actual",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.72f),
+                )
+            }
+            IosSwitch(
+                checked = dynamicAurora,
+                onCheckedChange = AppSettings::setDynamicAurora,
+            )
+        }
+
+        // 3. Tema de color (cuando Aurora dinámica está apagada)
+        Column(
+            modifier = Modifier.alpha(if (dynamicAurora) 0.45f else 1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = if (dynamicAurora) "Color base (desactiva Aurora para elegir)" else "Color de acento",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White.copy(alpha = 0.9f),
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                KuroTheme.entries.filter { it != KuroTheme.CUSTOM }.forEach { item ->
+                    val (p, s) = kuroThemePalette(item, darkTheme = true)
+                    val selected = item == kuroTheme
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(Brush.linearGradient(listOf(p, s)))
+                            .border(
+                                width = if (selected) 2.5.dp else 1.dp,
+                                color = if (selected) Color.White else Color.White.copy(alpha = 0.3f),
+                                shape = CircleShape,
+                            )
+                            .clickable(enabled = !dynamicAurora) { AppSettings.setKuroTheme(item) },
+                    )
+                }
+            }
+        }
+
+        // 4. Modo de interfaz (Oscuro / Claro / Sistema)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "Apariencia",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White.copy(alpha = 0.9f),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf(
+                    ThemeMode.DARK to "Oscuro",
+                    ThemeMode.LIGHT to "Claro",
+                    ThemeMode.SYSTEM to "Sistema",
+                ).forEach { (mode, label) ->
+                    val selected = mode == themeMode
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (selected) Color.White else Color.White.copy(alpha = 0.14f))
+                            .clickable { AppSettings.setThemeMode(mode) }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (selected) Color.Black else Color.White,
+                        )
+                    }
+                }
+            }
+        }
+
+        // 5. Estilo de botones del reproductor
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "Controles del reproductor",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White.copy(alpha = 0.9f),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PlayerControlsStyle.entries.forEach { style ->
+                    val selected = style == controlsStyle
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (selected) Color.White else Color.White.copy(alpha = 0.14f))
+                            .clickable { AppSettings.setPlayerControlsStyle(style) }
+                            .padding(horizontal = 6.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = style.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (selected) Color.Black else Color.White,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    Spacer(Modifier.height(14.dp))
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .clip(CircleShape)
+            .background(Color.White)
+            .clickable(onClick = onNext),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(R.string.onboarding_next),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = Color.Black,
+        )
+    }
+    Spacer(Modifier.height(18.dp))
+}
 
 /** Long enough for a full name; the party server keeps the first 80. */
 private const val NAME_LIMIT = 40

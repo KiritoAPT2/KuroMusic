@@ -62,7 +62,8 @@ object MusicOnlyPlayback {
 
     /** Whether this playback URI is a music video still owed its answer. */
     fun holds(uri: Uri): Boolean {
-        if (uri.scheme != "bitchord" || uri.authority != "watch") return false
+        // Accept both kuromusic:// and legacy bitchord:// URIs for backward compatibility.
+        if (!com.kuromusic.playback.smart.AutomixAnalysisSource.isInternalUriScheme(uri.scheme) || uri.authority != "watch") return false
         // `m` marks a video row, and a row reverted by hand is that exact upload.
         if (uri.getQueryParameter("m") != "1") return false
         if (uri.getQueryParameter(DIRECT_YOUTUBE_PARAMETER) == "1") return false

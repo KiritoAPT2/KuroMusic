@@ -1,6 +1,7 @@
 package com.kuromusic.data.sources
 
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
 import android.util.Log
@@ -14,6 +15,7 @@ import com.kuromusic.data.sources.addon.AddonException
 import com.kuromusic.data.sources.addon.AddonQualityOption
 import com.kuromusic.data.sources.addon.DetectedFormat
 import com.kuromusic.data.sources.addon.SourceFormats
+import com.kuromusic.data.sources.module.SpineModule
 import com.kuromusic.data.settings.AudioQuality
 import com.kuromusic.playback.audio.LosslessOutput
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -70,6 +72,10 @@ data class SourceConfig(
      * the manifest is next read.
      */
     val bitchordAuth: Boolean? = null,
+    /** Individual module IDs inside a [SourceKind.MODULE] index turned off by the user. */
+    val disabledModuleIds: Set<String> = emptySet(),
+    /** Individual module IDs inside a [SourceKind.MODULE] index removed by the user. */
+    val removedModuleIds: Set<String> = emptySet(),
 ) {
     /** The entry of [qualityOptions] in force: the pick while the addon still lists it, else its first. */
     val activeQuality: AddonQualityOption?
@@ -131,6 +137,24 @@ object SourceRegistry {
     /** Every configured source, enabled or not. */
     val configs = MutableStateFlow<List<SourceConfig>>(emptyList())
 
+    /** Pending `kuromusic://add-source?url=...&name=...` deep link waiting for UI consumption. */
+    val pendingSourceLink = MutableStateFlow<Pair<String, String?>?>(null)
+
+    fun consumeSourceDeepLink(intent: Intent?) {
+        val uri = intent?.data ?: return
+        if (intent.action != Intent.ACTION_VIEW) return
+        if (uri.scheme != "kuromusic" || uri.host != "add-source") return
+        val url = uri.getQueryParameter("url")?.trim()?.takeIf {
+            it.startsWith("https://", ignoreCase = true) || it.startsWith("http://", ignoreCase = true)
+        } ?: return
+        val name = uri.getQueryParameter("name")?.trim()?.takeIf { it.isNotBlank() }
+        pendingSourceLink.value = url to name
+    }
+
+    fun handledSourceLink() {
+        pendingSourceLink.value = null
+    }
+
     /**
      * Built instances, keyed by config id, rebuilt whenever [configs] changes.
      *
@@ -142,7 +166,11 @@ object SourceRegistry {
 
     fun init(context: Context) {
         // Same repair and degradation as AuthStore; see EncryptedPrefs.
-        prefs = EncryptedPrefs.open(context, "bitchord_sources", "bitchord_sources_plain")
+        // Backward compatibility: migrate sources once from legacy "bitchord_sources" if present.
+        prefs = com.kuromusic.data.settings.AppSettings.migrateLegacyPrefs(
+            EncryptedPrefs.open(context, "kuromusic_sources", "kuromusic_sources_plain"),
+            openLegacy = { EncryptedPrefs.open(context, "bitchord_sources", "bitchord_sources_plain") },
+        )
 
         val stored = prefs.getString(KEY_SOURCES, null)?.let(::decodeStored) ?: emptyList()
         val jioOptInMigrationDone = prefs.getBoolean(KEY_JIOSAAVN_OPT_IN_V1, false)
@@ -429,6 +457,35 @@ object SourceRegistry {
         publish(configs.value.map { if (it.id == configId) it.copy(enabled = enabled) else it })
     }
 
+    fun setModuleEnabled(configId: String, moduleId: String, enabled: Boolean) {
+        publish(
+            configs.value.map { cfg ->
+                if (cfg.id != configId) cfg
+                else {
+                    val next = if (enabled) cfg.disabledModuleIds - moduleId else cfg.disabledModuleIds + moduleId
+                    cfg.copy(disabledModuleIds = next)
+                }
+            },
+        )
+    }
+
+    fun removeModule(configId: String, moduleId: String) {
+        publish(
+            configs.value.map { cfg ->
+                if (cfg.id != configId) cfg
+                else cfg.copy(
+                    removedModuleIds = cfg.removedModuleIds + moduleId,
+                    disabledModuleIds = cfg.disabledModuleIds - moduleId,
+                )
+            },
+        )
+    }
+
+    suspend fun loadedModules(configId: String): List<SpineModule> {
+        val moduleSource = instance(configId) as? ModuleSource ?: return emptyList()
+        return moduleSource.loadedModules()
+    }
+
     /**
      * Puts the addons in [orderedIds], which is the order they will be asked in.
      *
@@ -624,7 +681,7 @@ object SourceRegistry {
     /** The playback URI for a source-backed track; [PlaybackService] resolves it at open time. */
     fun trackUri(configId: String, trackId: String): String =
         Uri.Builder()
-            .scheme("bitchord")
+            .scheme("kuromusic")
             .authority("source")
             .appendQueryParameter("s", configId)
             .appendQueryParameter("t", trackId)
