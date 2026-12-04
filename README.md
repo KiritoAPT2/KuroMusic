@@ -23,7 +23,7 @@
 <img src="./app/src/main/res/drawable/img_kuro_logo.png" align="right"
      alt="KuroMusic" width="160">
 
-**KuroMusic 2.0** es un reproductor de música y cliente de YouTube Music para Android diseñado con enfoque en fluidez, estabilidad de sesión (con cuenta o como invitado), audio de alta calidad y personalización visual con **Aurora dinámica** según la carátula actual y **BeatBuddy** en el reproductor.
+**KuroMusic 2.1.0** es un reproductor de música y cliente de YouTube Music para Android diseñado con enfoque en fluidez, estabilidad de sesión (con cuenta o como invitado), audio de alta calidad y personalización visual con **Aurora dinámica** según la carátula actual y **BeatBuddy** en el reproductor.
 
 > [!IMPORTANT]
 > KuroMusic no está afiliado, respaldado ni conectado con YouTube ni Google LLC. Úsalo bajo tu propio criterio.
@@ -53,8 +53,15 @@ Requiere JDK 17, Android SDK y NDK 27.
 ```bash
 git clone https://github.com/KiritoAPT2/KuroMusic.git
 cd KuroMusic
+
+# Producción (Google Play Services, actualizador integrado)
 ./gradlew :app:assembleProdRelease
+
+# FOSS (IzzyOnDroid/F-Droid, sin Google Play Services ni actualizador)
+./gradlew :app:assembleFossRelease
 ```
+
+La variante `foss` es la que se publica en IzzyOnDroid y F-Droid.
 
 ## <samp><a id="dependencias"></a>Dependencias</samp>
 
@@ -79,7 +86,7 @@ KuroMusic está listada y **reclamada por su desarrollador** en [Zapstore](https
 
 - **[👉 Abrir KuroMusic en Zapstore](https://zapstore.dev/apps/com.kuromusic)**
 - Desarrollador verificado: **KiritoAPT2** (`npub174d8v…qw7zl7`)
-- Certificado: `81e37eb8…643edd7` · Última versión: **2.0** (version code `43`)
+- Certificado: `81e37eb8…643edd7` · Última versión: **2.1.0** (version code `45`)
 
 O manualmente: instala [Zapstore](https://zapstore.dev/download), busca **KuroMusic** y pulsa **Install**.
 
@@ -94,7 +101,7 @@ O manualmente: abre **Obtainium** → **Agregar App** → pega `https://github.c
 
 1. ¡Bifúrcalo!
 2. Crea tu rama de características: `git checkout -b nueva-funcion`
-3. Confirme sus cambios: `git commit -am 'Agregar funcionalidad'`
+3. Confirma tus cambios con un asunto corto en inglés y, si hace falta, una línea en español: `git commit -am 'feat(player): add queue reordering'`
 4. Empuje la rama: `git push origin nueva-funcion`
 5. Envíe una pull request :D
 

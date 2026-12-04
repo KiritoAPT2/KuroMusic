@@ -6,8 +6,8 @@ Solo la versión más reciente de **KuroMusic** recibe actualizaciones de seguri
 
 | Versión | Soportada |
 | ------- | --------- |
-| 2.0.x   | ✅ Sí     |
-| < 2.0   | ❌ No     |
+| 2.1.x   | ✅ Sí     |
+| < 2.1   | ❌ No     |
 
 ## Reportar una vulnerabilidad / Reporting a Vulnerability
 
