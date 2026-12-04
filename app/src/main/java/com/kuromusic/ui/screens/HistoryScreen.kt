@@ -2,7 +2,9 @@ package com.kuromusic.ui.screens
 
 import com.kuromusic.R
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import com.kuromusic.ui.components.DraggableScrollbarOverlay
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -45,11 +47,12 @@ fun HistoryScreen(
     isPlaying: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        state = listState,
-        modifier = modifier.fillMaxSize(),
-        contentPadding = contentPadding,
-    ) {
+    Box(modifier = modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = contentPadding,
+        ) {
         when (state) {
             is UiState.Loading -> songListSkeleton(count = 10, keyPrefix = "skeleton:history")
 
@@ -87,6 +90,11 @@ fun HistoryScreen(
                 }
             }
         }
+        }
+        DraggableScrollbarOverlay(
+            listState = listState,
+            contentPadding = contentPadding,
+        )
     }
 }
 

@@ -17,8 +17,10 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +35,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import com.kuromusic.ui.icons.SfIcons
 import androidx.compose.material.icons.rounded.Person
@@ -55,7 +58,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -90,7 +95,7 @@ import kotlin.math.roundToInt
  * backdrop, fixed headers that sit directly beneath it — measures from here
  * rather than from a copy of the number.
  */
-val TopBarContentHeight = 52.dp
+val TopBarContentHeight = 64.dp
 
 /**
  * The breathing room between the bar's bottom edge and the first thing under
@@ -218,6 +223,7 @@ fun FrostedTopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(stableStatusBarInsets())
+                .padding(top = 14.dp)
                 .height(TopBarContentHeight),
         ) {
             /* Temporarily hidden: keep the scrolling center-title implementation
@@ -537,16 +543,18 @@ fun TopBarAccountButton(
     account: Account?,
     onClick: () -> Unit,
     onSwipeProfile: ((forward: Boolean) -> Boolean)? = null,
+    showName: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val translation = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     // Wrapped in an IconButton so it keeps the touch target, the ripple and the
     // spacing every other action in this bar has.
-    IconButton(
-        onClick = onClick,
+    Box(
         modifier = modifier
             .graphicsLayer { translationY = translation.value }
+            .clip(RoundedCornerShape(50))
+            .clickable(onClick = onClick)
             .pointerInput(onSwipeProfile) {
                 if (onSwipeProfile == null) return@pointerInput
                 var drag = 0f
@@ -563,30 +571,58 @@ fun TopBarAccountButton(
             },
     ) {
         val photo = account?.thumbnailUrl
-        if (photo != null) {
-            AsyncImage(
-                model = photo,
-                contentDescription = stringResource(R.string.switch_account),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(AVATAR_SIZE)
-                    .clip(CircleShape)
-                    .thumbnailBorder(CircleShape),
-            )
-        } else {
-            Box(
-                modifier = Modifier
-                    .size(AVATAR_SIZE)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .thumbnailBorder(CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Rounded.Person,
+        val firstName = account?.name?.trim()?.substringBefore(' ')?.takeIf { it.isNotBlank() }
+        val ringBrush = Brush.linearGradient(
+            listOf(
+                MaterialTheme.colorScheme.primary,
+                MaterialTheme.colorScheme.secondary,
+            ),
+        )
+        Row(
+            modifier = Modifier
+                .height(TOP_CONTROL_SIZE)
+                .padding(
+                    start = if (showName) 6.dp else 5.dp,
+                    end = if (showName) 10.dp else 5.dp,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (showName) 6.dp else 0.dp),
+        ) {
+            if (photo != null) {
+                AsyncImage(
+                    model = photo,
                     contentDescription = stringResource(R.string.switch_account),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(if (showName) 28.dp else 30.dp)
+                        .clip(CircleShape)
+                        .border(1.5.dp, ringBrush, CircleShape),
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(if (showName) 28.dp else 30.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .border(1.25.dp, ringBrush, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Rounded.Person,
+                        contentDescription = stringResource(R.string.switch_account),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+            if (showName) {
+                Text(
+                    text = firstName ?: "Perfil",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

@@ -660,7 +660,11 @@ object ListenTogether {
     private var socketJob: Job? = null
 
     fun init(context: Context) {
-        prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs = com.kuromusic.data.settings.AppSettings.openMigratedPrefs(
+            context.applicationContext,
+            PREFS,
+            LEGACY_PREFS,
+        )
         val rawSaved = prefs.getString(KEY_SERVER, null)?.trim().orEmpty()
         val normalizedSaved = when (val res = parseAndNormalizeServerUrl(rawSaved)) {
             is ServerUrlValidationResult.Valid -> res.normalizedUrl
@@ -1693,7 +1697,8 @@ object ListenTogether {
     const val CODE_LENGTH = 6
 
     private const val TAG = "ListenTogether"
-    private const val PREFS = "bitchord_listen_together"
+    private const val PREFS = "kuromusic_listen_together"
+    private const val LEGACY_PREFS = "bitchord_listen_together"
     private const val KEY_SERVER = "server_url"
 
     /** What a redacted address reads as. Not a hostname, so it cannot be resolved back. */

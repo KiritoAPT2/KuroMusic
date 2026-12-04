@@ -1,8 +1,12 @@
 package com.kuromusic.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -55,12 +59,53 @@ internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
     val onSurface = MaterialTheme.colorScheme.onSurface
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(
-            Modifier
-                .width(ALERT_WIDTH)
-                .clip(RoundedCornerShape(ALERT_CORNER))
-                .background(MaterialTheme.colorScheme.surface),
+        val shape = RoundedCornerShape(28.dp)
+        val primary = MaterialTheme.colorScheme.primary
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable(
+                    indication = null,
+                    interactionSource = remember { MutableInteractionSource() },
+                    onClick = onDismiss,
+                )
+                .padding(horizontal = 12.dp, vertical = 14.dp),
+            contentAlignment = Alignment.BottomCenter,
         ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 420.dp)
+                    .clip(shape)
+                    .background(MaterialTheme.colorScheme.surface)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(primary.copy(alpha = 0.08f), Color.Transparent),
+                            endY = 160f,
+                        ),
+                    )
+                    .border(0.75.dp, onSurface.copy(alpha = 0.12f), shape)
+                    .padding(top = 10.dp, bottom = 14.dp)
+                    .clickable(
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() },
+                        onClick = {},
+                    ),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 4.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(38.dp)
+                            .height(4.dp)
+                            .clip(CircleShape)
+                            .background(onSurface.copy(alpha = 0.22f)),
+                    )
+                }
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -152,6 +197,7 @@ internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
                 AlertRule()
             }
             AlertAction(label = stringResource(R.string.done), emphasised = true, onClick = onDismiss)
+            }
         }
     }
 }

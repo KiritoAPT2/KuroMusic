@@ -3,6 +3,7 @@ package com.kuromusic.data.spotify
 import android.content.Context
 import android.content.SharedPreferences
 import com.kuromusic.data.model.Song
+import com.kuromusic.data.settings.AppSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
@@ -17,7 +18,8 @@ data class LocalPlaylist(
 }
 
 object LocalPlaylistStore {
-    private const val PREF_NAME = "bitchord_local_playlists"
+    private const val PREF_NAME = "kuromusic_local_playlists"
+    private const val LEGACY_PREF_NAME = "bitchord_local_playlists"
     private const val KEY_PLAYLISTS = "playlists_json"
 
     private lateinit var prefs: SharedPreferences
@@ -26,7 +28,7 @@ object LocalPlaylistStore {
     val playlists = _playlists.asStateFlow()
 
     fun init(context: Context) {
-        prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        prefs = AppSettings.openMigratedPrefs(context, PREF_NAME, LEGACY_PREF_NAME)
         load()
     }
 

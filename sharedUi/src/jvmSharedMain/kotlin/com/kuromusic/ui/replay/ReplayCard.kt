@@ -39,6 +39,7 @@ import com.kuromusic.sharedui.resources.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import com.kuromusic.ui.player.MeshGradientBackground
+import com.kuromusic.ui.player.MeshPalette
 import com.kuromusic.ui.player.rememberArtworkColors
 import java.util.Locale
 
@@ -99,7 +100,17 @@ fun ReplayCreditCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val palette = rememberArtworkColors(artworkUrl)
+    val primary = MaterialTheme.colorScheme.primary
+    val secondary = MaterialTheme.colorScheme.secondary
+    val kuroAuroraPalette = MeshPalette(
+        listOf(
+            Color(0xFF0A0912),
+            primary,
+            secondary,
+            Color(0xFF141122),
+        ),
+    )
+    val palette = if (artworkUrl == null) kuroAuroraPalette else rememberArtworkColors(artworkUrl)
     Box(
         modifier = modifier
             .aspectRatio(CARD_RATIO)

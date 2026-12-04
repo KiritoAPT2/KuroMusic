@@ -76,6 +76,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import com.kuromusic.ui.components.DraggableScrollbarOverlay
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
@@ -882,6 +883,14 @@ fun DetailScreen(
             }
             if (isArtist) aboutItem()
         }
+
+                if (reorder == null) {
+                    DraggableScrollbarOverlay(
+                        listState = listState,
+                        contentPadding = contentPadding,
+                        thumbColor = palette.accent,
+                    )
+                }
 
                 if (folder != null && folderState != null && folderState.selecting) {
                     LocalFolderSelectionBar(

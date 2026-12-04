@@ -127,7 +127,9 @@ object Backup {
     suspend fun readFrom(input: InputStream): Summary = withContext(Dispatchers.IO) {
         val file = runCatching { json.decodeFromStream(BackupFile.serializer(), input) }
             .getOrElse { error("That doesn't look like a KuroMusic backup") }
-        require(file.app == APP_TAG) { "That backup is from another app" }
+        // Backward compatibility: accept backups exported by BitChord ("bitchord")
+        // and earlier KuroMusic builds, in addition to "kuromusic".
+        require(file.app == APP_TAG || file.app == LEGACY_APP_TAG) { "That backup is from another app" }
         require(file.version <= SCHEMA_VERSION) {
             "That backup was written by a newer version of KuroMusic"
         }
@@ -153,7 +155,8 @@ object Backup {
         val at: String,
     )
 
-    private const val APP_TAG = "bitchord"
+    private const val APP_TAG = "kuromusic"
+    private const val LEGACY_APP_TAG = "bitchord"
 
     /**
      * Bump when the shape below stops being readable by an older build. A file

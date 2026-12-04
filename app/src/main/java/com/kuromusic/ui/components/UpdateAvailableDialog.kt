@@ -1,6 +1,7 @@
 package com.kuromusic.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -42,9 +43,9 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
 
-/** UIAlertController's own metrics: fixed narrow width, 14pt corner, 44pt rows. */
-internal val ALERT_WIDTH = 270.dp
-internal val ALERT_CORNER = 14.dp
+/** KuroMusic alert card metrics: generous width, 24dp corners, pill buttons. */
+internal val ALERT_WIDTH = 314.dp
+internal val ALERT_CORNER = 24.dp
 internal val ACTION_HEIGHT = 44.dp
 
 /**
@@ -93,45 +94,11 @@ fun UpdateAvailableDialog(
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val state by AppUpdateChecker.download.collectAsStateWithLifecycle()
-    val shape = RoundedCornerShape(ALERT_CORNER)
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(SCRIM_COLOR)
-            // Tapping the scrim reads the same as Remind Me Later — nothing
-            // about this update is mandatory, so backing out of it should be as
-            // easy as getting into it. Mid-download it only closes the sheet;
-            // the download keeps going and the top-bar icon reopens this.
-            .clickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() },
-                onClick = onDismiss,
-            ),
-        contentAlignment = Alignment.Center,
+    AlertScaffold(
+        hazeState = hazeState,
+        onDismiss = onDismiss,
     ) {
-        Column(
-            modifier = Modifier
-                .width(ALERT_WIDTH)
-                .clip(shape)
-                .then(
-                    if (reduceDynamicBlur) {
-                        Modifier.background(MaterialTheme.colorScheme.surface)
-                    } else {
-                        Modifier.optimizedHazeEffect(
-                            state = hazeState,
-                            style = HazeMaterials.regular(MaterialTheme.colorScheme.surface),
-                        )
-                    },
-                )
-                // Swallows the tap before it reaches the scrim behind, so
-                // touching the card itself never dismisses it.
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
-                    onClick = {},
-                ),
-        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -262,7 +229,6 @@ fun UpdateAvailableDialog(
             }
         }
     }
-}
 
 /**
  * Full-bleed action row. Tinted rather than filled, so the two read as equals
@@ -284,14 +250,26 @@ internal fun AlertAction(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    val pillShape = RoundedCornerShape(50)
+    val bgColor = when {
+        destructive && emphasised -> MaterialTheme.colorScheme.error
+        destructive -> MaterialTheme.colorScheme.error.copy(alpha = 0.14f)
+        emphasised -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
+    }
+    val textColor = when {
+        destructive && emphasised -> MaterialTheme.colorScheme.onError
+        destructive -> MaterialTheme.colorScheme.error
+        emphasised -> MaterialTheme.colorScheme.onPrimary
+        else -> MaterialTheme.colorScheme.onSurface
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
             .height(ACTION_HEIGHT)
-            // iOS washes the whole row instead of drawing a ripple inside it.
-            .background(
-                if (pressed) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f) else Color.Transparent,
-            )
+            .clip(pillShape)
+            .background(bgColor.copy(alpha = if (pressed) 0.85f else if (enabled) 1f else 0.45f))
             .clickable(
                 enabled = enabled,
                 indication = null,
@@ -302,23 +280,21 @@ internal fun AlertAction(
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 17.sp,
-                fontWeight = if (emphasised) FontWeight.W600 else FontWeight.W400,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontSize = 15.sp,
+                fontWeight = if (emphasised) FontWeight.Bold else FontWeight.SemiBold,
             ),
-            color = (if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
-                .copy(alpha = if (enabled) 1f else 0.4f),
+            color = textColor.copy(alpha = if (enabled) 1f else 0.45f),
         )
     }
 }
 
-/** Hairline separator — [HorizontalDivider][androidx.compose.material3.HorizontalDivider]'s 1dp reads as a bar at this scale. */
+/** Subtle vertical gap between pill actions. */
 @Composable
 internal fun AlertRule(modifier: Modifier = Modifier) {
     Box(
         modifier
             .fillMaxWidth()
-            .height(0.5.dp)
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)),
+            .height(2.dp),
     )
 }

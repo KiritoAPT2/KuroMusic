@@ -416,7 +416,8 @@ object WearBridge {
                                     // only those: the tag is in the address, so
                                     // it also misses the resolver's own cache.
                                     Uri.parse(uri).let { parsed ->
-                                        if (parsed.scheme != "bitchord" || parsed.authority != "source") parsed else parsed.buildUpon()
+                                        // Accept both kuromusic:// and legacy bitchord:// URIs for backward compatibility.
+                                        if (!com.kuromusic.playback.smart.AutomixAnalysisSource.isInternalUriScheme(parsed.scheme) || parsed.authority != "source") parsed else parsed.buildUpon()
                                             .appendQueryParameter(AudioCache.WATCH_READ_PARAM, "1")
                                             .build()
                                     },

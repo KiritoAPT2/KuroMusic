@@ -69,48 +69,16 @@ fun AccountChannelDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val shape = RoundedCornerShape(ALERT_CORNER)
-
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(SCRIM_COLOR)
-            .clickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() },
-                onClick = onDismiss,
-            ),
-        contentAlignment = Alignment.Center,
+    AlertScaffold(
+        hazeState = hazeState,
+        onDismiss = onDismiss,
     ) {
         Column(
             modifier = Modifier
-                .width(ALERT_WIDTH)
-                .clip(shape)
-                .then(
-                    if (reduceDynamicBlur) {
-                        Modifier.background(MaterialTheme.colorScheme.surface)
-                    } else {
-                        Modifier.hazeEffect(
-                            state = hazeState,
-                            style = HazeMaterials.regular(MaterialTheme.colorScheme.surface),
-                        )
-                    },
-                )
-                // Swallows the tap before it reaches the scrim behind, so
-                // touching the card itself never dismisses it.
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
-                    onClick = {},
-                ),
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 19.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
                 Text(
                     text = "Listen as",
                     style = MaterialTheme.typography.bodyLarge.copy(
@@ -149,15 +117,16 @@ fun AccountChannelDialog(
             }
 
             channels.forEach { channel ->
-                AlertRule()
-                ChannelRow(
-                    channel = channel,
-                    selected = channel.key == selectedKey,
-                    onClick = {
-                        onSelect(channel)
-                        onDismiss()
-                    },
-                )
+                Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp)) {
+                    ChannelRow(
+                        channel = channel,
+                        selected = channel.key == selectedKey,
+                        onClick = {
+                            onSelect(channel)
+                            onDismiss()
+                        },
+                    )
+                }
             }
 
             AlertRule()
@@ -172,7 +141,6 @@ fun AccountChannelDialog(
             )
             AlertRule()
             AlertAction(label = "Close", emphasised = false, onClick = onDismiss)
-        }
     }
 }
 
@@ -180,19 +148,24 @@ fun AccountChannelDialog(
 private fun ChannelRow(channel: AccountChannel, selected: Boolean, onClick: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    val primary = MaterialTheme.colorScheme.primary
+    val bg = when {
+        selected -> primary.copy(alpha = 0.14f)
+        pressed -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f)
+        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f)
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = ACTION_HEIGHT)
-            .background(
-                if (pressed) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f) else Color.Transparent,
-            )
+            .clip(RoundedCornerShape(14.dp))
+            .background(bg)
             .clickable(
                 indication = null,
                 interactionSource = interactionSource,
                 onClick = onClick,
             )
-            .padding(horizontal = 16.dp, vertical = 9.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (channel.thumbnailUrl != null) {

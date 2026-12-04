@@ -1,10 +1,13 @@
 package com.kuromusic.ui.components
 
 import com.kuromusic.R
+import androidx.media3.common.Player
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
@@ -19,11 +22,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -348,7 +356,7 @@ internal fun Modifier.playerDockArt(dock: PlayerDock?, corner: Dp): Modifier {
 private val VIDEO_ART_WIDTH = 71.dp
 
 /** Frosted mini player that rides just above the floating tab bar. */
-@OptIn(ExperimentalHazeMaterialsApi::class)
+@OptIn(ExperimentalHazeMaterialsApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun MiniPlayer(
     song: Song,
@@ -368,10 +376,15 @@ fun MiniPlayer(
     pull: MiniPlayerPull? = null,
     /** False while the expanded player covers this bar. */
     animationsActive: Boolean = true,
+    shuffleEnabled: Boolean = false,
+    repeatMode: Int = Player.REPEAT_MODE_OFF,
+    onToggleShuffle: (() -> Unit)? = null,
+    onCycleRepeat: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     autoMixArtwork: (@Composable (String?, Modifier) -> Unit)? = null,
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val showQuickBtn by AppSettings.showMiniPlayerQuickButton.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val nextMotion = rememberPlayerSkipMotion(active = animationsActive, reduceMotion = reduceAnimation)
@@ -485,8 +498,61 @@ fun MiniPlayer(
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
                         .padding(end = 4.dp)
-                        .size(36.dp),
+                        .size(34.dp),
                 )
+            }
+            if (showQuickBtn && (onCycleRepeat != null || onToggleShuffle != null)) {
+                val repeatActive = repeatMode != Player.REPEAT_MODE_OFF
+                val anyActive = repeatActive || shuffleEnabled
+                val icon = when {
+                    repeatMode == Player.REPEAT_MODE_ONE -> Icons.Rounded.RepeatOne
+                    repeatActive -> Icons.Rounded.Repeat
+                    shuffleEnabled -> Icons.Rounded.Shuffle
+                    else -> Icons.Rounded.Repeat
+                }
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (anyActive) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                            else Color.Transparent,
+                        )
+                        .combinedClickable(
+                            enabled = !controlsLocked,
+                            onClick = {
+                                haptics.play(Haptic.ToggleOn)
+                                onCycleRepeat?.invoke()
+                            },
+                            onLongClick = {
+                                haptics.play(Haptic.ToggleOn)
+                                onToggleShuffle?.invoke()
+                            },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = "Repetir / Aleatorio",
+                        tint = when {
+                            controlsLocked -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
+                            anyActive -> MaterialTheme.colorScheme.primary
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
+                        },
+                        modifier = Modifier.size(18.dp),
+                    )
+                    if (repeatActive && shuffleEnabled) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(4.dp)
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.secondary),
+                        )
+                    }
+                }
+                Spacer(Modifier.width(2.dp))
             }
             if (isLoading) {
                 Box(Modifier.size(GLYPH_SLOT), contentAlignment = Alignment.Center) {
