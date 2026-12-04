@@ -37,6 +37,25 @@ enum class PlayerTheme {
 
     /** The cover blurred across the whole screen, as the lyrics and queue are. */
     SIMPLE,
+
+    /** Pure black OLED background for maximum contrast and battery savings. */
+    OLED,
+
+    /** Subtle dark vertical gradient backdrop. */
+    DARK_GRADIENT,
+}
+
+/** Visual style of the artwork in the expanded player. */
+enum class PlayerCoverStyle(val label: String, val description: String) {
+    CLASSIC("Clásica", "Carátula centrada con esquinas suaves"),
+    EDGE_TO_EDGE("Amplia", "Carátula grande casi de borde a borde"),
+    VINYL("Vinilo giratorio", "Disco circular giratorio con etiqueta central"),
+}
+
+/** Visual layout of the song / player actions menu. */
+enum class SongMenuStyle(val label: String, val description: String) {
+    LIST("Clásico (Lista)", "Lista vertical tradicional"),
+    GRID("Cuadrícula (Grid)", "Botones rápidos en cuadrícula de 3 columnas"),
 }
 
 /** The surface that was last open inside the expanded player. */
@@ -44,4 +63,29 @@ enum class LastPlayerScreen {
     MAIN,
     LYRICS,
     QUEUE,
+}
+
+/** Visual style of the progress scrubber in the expanded player. */
+enum class PlayerSeekBarStyle(val label: String, val description: String) {
+    CLASSIC("Kuro Clásica", "Barra cápsula suave original"),
+    SPOTIFY_PILL("Kuro Cápsula", "Barra gruesa con degradado y borde definido"),
+    YOUTUBE_DOT("Kuro Punto", "Línea estilizada con punto indicador visible"),
+    THIN("Kuro Minimal", "Línea ultrafina y elegante"),
+    GLOW("Kuro Neón", "Degradado luminoso con aura en el cabezal"),
+    WAVE("Kuro Onda", "Barras dinámicas estilo ecualizador"),
+}
+
+/** Visual style of the Play/Pause and Skip buttons in the expanded player. */
+enum class PlayerControlsStyle(val label: String, val description: String) {
+    CLASSIC("Kuro Clásico", "Iconos limpios sin fondo (original)"),
+    PILL_ACCENT("Kuro Cápsula", "Botón Play en cápsula con degradado del tema"),
+    SPOTIFY_CIRCLE("Kuro Contraste", "Play circular sólido blanco de alto contraste"),
+    CIRCLE_GLASS("Kuro Cristal", "Botones en círculos translúcidos con borde"),
+    SQUIRCLE_PRO("Kuro Estudio", "Botones cuadrados redondeados estilo estudio"),
+}
+
+/** Visual style of the Home screen header and background. */
+enum class HomeHeaderStyle {
+    AURORA,
+    TOP_GLOW_CAROUSEL,
 }

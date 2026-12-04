@@ -131,12 +131,82 @@ enum class ThemeMode(val label: String) {
     SYSTEM("System"), LIGHT("Light"), DARK("Dark")
 }
 
+/** Curated accent & Aurora palettes for KuroMusic: 1 default + 2 pastel + 2 electric + 2 universal. */
+enum class KuroTheme(val label: String, val group: String) {
+    NEON("Kuro Aurora (Predeterminado)", "Predeterminado"),
+    PASTEL_ROSE("Pastel Rose", "Pasteles"),
+    PASTEL_MINT("Pastel Mint", "Pasteles"),
+    ELECTRIC_CYAN("Cyber Cyan", "Eléctricos"),
+    ELECTRIC_CRIMSON("Neon Crimson", "Eléctricos"),
+    GOLD("Midnight Gold", "Universales"),
+    MONO("Monochrome", "Universales"),
+    CUSTOM("Personalizado", "Tu estilo"),
+}
+
+/** Visual style of the floating bottom navigation bar. */
+enum class AppBarStyle(val label: String, val description: String) {
+    KURO_PILL("Kuro Aurora", "Cápsula expandible con degradado y etiqueta activa"),
+    CLASSIC("Kuro Clásica", "Barra flotante equilibrada con iconos y etiquetas"),
+    SPLIT_DOCK("Kuro Split", "Barra principal + botón de búsqueda flotante"),
+    FULL_BAR("Kuro Completa", "Barra de borde a borde sin márgenes ni espacios"),
+    FULL_ROUNDED("Kuro Curva", "Barra completa de lado a lado con tope redondeado"),
+    SQUARE_DOCK("Kuro Cuadrada", "Dock flotante rectangular con esquinas definidas"),
+    NEON_GLOW("Kuro Pulse", "Aura luminosa con indicador inferior estilizado"),
+    COMPACT("Kuro Minimal", "Solo iconos centrados con píldora activa limpia"),
+    MODERN_DOCK("Kuro Eclipse", "Dock oscuro con acento superior minimalista"),
+}
+
+enum class AppBarSize(val label: String) {
+    COMPACT("Compacta"),
+    NORMAL("Normal"),
+    LARGE("Amplia"),
+}
+
+enum class AppBarCornerStyle(val label: String) {
+    AUTO("Automático"),
+    PILL("Cápsula"),
+    SOFT("Suave"),
+    DOCK("Dock"),
+}
+
+enum class AppBarLabelMode(val label: String) {
+    AUTO("Según diseño"),
+    ALWAYS("Siempre"),
+    ACTIVE_ONLY("Solo activa"),
+    HIDDEN("Ocultas"),
+}
+
+/** Extra quick transport controls shown in the MiniPlayer alongside Play/Pause and Next. */
+enum class MiniPlayerControlsMode(val label: String) {
+    NONE("Clásico"),
+    REPEAT("Repetir"),
+    SHUFFLE("Aleatorio"),
+    BOTH("Ambos"),
+}
+
+/** Which root tab the app lands on at cold start. */
+enum class StartTab(val index: Int, val label: String) {
+    HOME(0, "Inicio"),
+    EXPLORE(1, "Novedades"),
+    RADIO(2, "Radio"),
+    LIBRARY(3, "Biblioteca"),
+    SEARCH(4, "Buscar"),
+}
+
 /**
  * How the app's SF Pro Display is set. [DEFAULT] draws each weight one cut
  * lighter and spaces it to Apple Music's own screens; [LEGACY] is the cut the
  * app shipped with before that, every weight its own and spaced tight.
  */
-enum class AppFont { DEFAULT, LEGACY }
+enum class AppFont(val label: String) {
+    DEFAULT("SF Pro"),
+    LEGACY("SF Pro Clásica"),
+    SYSTEM("Sistema"),
+    SERIF("Serif"),
+    MONO("Monospace"),
+    CURSIVE("Cursiva"),
+    CUSTOM("Personalizada"),
+}
 
 /**
  * Which of the equaliser's two tabs is driving the sound.
@@ -444,7 +514,23 @@ object AppSettings {
 
     val playbackSpeed = MutableStateFlow(1.0f)
     val themeMode = MutableStateFlow(ThemeMode.DARK)
+    val kuroTheme = MutableStateFlow(KuroTheme.NEON)
+    val customPrimaryColor = MutableStateFlow(0xFFA855F7L)
+    val customSecondaryColor = MutableStateFlow(0xFF7C3AEDL)
+    val customSingleColor = MutableStateFlow(true)
+    val appBarStyle = MutableStateFlow(AppBarStyle.KURO_PILL)
+    val appBarSize = MutableStateFlow(AppBarSize.NORMAL)
+    val appBarCornerStyle = MutableStateFlow(AppBarCornerStyle.AUTO)
+    val appBarLabelMode = MutableStateFlow(AppBarLabelMode.AUTO)
+    val playerSeekBarStyle = MutableStateFlow(PlayerSeekBarStyle.CLASSIC)
+    val playerControlsStyle = MutableStateFlow(PlayerControlsStyle.CLASSIC)
+    val showMiniPlayerQuickButton = MutableStateFlow(true)
+    val showPlayerDownloadButton = MutableStateFlow(true)
+    val startTab = MutableStateFlow(StartTab.HOME)
+    val showExploreTab = MutableStateFlow(true)
+    val showRadioTab = MutableStateFlow(true)
     val appFont = MutableStateFlow(AppFont.DEFAULT)
+    val customFontVersion = MutableStateFlow(0)
 
     /** Keep playing similar music once the queue runs out. */
     val autoplay = MutableStateFlow(true)
@@ -519,10 +605,10 @@ object AppSettings {
     val hideHomeVideos = MutableStateFlow(false)
 
     /** Home's Top Picks for You shelf. */
-    val hideTopPicks = MutableStateFlow(false)
+    val hideTopPicks = MutableStateFlow(true)
 
     /** Home's Find Your Mood shelf. Explore's moods are a page the listener opened, so they stay. */
-    val hideHomeMoods = MutableStateFlow(false)
+    val hideHomeMoods = MutableStateFlow(true)
 
     /** Music videos are square wherever they show — see [com.kuromusic.ui.components.VideoThumbnails]. */
     val squareVideoThumbnails = MutableStateFlow(false)
@@ -667,6 +753,14 @@ object AppSettings {
      * where a mesh is drawn once per track and then composited).
      */
     val playerTheme = MutableStateFlow(PlayerTheme.DEFAULT)
+    val playerCoverStyle = MutableStateFlow(PlayerCoverStyle.CLASSIC)
+    val songMenuStyle = MutableStateFlow(SongMenuStyle.LIST)
+    val fastScrollbarEnabled = MutableStateFlow(true)
+    val homeHeaderStyle = MutableStateFlow(HomeHeaderStyle.AURORA)
+    val lyricsInNotification = MutableStateFlow(true)
+    val skipTempStreamErrorCache = MutableStateFlow(true)
+    val atomicQueueSave = MutableStateFlow(true)
+    val screenOffPowerSave = MutableStateFlow(true)
 
     /** Restores the expanded player to the surface the listener left open. */
     val lastPlayerScreen = MutableStateFlow(LastPlayerScreen.MAIN)
@@ -996,11 +1090,34 @@ object AppSettings {
      * Opens the app settings preferences, migrating once from the legacy
      * `bitchord_settings` file if present so existing users keep their settings.
      */
-    internal fun openSettingsPrefs(context: Context): SharedPreferences {
-        val newPrefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        if (!newPrefs.getBoolean(KEY_MIGRATED_PREFS, false)) {
-            val legacyPrefs = context.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE)
-            val legacyEntries = legacyPrefs.all
+    internal fun openSettingsPrefs(context: Context): SharedPreferences =
+        openMigratedPrefs(context, PREFS_NAME, LEGACY_PREFS_NAME)
+
+    /**
+     * Opens [newName] and, on first run, copies all entries from [legacyName]
+     * if present (for backward compatibility with BitChord / earlier KuroMusic builds).
+     */
+    internal fun openMigratedPrefs(
+        context: Context,
+        newName: String,
+        legacyName: String,
+        markerKey: String = KEY_MIGRATED_PREFS,
+    ): SharedPreferences {
+        val newPrefs = context.getSharedPreferences(newName, Context.MODE_PRIVATE)
+        return migrateLegacyPrefs(newPrefs, { context.getSharedPreferences(legacyName, Context.MODE_PRIVATE) }, markerKey)
+    }
+
+    /**
+     * Copies entries from [openLegacy] into [newPrefs] once, guarded by [markerKey],
+     * so users updating from BitChord or earlier KuroMusic builds keep their data.
+     */
+    internal fun migrateLegacyPrefs(
+        newPrefs: SharedPreferences,
+        openLegacy: () -> SharedPreferences,
+        markerKey: String = KEY_MIGRATED_PREFS,
+    ): SharedPreferences {
+        if (!newPrefs.getBoolean(markerKey, false)) {
+            val legacyEntries = runCatching { openLegacy().all }.getOrDefault(emptyMap())
             val editor = newPrefs.edit()
             if (legacyEntries.isNotEmpty()) {
                 for ((key, value) in legacyEntries) {
@@ -1017,7 +1134,7 @@ object AppSettings {
                     }
                 }
             }
-            editor.putBoolean(KEY_MIGRATED_PREFS, true).commit()
+            editor.putBoolean(markerKey, true).commit()
         }
         return newPrefs
     }
@@ -1141,6 +1258,37 @@ object AppSettings {
         themeMode.value = runCatching {
             ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "DARK")
         }.getOrDefault(ThemeMode.DARK)
+        kuroTheme.value = runCatching {
+            KuroTheme.valueOf(prefs.getString(KEY_KURO_THEME, null) ?: KuroTheme.NEON.name)
+        }.getOrDefault(KuroTheme.NEON)
+        customPrimaryColor.value = prefs.getLong(KEY_CUSTOM_PRIMARY_COLOR, 0xFFA855F7L)
+        customSecondaryColor.value = prefs.getLong(KEY_CUSTOM_SECONDARY_COLOR, 0xFF7C3AEDL)
+        customSingleColor.value = prefs.getBoolean(KEY_CUSTOM_SINGLE_COLOR, true)
+        appBarStyle.value = runCatching {
+            AppBarStyle.valueOf(prefs.getString(KEY_APP_BAR_STYLE, null) ?: AppBarStyle.KURO_PILL.name)
+        }.getOrDefault(AppBarStyle.KURO_PILL)
+        appBarSize.value = runCatching {
+            AppBarSize.valueOf(prefs.getString(KEY_APP_BAR_SIZE, null) ?: AppBarSize.NORMAL.name)
+        }.getOrDefault(AppBarSize.NORMAL)
+        appBarCornerStyle.value = runCatching {
+            AppBarCornerStyle.valueOf(prefs.getString(KEY_APP_BAR_CORNER_STYLE, null) ?: AppBarCornerStyle.AUTO.name)
+        }.getOrDefault(AppBarCornerStyle.AUTO)
+        appBarLabelMode.value = runCatching {
+            AppBarLabelMode.valueOf(prefs.getString(KEY_APP_BAR_LABEL_MODE, null) ?: AppBarLabelMode.AUTO.name)
+        }.getOrDefault(AppBarLabelMode.AUTO)
+        playerSeekBarStyle.value = runCatching {
+            PlayerSeekBarStyle.valueOf(prefs.getString(KEY_PLAYER_SEEK_BAR_STYLE, null) ?: PlayerSeekBarStyle.CLASSIC.name)
+        }.getOrDefault(PlayerSeekBarStyle.CLASSIC)
+        playerControlsStyle.value = runCatching {
+            PlayerControlsStyle.valueOf(prefs.getString(KEY_PLAYER_CONTROLS_STYLE, null) ?: PlayerControlsStyle.CLASSIC.name)
+        }.getOrDefault(PlayerControlsStyle.CLASSIC)
+        showMiniPlayerQuickButton.value = prefs.getBoolean(KEY_MINI_PLAYER_QUICK_BTN, true)
+        showPlayerDownloadButton.value = prefs.getBoolean(KEY_PLAYER_DOWNLOAD_BUTTON, true)
+        startTab.value = runCatching {
+            StartTab.valueOf(prefs.getString(KEY_START_TAB, null) ?: StartTab.HOME.name)
+        }.getOrDefault(StartTab.HOME)
+        showExploreTab.value = prefs.getBoolean(KEY_SHOW_EXPLORE_TAB, true)
+        showRadioTab.value = prefs.getBoolean(KEY_SHOW_RADIO_TAB, true)
         appFont.value = runCatching {
             AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.DEFAULT.name)
         }.getOrDefault(AppFont.DEFAULT)
@@ -1168,8 +1316,8 @@ object AppSettings {
         preferMusicOnly.value = prefs.getBoolean(KEY_PREFER_MUSIC_ONLY, false)
         hideRecents.value = prefs.getBoolean(KEY_HIDE_RECENTS, false)
         hideHomeVideos.value = prefs.getBoolean(KEY_HIDE_HOME_VIDEOS, false)
-        hideTopPicks.value = prefs.getBoolean(KEY_HIDE_TOP_PICKS, false)
-        hideHomeMoods.value = prefs.getBoolean(KEY_HIDE_HOME_MOODS, false)
+        hideTopPicks.value = prefs.getBoolean(KEY_HIDE_TOP_PICKS, true)
+        hideHomeMoods.value = prefs.getBoolean(KEY_HIDE_HOME_MOODS, true)
         squareVideoThumbnails.value = prefs.getBoolean(KEY_SQUARE_VIDEO_THUMBNAILS, false)
         VideoThumbnails.square = squareVideoThumbnails.value
         smartVersionAlignment.value = prefs.getBoolean(KEY_SMART_VERSION_ALIGNMENT, true)
@@ -1205,6 +1353,20 @@ object AppSettings {
         }.getOrElse {
             if (prefs.getBoolean(KEY_LEGACY_MESH_GRADIENT, false)) PlayerTheme.LEGACY else PlayerTheme.DEFAULT
         }
+        playerCoverStyle.value = runCatching {
+            PlayerCoverStyle.valueOf(prefs.getString(KEY_PLAYER_COVER_STYLE, null).orEmpty())
+        }.getOrDefault(PlayerCoverStyle.CLASSIC)
+        songMenuStyle.value = runCatching {
+            SongMenuStyle.valueOf(prefs.getString(KEY_SONG_MENU_STYLE, null).orEmpty())
+        }.getOrDefault(SongMenuStyle.LIST)
+        fastScrollbarEnabled.value = prefs.getBoolean(KEY_FAST_SCROLLBAR_ENABLED, true)
+        homeHeaderStyle.value = runCatching {
+            HomeHeaderStyle.valueOf(prefs.getString(KEY_HOME_HEADER_STYLE, null).orEmpty())
+        }.getOrDefault(HomeHeaderStyle.AURORA)
+        lyricsInNotification.value = prefs.getBoolean(KEY_LYRICS_IN_NOTIFICATION, true)
+        skipTempStreamErrorCache.value = prefs.getBoolean(KEY_SKIP_TEMP_STREAM_ERROR_CACHE, true)
+        atomicQueueSave.value = prefs.getBoolean(KEY_ATOMIC_QUEUE_SAVE, true)
+        screenOffPowerSave.value = prefs.getBoolean(KEY_SCREEN_OFF_POWER_SAVE, true)
         lastPlayerScreen.value = runCatching {
             LastPlayerScreen.valueOf(
                 prefs.getString(KEY_LAST_PLAYER_SCREEN, null) ?: LastPlayerScreen.MAIN.name,
@@ -1592,9 +1754,109 @@ object AppSettings {
         prefs.edit().putString(KEY_THEME, value.name).apply()
     }
 
+    fun setKuroTheme(value: KuroTheme) {
+        kuroTheme.value = value
+        prefs.edit().putString(KEY_KURO_THEME, value.name).apply()
+    }
+
+    fun setCustomPrimaryColor(argb: Long) {
+        customPrimaryColor.value = argb
+        prefs.edit().putLong(KEY_CUSTOM_PRIMARY_COLOR, argb).apply()
+    }
+
+    fun setCustomSecondaryColor(argb: Long) {
+        customSecondaryColor.value = argb
+        prefs.edit().putLong(KEY_CUSTOM_SECONDARY_COLOR, argb).apply()
+    }
+
+    fun setCustomSingleColor(value: Boolean) {
+        customSingleColor.value = value
+        prefs.edit().putBoolean(KEY_CUSTOM_SINGLE_COLOR, value).apply()
+    }
+
+    fun setAppBarStyle(value: AppBarStyle) {
+        appBarStyle.value = value
+        prefs.edit().putString(KEY_APP_BAR_STYLE, value.name).apply()
+    }
+
+    fun setAppBarSize(value: AppBarSize) {
+        appBarSize.value = value
+        prefs.edit().putString(KEY_APP_BAR_SIZE, value.name).apply()
+    }
+
+    fun setAppBarCornerStyle(value: AppBarCornerStyle) {
+        appBarCornerStyle.value = value
+        prefs.edit().putString(KEY_APP_BAR_CORNER_STYLE, value.name).apply()
+    }
+
+    fun setAppBarLabelMode(value: AppBarLabelMode) {
+        appBarLabelMode.value = value
+        prefs.edit().putString(KEY_APP_BAR_LABEL_MODE, value.name).apply()
+    }
+
+    fun setPlayerSeekBarStyle(value: PlayerSeekBarStyle) {
+        playerSeekBarStyle.value = value
+        prefs.edit().putString(KEY_PLAYER_SEEK_BAR_STYLE, value.name).apply()
+    }
+
+    fun setPlayerControlsStyle(value: PlayerControlsStyle) {
+        playerControlsStyle.value = value
+        prefs.edit().putString(KEY_PLAYER_CONTROLS_STYLE, value.name).apply()
+    }
+
+    fun setShowMiniPlayerQuickButton(value: Boolean) {
+        showMiniPlayerQuickButton.value = value
+        prefs.edit().putBoolean(KEY_MINI_PLAYER_QUICK_BTN, value).apply()
+    }
+
+    fun setShowPlayerDownloadButton(value: Boolean) {
+        showPlayerDownloadButton.value = value
+        prefs.edit().putBoolean(KEY_PLAYER_DOWNLOAD_BUTTON, value).apply()
+    }
+
+    fun setStartTab(value: StartTab) {
+        startTab.value = value
+        prefs.edit().putString(KEY_START_TAB, value.name).apply()
+    }
+
+    fun setShowExploreTab(value: Boolean) {
+        showExploreTab.value = value
+        prefs.edit().putBoolean(KEY_SHOW_EXPLORE_TAB, value).apply()
+    }
+
+    fun setShowRadioTab(value: Boolean) {
+        showRadioTab.value = value
+        prefs.edit().putBoolean(KEY_SHOW_RADIO_TAB, value).apply()
+    }
+
     fun setAppFont(value: AppFont) {
         appFont.value = value
         prefs.edit().putString(KEY_APP_FONT, value.name).apply()
+    }
+
+    fun customFontFile(context: Context): java.io.File =
+        java.io.File(context.filesDir, "custom_font.ttf")
+
+    fun setCustomFont(context: Context, uri: android.net.Uri): Boolean {
+        val target = customFontFile(context)
+        val temp = java.io.File(context.filesDir, "custom_font.ttf.tmp")
+        return runCatching {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                temp.outputStream().use { output -> input.copyTo(output) }
+            } ?: return false
+            android.graphics.Typeface.createFromFile(temp)
+            if (target.exists()) target.delete()
+            if (!temp.renameTo(target)) {
+                temp.copyTo(target, overwrite = true)
+                temp.delete()
+            }
+            customFontVersion.value += 1
+            setAppFont(AppFont.CUSTOM)
+            true
+        }.getOrElse {
+            temp.delete()
+            false
+        }
     }
 
     fun setReduceAnimation(value: Boolean) {
@@ -1928,6 +2190,46 @@ object AppSettings {
     fun setPlayerTheme(value: PlayerTheme) {
         playerTheme.value = value
         prefs.edit().putString(KEY_PLAYER_THEME, value.name).apply()
+    }
+
+    fun setPlayerCoverStyle(value: PlayerCoverStyle) {
+        playerCoverStyle.value = value
+        prefs.edit().putString(KEY_PLAYER_COVER_STYLE, value.name).apply()
+    }
+
+    fun setSongMenuStyle(value: SongMenuStyle) {
+        songMenuStyle.value = value
+        prefs.edit().putString(KEY_SONG_MENU_STYLE, value.name).apply()
+    }
+
+    fun setFastScrollbarEnabled(value: Boolean) {
+        fastScrollbarEnabled.value = value
+        prefs.edit().putBoolean(KEY_FAST_SCROLLBAR_ENABLED, value).apply()
+    }
+
+    fun setHomeHeaderStyle(value: HomeHeaderStyle) {
+        homeHeaderStyle.value = value
+        prefs.edit().putString(KEY_HOME_HEADER_STYLE, value.name).apply()
+    }
+
+    fun setLyricsInNotification(value: Boolean) {
+        lyricsInNotification.value = value
+        prefs.edit().putBoolean(KEY_LYRICS_IN_NOTIFICATION, value).apply()
+    }
+
+    fun setSkipTempStreamErrorCache(value: Boolean) {
+        skipTempStreamErrorCache.value = value
+        prefs.edit().putBoolean(KEY_SKIP_TEMP_STREAM_ERROR_CACHE, value).apply()
+    }
+
+    fun setAtomicQueueSave(value: Boolean) {
+        atomicQueueSave.value = value
+        prefs.edit().putBoolean(KEY_ATOMIC_QUEUE_SAVE, value).apply()
+    }
+
+    fun setScreenOffPowerSave(value: Boolean) {
+        screenOffPowerSave.value = value
+        prefs.edit().putBoolean(KEY_SCREEN_OFF_POWER_SAVE, value).apply()
     }
 
     fun setLastPlayerScreen(value: LastPlayerScreen) {
@@ -2502,6 +2804,18 @@ object AppSettings {
     private const val KEY_EQ_BANDS = "equalizer_bands"
     private const val KEY_SPEED = "playback_speed"
     private const val KEY_THEME = "theme_mode"
+    private const val KEY_KURO_THEME = "kuro_theme"
+    private const val KEY_CUSTOM_PRIMARY_COLOR = "custom_primary_color"
+    private const val KEY_CUSTOM_SECONDARY_COLOR = "custom_secondary_color"
+    private const val KEY_CUSTOM_SINGLE_COLOR = "custom_single_color"
+    private const val KEY_APP_BAR_STYLE = "app_bar_style"
+    private const val KEY_PLAYER_SEEK_BAR_STYLE = "player_seek_bar_style"
+    private const val KEY_PLAYER_CONTROLS_STYLE = "player_controls_style"
+    private const val KEY_MINI_PLAYER_QUICK_BTN = "show_mini_player_quick_btn"
+    private const val KEY_PLAYER_DOWNLOAD_BUTTON = "show_player_download_button"
+    private const val KEY_START_TAB = "start_tab"
+    private const val KEY_SHOW_EXPLORE_TAB = "show_explore_tab"
+    private const val KEY_SHOW_RADIO_TAB = "show_radio_tab"
     private const val KEY_APP_FONT = "app_font"
     private const val KEY_AUTOPLAY = "autoplay"
     private const val KEY_SHUFFLE_ENABLED = "shuffle_enabled"
@@ -2610,6 +2924,17 @@ object AppSettings {
     private const val KEY_DISCORD_BUTTON_2_VISIBLE = "discord_button_2_visible"
     private const val KEY_DISCORD_INFO_DISMISSED = "discord_info_dismissed"
     private const val KEY_LAST_VERSION_CODE = "last_version_code"
+    private const val KEY_APP_BAR_SIZE = "app_bar_size"
+    private const val KEY_PLAYER_COVER_STYLE = "player_cover_style"
+    private const val KEY_SONG_MENU_STYLE = "song_menu_style"
+    private const val KEY_FAST_SCROLLBAR_ENABLED = "fast_scrollbar_enabled"
+    private const val KEY_HOME_HEADER_STYLE = "home_header_style"
+    private const val KEY_LYRICS_IN_NOTIFICATION = "lyrics_in_notification"
+    private const val KEY_SKIP_TEMP_STREAM_ERROR_CACHE = "skip_temp_stream_error_cache"
+    private const val KEY_ATOMIC_QUEUE_SAVE = "atomic_queue_save"
+    private const val KEY_SCREEN_OFF_POWER_SAVE = "screen_off_power_save"
+    private const val KEY_APP_BAR_CORNER_STYLE = "app_bar_corner_style"
+    private const val KEY_APP_BAR_LABEL_MODE = "app_bar_label_mode"
 }
 
 
