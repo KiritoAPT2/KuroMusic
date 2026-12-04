@@ -1,6 +1,8 @@
 package com.kuromusic.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -25,6 +27,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -53,6 +57,10 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kuromusic.data.settings.AppBarCornerStyle
+import com.kuromusic.data.settings.AppBarLabelMode
+import com.kuromusic.data.settings.AppBarSize
+import com.kuromusic.data.settings.AppBarStyle
 import com.kuromusic.data.settings.AppSettings
 import com.kuromusic.ui.haptics.Haptic
 import com.kuromusic.ui.haptics.rememberHaptics
@@ -184,7 +192,53 @@ fun FloatingBottomBar(
     /** Called when the user taps the currently active tab (scroll-to-top). */
     onActiveTabTap: () -> Unit = {},
 ) {
-    val pillShape = RoundedCornerShape(percent = 50)
+    val barStyle by AppSettings.appBarStyle.collectAsStateWithLifecycle()
+    val barSize by AppSettings.appBarSize.collectAsStateWithLifecycle()
+    val barCorner by AppSettings.appBarCornerStyle.collectAsStateWithLifecycle()
+    val barLabelMode by AppSettings.appBarLabelMode.collectAsStateWithLifecycle()
+    val isFullWidth = barStyle == AppBarStyle.FULL_BAR || barStyle == AppBarStyle.FULL_ROUNDED
+    val dockShape = when {
+        barStyle == AppBarStyle.FULL_BAR -> RoundedCornerShape(0.dp)
+        barStyle == AppBarStyle.FULL_ROUNDED -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+        barCorner == AppBarCornerStyle.PILL -> RoundedCornerShape(50)
+        barCorner == AppBarCornerStyle.SOFT -> RoundedCornerShape(22.dp)
+        barCorner == AppBarCornerStyle.DOCK -> RoundedCornerShape(8.dp)
+        else -> when (barStyle) {
+            AppBarStyle.KURO_PILL -> RoundedCornerShape(24.dp)
+            AppBarStyle.SPLIT_DOCK -> RoundedCornerShape(50)
+            AppBarStyle.SQUARE_DOCK -> RoundedCornerShape(6.dp)
+            AppBarStyle.NEON_GLOW -> RoundedCornerShape(24.dp)
+            AppBarStyle.CLASSIC -> RoundedCornerShape(28.dp)
+            AppBarStyle.COMPACT -> RoundedCornerShape(50)
+            AppBarStyle.MODERN_DOCK -> RoundedCornerShape(14.dp)
+            AppBarStyle.FULL_BAR, AppBarStyle.FULL_ROUNDED -> RoundedCornerShape(0.dp)
+        }
+    }
+    val itemPillShape = when {
+        barCorner == AppBarCornerStyle.PILL -> RoundedCornerShape(50)
+        barCorner == AppBarCornerStyle.SOFT -> RoundedCornerShape(16.dp)
+        barCorner == AppBarCornerStyle.DOCK -> RoundedCornerShape(6.dp)
+        else -> when (barStyle) {
+            AppBarStyle.KURO_PILL -> RoundedCornerShape(18.dp)
+            AppBarStyle.SPLIT_DOCK -> RoundedCornerShape(50)
+            AppBarStyle.SQUARE_DOCK, AppBarStyle.FULL_BAR -> RoundedCornerShape(8.dp)
+            AppBarStyle.FULL_ROUNDED -> RoundedCornerShape(14.dp)
+            AppBarStyle.NEON_GLOW -> RoundedCornerShape(16.dp)
+            AppBarStyle.CLASSIC -> RoundedCornerShape(22.dp)
+            AppBarStyle.COMPACT -> RoundedCornerShape(50)
+            AppBarStyle.MODERN_DOCK -> RoundedCornerShape(10.dp)
+        }
+    }
+    val barVerticalPad = when (barSize) {
+        AppBarSize.COMPACT -> 4.dp
+        AppBarSize.NORMAL -> 7.dp
+        AppBarSize.LARGE -> 10.dp
+    }
+    val splitButtonSize = when (barSize) {
+        AppBarSize.COMPACT -> 48.dp
+        AppBarSize.NORMAL -> 56.dp
+        AppBarSize.LARGE -> 62.dp
+    }
     val container = MaterialTheme.colorScheme.surface
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
@@ -248,18 +302,18 @@ fun FloatingBottomBar(
         lastHapticTab = selectedIndex
     }
 
-    Box(
-        modifier = modifier
-            .windowInsetsPadding(floatingBarInsets)
-            .padding(horizontal = NAV_BAR_GUTTER)
-            .padding(bottom = NAV_BAR_LIFT)
-            .fillMaxWidth()
-            .clip(pillShape)
+    val glassTint = glassContentColor()
+    val selectedThemeTint = MaterialTheme.colorScheme.primary
+    val unselectedThemeTint = if (useGlass) glassTint.copy(alpha = 0.68f) else null
+
+    val dockChrome: @Composable (androidx.compose.foundation.shape.CornerBasedShape) -> Modifier = { shape ->
+        Modifier
+            .clip(shape)
             .then(
                 if (reduceDynamicBlur) {
                     Modifier.background(container)
                 } else if (useGlass) {
-                    Modifier.liquidGlass(shape = pillShape)
+                    Modifier.liquidGlass(shape = shape)
                 } else {
                     Modifier.optimizedHazeEffect(
                         state = hazeState,
@@ -267,95 +321,186 @@ fun FloatingBottomBar(
                     )
                 },
             )
-            .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, pillShape)
-            .padding(horizontal = PILL_INSET, vertical = PILL_INSET),
-    ) {
-        if (tabWidthPx > 0f) {
-            Box(
-                modifier = Modifier
-                    .width(with(density) { tabWidthPx.toDp() })
-                    .height(with(density) { rowSize.height.toDp() })
-                    .graphicsLayer {
-                        translationX = animatedPillOffset
-                        // Around its own centre, so the indicator draws out
-                        // both ways rather than growing a tail off one edge —
-                        // a leading edge that ran ahead of the glyph it is
-                        // meant to be behind would read as two things moving,
-                        // not one thing stretching.
-                        scaleX = 1f + lag * STRETCH
-                        scaleY = 1f - lag * STRETCH * SQUASH
-                    }
-                    .clip(pillShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
-            )
-        }
+            .border(0.75.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f), shape)
+    }
 
+    if (barStyle == AppBarStyle.SPLIT_DOCK && tabs.size >= 2) {
+        val mainTabs = tabs.dropLast(1)
+        val searchTab = tabs.last()
+        val searchIndex = tabs.lastIndex
+        val searchSelected = selectedIndex == searchIndex
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .onSizeChanged { rowSize = it }
-                .pointerInput(Unit) {
-                    // Every drag measures from the tab selected when it starts.
-                    // A stale index here measured them all from the tab the bar
-                    // first opened on: a drag right of it still landed, while
-                    // one to the left clamped back onto it and read as no change.
-                    var totalDrag = 0f
-                    var dragStartIndex = currentSelectedIndex
-                    detectHorizontalDragGestures(
-                        onDragStart = {
-                            totalDrag = 0f
-                            dragStartIndex = currentSelectedIndex
-                        },
-                        onDragCancel = { dragOffset = 0f },
-                        onDragEnd = {
-                            val step = currentTabStepPx
-                            if (step > 0f) {
-                                val absoluteIndexFloat = (dragStartIndex + totalDrag / step)
-                                    .coerceIn(0f, currentLastIndex.toFloat())
-                                val newIndex = absoluteIndexFloat.roundToInt()
-                                if (newIndex != currentSelectedIndex) {
-                                    currentOnTabSelected(newIndex)
-                                }
-                            }
-                            dragOffset = 0f
-                        },
-                        onHorizontalDrag = { _, delta ->
-                            val step = currentTabStepPx
-                            if (step <= 0f) return@detectHorizontalDragGestures
-                            totalDrag += delta
-                            val absoluteIndexFloat = (dragStartIndex + totalDrag / step)
-                                .coerceIn(0f, currentLastIndex.toFloat())
-                            dragOffset = absoluteIndexFloat * step - currentSelectedIndex * step
-
-                            val approxTab = absoluteIndexFloat.roundToInt()
-                            if (approxTab != lastHapticTab) {
-                                haptics.play(Haptic.Tick)
-                                lastHapticTab = approxTab
-                            }
-                        },
-                    )
-                },
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = modifier
+                .windowInsetsPadding(floatingBarInsets)
+                .padding(horizontal = NAV_BAR_GUTTER)
+                .padding(bottom = NAV_BAR_LIFT)
+                .fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // A real glass pill samples whatever artwork is behind it, not the
-            // theme's surface color, so a fixed onSurfaceVariant gray can lose
-            // contrast against it. Glass mode reads luminance off the surface
-            // color instead and picks pure black or white, same as the tint
-            // Echo's floating nav bar uses for its own liquid glass.
-            val glassTint = glassContentColor()
-            val adaptiveTint = if (useGlass) glassTint else null
-            tabs.forEachIndexed { index, tab ->
-                BottomBarItem(
-                    tab = tab,
-                    selected = index == selectedIndex,
-                    glassSpec = glassSpec,
-                    selectedTint = adaptiveTint,
-                    unselectedTint = adaptiveTint?.copy(alpha = 0.65f),
-                    onClick = { onTabSelected(index) },
-                    onActiveTabTap = onActiveTabTap,
-                    modifier = Modifier.weight(1f),
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .then(dockChrome(dockShape))
+                    .padding(horizontal = 8.dp, vertical = barVerticalPad),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    mainTabs.forEachIndexed { index, tab ->
+                        BottomBarItem(
+                            tab = tab,
+                            selected = index == selectedIndex,
+                            barStyle = barStyle,
+                            pillShape = itemPillShape,
+                            glassSpec = glassSpec,
+                            selectedTint = selectedThemeTint,
+                            unselectedTint = unselectedThemeTint,
+                            onClick = { onTabSelected(index) },
+                            onActiveTabTap = onActiveTabTap,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .size(splitButtonSize)
+                    .then(dockChrome(CircleShape))
+                    .then(
+                        if (searchSelected) {
+                            Modifier
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(
+                                            selectedThemeTint.copy(alpha = 0.30f),
+                                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f),
+                                        ),
+                                    ),
+                                )
+                                .border(1.2.dp, selectedThemeTint.copy(alpha = 0.65f), CircleShape)
+                        } else Modifier,
+                    )
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) {
+                        if (searchSelected) onActiveTabTap() else haptics.play(Haptic.Select)
+                        onTabSelected(searchIndex)
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = searchTab.icon,
+                    contentDescription = searchTab.label,
+                    tint = if (searchSelected) selectedThemeTint else (unselectedThemeTint ?: MaterialTheme.colorScheme.onSurfaceVariant),
+                    modifier = Modifier.size(TAB_ICON_SIZE),
                 )
+            }
+        }
+    } else if (isFullWidth) {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .then(dockChrome(dockShape))
+                .windowInsetsPadding(floatingBarInsets)
+                .padding(horizontal = 10.dp, vertical = barVerticalPad + 1.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                tabs.forEachIndexed { index, tab ->
+                    BottomBarItem(
+                        tab = tab,
+                        selected = index == selectedIndex,
+                        barStyle = barStyle,
+                        pillShape = itemPillShape,
+                        glassSpec = glassSpec,
+                        selectedTint = selectedThemeTint,
+                        unselectedTint = unselectedThemeTint,
+                        onClick = { onTabSelected(index) },
+                        onActiveTabTap = onActiveTabTap,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    } else {
+        Box(
+            modifier = modifier
+                .windowInsetsPadding(floatingBarInsets)
+                .padding(horizontal = NAV_BAR_GUTTER)
+                .padding(bottom = NAV_BAR_LIFT)
+                .fillMaxWidth()
+                .then(dockChrome(dockShape))
+                .padding(horizontal = 8.dp, vertical = barVerticalPad),
+        ) {
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged { rowSize = it }
+                    .pointerInput(Unit) {
+                        var totalDrag = 0f
+                        var dragStartIndex = currentSelectedIndex
+                        detectHorizontalDragGestures(
+                            onDragStart = {
+                                totalDrag = 0f
+                                dragStartIndex = currentSelectedIndex
+                            },
+                            onDragCancel = { dragOffset = 0f },
+                            onDragEnd = {
+                                val step = currentTabStepPx
+                                if (step > 0f) {
+                                    val absoluteIndexFloat = (dragStartIndex + totalDrag / step)
+                                        .coerceIn(0f, currentLastIndex.toFloat())
+                                    val newIndex = absoluteIndexFloat.roundToInt()
+                                    if (newIndex != currentSelectedIndex) {
+                                        currentOnTabSelected(newIndex)
+                                    }
+                                }
+                                dragOffset = 0f
+                            },
+                            onHorizontalDrag = { _, delta ->
+                                val step = currentTabStepPx
+                                if (step <= 0f) return@detectHorizontalDragGestures
+                                totalDrag += delta
+                                val absoluteIndexFloat = (dragStartIndex + totalDrag / step)
+                                    .coerceIn(0f, currentLastIndex.toFloat())
+                                dragOffset = absoluteIndexFloat * step - currentSelectedIndex * step
+
+                                val approxTab = absoluteIndexFloat.roundToInt()
+                                if (approxTab != lastHapticTab) {
+                                    haptics.play(Haptic.Tick)
+                                    lastHapticTab = approxTab
+                                }
+                            },
+                        )
+                    },
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                tabs.forEachIndexed { index, tab ->
+                    val isSelected = index == selectedIndex
+                    BottomBarItem(
+                        tab = tab,
+                        selected = isSelected,
+                        barStyle = barStyle,
+                        pillShape = itemPillShape,
+                        glassSpec = glassSpec,
+                        selectedTint = selectedThemeTint,
+                        unselectedTint = unselectedThemeTint,
+                        onClick = { onTabSelected(index) },
+                        onActiveTabTap = onActiveTabTap,
+                        modifier = Modifier.weight(
+                            if (barStyle == AppBarStyle.KURO_PILL && isSelected) 1.75f else 1f,
+                        ),
+                    )
+                }
             }
         }
     }
@@ -365,6 +510,8 @@ fun FloatingBottomBar(
 private fun BottomBarItem(
     tab: BottomTab,
     selected: Boolean,
+    barStyle: AppBarStyle,
+    pillShape: RoundedCornerShape,
     glassSpec: AnimationSpec<Float>,
     onClick: () -> Unit,
     onActiveTabTap: () -> Unit,
@@ -373,10 +520,8 @@ private fun BottomBarItem(
     selectedTint: Color? = null,
     unselectedTint: Color? = null,
 ) {
-    // The same spring the indicator rides, so the glyph arriving and the glass
-    // arriving are one movement rather than two that nearly agree.
     val scale by animateFloatAsState(
-        targetValue = if (selected) 1.08f else 1f,
+        targetValue = if (selected) 1.05f else 1f,
         animationSpec = glassSpec,
         label = "tabScale",
     )
@@ -390,42 +535,179 @@ private fun BottomBarItem(
         animationSpec = tween(200),
         label = "tabTint",
     )
+    val primary = MaterialTheme.colorScheme.primary
+    val secondary = MaterialTheme.colorScheme.secondary
 
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-            .clip(RoundedCornerShape(percent = 50))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            ) {
-                if (selected) {
-                    onActiveTabTap()
-                } else {
-                    haptics.play(Haptic.Select)
-                }
-                onClick()
+    val itemBgModifier = when {
+        !selected -> Modifier
+        barStyle == AppBarStyle.KURO_PILL -> Modifier
+            .background(
+                Brush.horizontalGradient(
+                    listOf(
+                        primary.copy(alpha = 0.24f),
+                        secondary.copy(alpha = 0.14f),
+                    ),
+                ),
+            )
+            .border(1.dp, primary.copy(alpha = 0.45f), pillShape)
+        barStyle == AppBarStyle.SPLIT_DOCK -> Modifier
+            .background(primary.copy(alpha = 0.18f))
+        barStyle == AppBarStyle.SQUARE_DOCK -> Modifier
+            .background(primary.copy(alpha = 0.18f))
+            .border(0.75.dp, primary.copy(alpha = 0.42f), pillShape)
+        barStyle == AppBarStyle.FULL_BAR || barStyle == AppBarStyle.FULL_ROUNDED -> Modifier
+            .background(primary.copy(alpha = 0.16f))
+        barStyle == AppBarStyle.NEON_GLOW -> Modifier
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        primary.copy(alpha = 0.26f),
+                        secondary.copy(alpha = 0.06f),
+                    ),
+                ),
+            )
+            .border(0.75.dp, primary.copy(alpha = 0.32f), pillShape)
+        barStyle == AppBarStyle.CLASSIC -> Modifier.background(primary.copy(alpha = 0.16f))
+        barStyle == AppBarStyle.COMPACT -> Modifier
+            .background(primary.copy(alpha = 0.20f))
+        else -> Modifier
+            .background(primary.copy(alpha = 0.14f))
+            .border(0.75.dp, primary.copy(alpha = 0.30f), pillShape)
+    }
+
+    val clickModifier = Modifier
+        .animateContentSize()
+        .clip(pillShape)
+        .then(itemBgModifier)
+        .clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null,
+        ) {
+            if (selected) {
+                onActiveTabTap()
+            } else {
+                haptics.play(Haptic.Select)
             }
-            .padding(vertical = TAB_VERTICAL_PADDING),
-    ) {
-        Icon(
-            imageVector = tab.icon,
-            contentDescription = tab.label,
-            tint = tint,
-            modifier = Modifier
-                .size(TAB_ICON_SIZE)
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                },
-        )
-        Spacer(Modifier.height(TAB_ICON_LABEL_GAP))
-        Text(
-            text = tab.label,
-            style = tabLabelStyle(),
-            color = tint,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+            onClick()
+        }
+
+    val barSize by AppSettings.appBarSize.collectAsStateWithLifecycle()
+    val barLabelMode by AppSettings.appBarLabelMode.collectAsStateWithLifecycle()
+    val iconSize = when (barSize) {
+        AppBarSize.COMPACT -> 20.dp
+        AppBarSize.NORMAL -> TAB_ICON_SIZE
+        AppBarSize.LARGE -> 25.dp
+    }
+    val itemVerticalPad = when (barSize) {
+        AppBarSize.COMPACT -> 5.dp
+        AppBarSize.NORMAL -> if (barStyle == AppBarStyle.COMPACT) 9.dp else 6.dp
+        AppBarSize.LARGE -> 10.dp
+    }
+    val showLabel = when (barLabelMode) {
+        AppBarLabelMode.ALWAYS -> true
+        AppBarLabelMode.ACTIVE_ONLY -> selected
+        AppBarLabelMode.HIDDEN -> false
+        AppBarLabelMode.AUTO -> barStyle != AppBarStyle.COMPACT && (barStyle != AppBarStyle.KURO_PILL || selected)
+    }
+
+    if (barStyle == AppBarStyle.KURO_PILL) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = modifier
+                .then(clickModifier)
+                .padding(horizontal = if (selected) 10.dp else 4.dp, vertical = if (barSize == AppBarSize.COMPACT) 7.dp else if (barSize == AppBarSize.LARGE) 12.dp else 10.dp),
+        ) {
+            Icon(
+                imageVector = tab.icon,
+                contentDescription = tab.label,
+                tint = tint,
+                modifier = Modifier
+                    .size(iconSize)
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                    },
+            )
+            AnimatedVisibility(visible = showLabel) {
+                Text(
+                    text = tab.label,
+                    style = tabLabelStyle(),
+                    color = tint,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    } else {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = modifier
+                .then(clickModifier)
+                .padding(
+                    horizontal = 4.dp,
+                    vertical = itemVerticalPad,
+                ),
+        ) {
+            if (barStyle == AppBarStyle.MODERN_DOCK) {
+                Box(
+                    modifier = Modifier
+                        .width(22.dp)
+                        .height(3.dp)
+                        .clip(CircleShape)
+                        .background(if (selected) primary else Color.Transparent),
+                )
+                Spacer(Modifier.height(3.dp))
+            }
+            Icon(
+                imageVector = tab.icon,
+                contentDescription = tab.label,
+                tint = tint,
+                modifier = Modifier
+                    .size(iconSize)
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                    },
+            )
+            if (barStyle == AppBarStyle.COMPACT && barLabelMode == AppBarLabelMode.AUTO) {
+                Spacer(Modifier.height(3.dp))
+                Box(
+                    modifier = Modifier
+                        .size(4.dp)
+                        .clip(CircleShape)
+                        .background(if (selected) primary else Color.Transparent),
+                )
+            } else if (barStyle == AppBarStyle.NEON_GLOW) {
+                if (showLabel) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = tab.label,
+                        style = tabLabelStyle(),
+                        color = tint,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.height(2.dp))
+                Box(
+                    modifier = Modifier
+                        .width(18.dp)
+                        .height(2.5.dp)
+                        .clip(CircleShape)
+                        .background(if (selected) primary else Color.Transparent),
+                )
+            } else if (showLabel) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = tab.label,
+                    style = tabLabelStyle(),
+                    color = tint,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }

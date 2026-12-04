@@ -440,10 +440,15 @@ class MainActivity : AppCompatActivity() {
         // the request already standing by the time BitChordApp first reads it.
         PlayerDeepLink.consume(intent)
         JamInviteLink.consume(intent)
+        SourceRegistry.consumeSourceDeepLink(intent)
         // Likewise for a link tapped or shared from another app — see [MusicLink].
         MusicLink.consume(intent)
         setContent {
             val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
+            val kuroTheme by AppSettings.kuroTheme.collectAsStateWithLifecycle()
+            val customPrimaryArgb by AppSettings.customPrimaryColor.collectAsStateWithLifecycle()
+            val customSecondaryArgb by AppSettings.customSecondaryColor.collectAsStateWithLifecycle()
+            val customSingleColor by AppSettings.customSingleColor.collectAsStateWithLifecycle()
             val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
             val highPerformance by AppSettings.highPerformanceMode.collectAsStateWithLifecycle()
             val liquidGlassEnabled by AppSettings.liquidGlass.collectAsStateWithLifecycle()
@@ -461,6 +466,9 @@ class MainActivity : AppCompatActivity() {
             var dynamicPrimaryColor by remember { mutableStateOf<Color?>(null) }
             BitChordTheme(
                 darkTheme = darkTheme,
+                kuroTheme = kuroTheme,
+                customPrimary = Color(customPrimaryArgb),
+                customSecondary = Color(if (customSingleColor) customPrimaryArgb else customSecondaryArgb),
                 font = appFont,
                 dynamicPrimary = dynamicPrimaryColor,
             ) {
@@ -554,6 +562,7 @@ class MainActivity : AppCompatActivity() {
         setIntent(intent)
         PlayerDeepLink.consume(intent)
         JamInviteLink.consume(intent)
+        SourceRegistry.consumeSourceDeepLink(intent)
         MusicLink.consume(intent)
     }
 }
@@ -596,7 +605,16 @@ private fun BitChordApp(
     // rather than inside the bar because the page's scroll is what drives it,
     // and the page is a sibling of the bar rather than a child.
     val navBarScroll = rememberFloatingTabBarScrollConnection()
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    val showExploreTab by AppSettings.showExploreTab.collectAsStateWithLifecycle()
+    val showRadioTab by AppSettings.showRadioTab.collectAsStateWithLifecycle()
+    var selectedTab by rememberSaveable {
+        mutableIntStateOf(resolveInitialTab(AppSettings.startTab.value.index, showExploreTab, showRadioTab))
+    }
+    LaunchedEffect(showExploreTab, showRadioTab) {
+        if ((selectedTab == TAB_EXPLORE && !showExploreTab) || (selectedTab == TAB_RADIO && !showRadioTab)) {
+            selectedTab = TAB_HOME
+        }
+    }
     // Explore loads the first time it's shown, not at launch beside Home.
     LaunchedEffect(selectedTab) {
         if (selectedTab == TAB_EXPLORE) viewModel.onExploreShown()
@@ -700,6 +718,7 @@ private fun BitChordApp(
     var editingSource by remember { mutableStateOf<SourceConfig?>(null) }
     var choosingSourceQuality by remember { mutableStateOf<SourceConfig?>(null) }
     var confirmJioSaavn by remember { mutableStateOf(false) }
+    var confirmModuleId by remember { mutableStateOf<String?>(null) }
     var confirmBitPerfect by remember { mutableStateOf<BitPerfectMode?>(null) }
     var confirmFixedVolume by remember { mutableStateOf(false) }
     // Google Drive backup's questions, asked in the frosted alert like the rest.
@@ -977,6 +996,14 @@ private fun BitChordApp(
             navigator.pushAll(AppRoute.Settings, AppRoute.ListenTogether)
         }
     }
+    val incomingSourceLink by SourceRegistry.pendingSourceLink.collectAsStateWithLifecycle()
+    LaunchedEffect(incomingSourceLink) {
+        val (url, label) = incomingSourceLink ?: return@LaunchedEffect
+        dismissPlayer()
+        navigator.reset(AppRoute.Settings, AppRoute.Sources)
+        editingSource = SourceConfig(kind = SourceKind.ADDON, label = label.orEmpty(), baseUrl = url)
+        SourceRegistry.handledSourceLink()
+    }
     val account by viewModel.account.collectAsStateWithLifecycle()
     val selectedChannelName by viewModel.selectedChannelName.collectAsStateWithLifecycle()
     val googleAccounts by viewModel.googleAccounts.collectAsStateWithLifecycle()
@@ -1141,10 +1168,16 @@ private fun BitChordApp(
     val controller = rememberMediaController()
     val player = rememberPlayerState(controller)
     val dynamicAurora by AppSettings.dynamicAurora.collectAsStateWithLifecycle()
-    val defaultAuroraColor = Color(0xFF8A2BE2)
-    var auroraColor by remember { mutableStateOf(defaultAuroraColor) }
+    val homeHeaderStyle by AppSettings.homeHeaderStyle.collectAsStateWithLifecycle()
+    val currentKuroTheme by AppSettings.kuroTheme.collectAsStateWithLifecycle()
+    val customPrimaryArgb by AppSettings.customPrimaryColor.collectAsStateWithLifecycle()
+    val defaultAuroraColor = com.kuromusic.ui.theme.kuroAuroraColor(
+        theme = currentKuroTheme,
+        customPrimary = Color(customPrimaryArgb),
+    )
+    var auroraColor by remember(defaultAuroraColor) { mutableStateOf(defaultAuroraColor) }
     val auroraThumbUrl = player.song?.thumbnailUrl
-    LaunchedEffect(auroraThumbUrl, dynamicAurora) {
+    LaunchedEffect(auroraThumbUrl, dynamicAurora, defaultAuroraColor) {
         if (!dynamicAurora || auroraThumbUrl.isNullOrBlank()) {
             auroraColor = defaultAuroraColor
             onDynamicPrimaryChange(null)
@@ -2782,27 +2815,16 @@ private fun BitChordApp(
             signedIn = signedIn,
             likeStatus = likeStatusOf(song),
             onToggleLike = { toggleLikeOf(song) },
+            showDownloadButton = AppSettings.showPlayerDownloadButton.collectAsStateWithLifecycle().value,
+            isDownloaded = song.videoId in savedDownloads,
+            onToggleDownload = {
+                toggleSongDownload(context, scope, song, savedDownloads, startDownload)
+            },
             // The service owns both the queue and the Shuffle state. Keeping
             // the toggle on that side prevents the UI from changing the icon
             // before its asynchronous reorder command has actually landed.
             onToggleShuffle = { controller?.toggleShuffle() },
-            onCycleRepeat = {
-                controller?.let {
-                    val next = when (it.repeatMode) {
-                        Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-                        Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-                        else -> Player.REPEAT_MODE_OFF
-                    }
-                    // Persist the new repeat mode so it survives app restarts.
-                    AppSettings.setRepeatMode(next)
-                    // Nothing else to do here: PlaybackService watches the
-                    // repeat mode itself and takes AutoPlay's tracks out of
-                    // the queue for the duration of repeat-all — and, unlike
-                    // this screen, is still around to put them back when the
-                    // loop ends.
-                    it.repeatMode = next
-                }
-            },
+            onCycleRepeat = { cycleRepeatMode(controller) },
             onToggleAutoplay = {
                 // PlaybackService owns the setting and queue extension so
                 // this path and the notification use exactly one loader.
@@ -3285,6 +3307,7 @@ private fun BitChordApp(
                                 onEditWebDav = { showWebDavEditor = true },
                                 onEditSmb = { showSmbEditor = true },
                                 onConfirmJioSaavn = { confirmJioSaavn = true },
+                                onConfirmModule = { confirmModuleId = it },
                             )
                         } else if (pageRoute == AppRoute.Downloads) {
                             DownloadManagerPage(
@@ -3658,7 +3681,10 @@ private fun BitChordApp(
                                     refreshing = MainViewModel.Feed.HOME in refreshing,
                                     onRefresh = { viewModel.refresh(MainViewModel.Feed.HOME) },
                                     pullState = homePull,
-                                    contentPadding = listPadding,
+                                    contentPadding = PaddingValues(
+                                        top = (listPadding.calculateTopPadding() - 4.dp).coerceAtLeast(topBarHeight() + 4.dp),
+                                        bottom = listPadding.calculateBottomPadding(),
+                                    ),
                                     onLoadMore = viewModel::loadMoreHome,
                                     loadingMore = homeLoadingMore,
                                     recentlyPlayedLoading = homeRecentlyPlayedLoading && !hideRecents,
@@ -3668,6 +3694,7 @@ private fun BitChordApp(
                                     listenerName = account?.name,
                                     onTopPickClick = null,
                                     onMoodClick = playMood.takeUnless { hideHomeMoods },
+                                    showFeaturedCarousel = homeHeaderStyle == com.kuromusic.data.settings.HomeHeaderStyle.TOP_GLOW_CAROUSEL,
                                     onMoodsShowAll = { navigator.push(AppRoute.Moods) },
                                     artworkMotion = artworkMotion,
                                     replayYear = replayYearBadge,
@@ -3847,7 +3874,7 @@ private fun BitChordApp(
                                 // gap below it: the field is in the bar (see the bar's
                                 // accessory), so what comes next is the field's own
                                 // suggestions and filters, and a gap reads as a break.
-                                topPadding = topBarHeight() + 4.dp,
+                                topPadding = topBarHeight() + 14.dp,
                                 showField = false,
                                 // The settings page's own two-state selector, so the
                                 // app has one look for "pick one of these".
@@ -4063,7 +4090,7 @@ private fun BitChordApp(
                         AppRoute.Equalizer -> stringResource(R.string.equalizer)
                         AppRoute.Settings -> stringResource(R.string.settings)
                         is AppRoute.SettingsSection -> stringResource(route.category.title)
-                        is AppRoute.SettingsChoice -> stringResource(route.choice.title)
+                        is AppRoute.SettingsChoice -> route.choice.customTitle ?: stringResource(route.choice.title)
                         AppRoute.EqualizerPresets -> stringResource(R.string.equalizer_preset)
                         AppRoute.Replay -> stringResource(R.string.replay)
                         null -> when {
@@ -4380,7 +4407,9 @@ private fun BitChordApp(
                             // Not on a release page, whose pill already carries
                             // three of its own controls — Apple Music leaves the
                             // profile off its album pages too.
-                            if (!isReleaseDetail) TopBarAccountButton(
+                            val isSearchTab = route == null && detail == null && selectedTab == TAB_SEARCH
+                            val isHomeTab = route == null && detail == null && selectedTab == TAB_HOME
+                            if (!isReleaseDetail && !isSearchTab) TopBarAccountButton(
                                 account = account,
                                 onClick = {
                                     if (signedIn) {
@@ -4389,6 +4418,7 @@ private fun BitChordApp(
                                     } else navigator.push(AppRoute.Settings)
                                 },
                                 onSwipeProfile = { forward -> viewModel.stepProfile(forward) },
+                                showName = !isHomeTab,
                             )
                         }
                     },
@@ -4515,6 +4545,10 @@ private fun BitChordApp(
                             } else {
                                 playerSheetMotion::open
                             },
+                            shuffleEnabled = shuffleEnabled,
+                            repeatMode = player.repeatMode,
+                            onToggleShuffle = { controller?.toggleShuffle() },
+                            onCycleRepeat = { cycleRepeatMode(controller) },
                             controlsLocked = controlsLocked,
                             onBlockedControl = showHostOnlyNotice,
                             dock = activeDock,
@@ -4524,11 +4558,14 @@ private fun BitChordApp(
                         )
                         Spacer(Modifier.height(8.dp))
                     }
+                    val visibleIndices = remember(showExploreTab, showRadioTab) {
+                        visibleTabIndices(showExploreTab, showRadioTab)
+                    }
                     FloatingBottomBar(
-                        tabs = tabs,
-                        selectedIndex = selectedTab,
+                        tabs = remember(tabs, visibleIndices) { visibleIndices.map { tabs[it] } },
+                        selectedIndex = visibleIndices.indexOf(selectedTab).coerceAtLeast(0),
                         hazeState = hazeState,
-                        onTabSelected = onTabSelected,
+                        onTabSelected = { idx -> onTabSelected(visibleIndices[idx]) },
                         onActiveTabTap = onActiveTabTap,
                     )
                 }
@@ -5824,34 +5861,10 @@ private fun BitChordApp(
         // ---- Update available (once per launch; held until the welcome is done) ----
         if (BuildConfig.ENABLE_SELF_UPDATER && showUpdateDialog && onboardingComplete) {
             updateNotice?.let { update ->
-                UpdateAvailableDialog(
-                    version = update.version,
-                    notes = update.notes,
+                UpdatePromptOverlay(
+                    update = update,
                     hazeState = hazeState,
-                    // A download in progress keeps running behind the closed
-                    // sheet — only the sheet itself goes away. The top bar's
-                    // update icon reopens it onto whatever state it reached.
                     onDismiss = { showUpdateDialog = false },
-                    onDownload = {
-                        if (update.apkUrl != null) {
-                            scope.launch { AppUpdateChecker.downloadApk(context) }
-                        } else {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl)))
-                            showUpdateDialog = false
-                        }
-                    },
-                    onCancelDownload = {
-                        AppUpdateChecker.cancelDownload()
-                    },
-                    onInstall = {
-                        val ready = AppUpdateChecker.download.value as? AppUpdateChecker.DownloadState.Ready
-                        ready?.let { AppUpdateChecker.installApk(context, it.file) }
-                    },
-                    onOpenReleasePage = {
-                        AppUpdateChecker.resetDownload()
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl)))
-                        showUpdateDialog = false
-                    },
                 )
             }
         }
@@ -5960,60 +5973,14 @@ private fun BitChordApp(
             )
         }
 
-        if (showListenBrainzLogin) {
-            var tokenInput by remember { mutableStateOf(listenBrainzToken) }
-            ListenBrainzTokenAlert(
+        if (showListenBrainzLogin || showLastfmLogin) {
+            ScrobbleLoginOverlays(
                 hazeState = hazeState,
-                tokenInput = tokenInput,
-                onTokenInputChange = { tokenInput = it },
-                onSave = {
-                    AppSettings.setListenBrainzToken(tokenInput.trim())
-                    showListenBrainzLogin = false
-                },
-                onDismiss = { showListenBrainzLogin = false },
-            )
-        }
-
-        if (showLastfmLogin) {
-            var usernameInput by remember { mutableStateOf("") }
-            var passwordInput by remember { mutableStateOf("") }
-            var lastfmError by remember { mutableStateOf<String?>(null) }
-            var lastfmLoading by remember { mutableStateOf(false) }
-            LastfmLoginAlert(
-                hazeState = hazeState,
-                usernameInput = usernameInput,
-                onUsernameInputChange = { usernameInput = it },
-                passwordInput = passwordInput,
-                onPasswordInputChange = { passwordInput = it },
-                error = lastfmError,
-                loading = lastfmLoading,
-                onSignIn = {
-                    lastfmLoading = true
-                    lastfmError = null
-                    scope.launch {
-                        try {
-                            LastFM.initialize(
-                                apiKey = AppSettings.lastfmApiKey.value,
-                                secret = AppSettings.lastfmSecret.value,
-                            )
-                            LastFM.getMobileSession(usernameInput.trim(), passwordInput)
-                                .onSuccess { auth ->
-                                    AppSettings.setLastfmSessionKey(auth.session.key)
-                                    AppSettings.setLastfmUsername(auth.session.name)
-                                    AppSettings.setLastfmEnabled(true)
-                                    showLastfmLogin = false
-                                }
-                                .onFailure { e ->
-                                    lastfmError = e.message ?: context.getString(R.string.login_failed)
-                                }
-                        } catch (e: Exception) {
-                            lastfmError = e.message ?: context.getString(R.string.login_failed)
-                        } finally {
-                            lastfmLoading = false
-                        }
-                    }
-                },
-                onDismiss = { if (!lastfmLoading) showLastfmLogin = false },
+                showListenBrainz = showListenBrainzLogin,
+                initialListenBrainzToken = listenBrainzToken,
+                onDismissListenBrainz = { showListenBrainzLogin = false },
+                showLastfm = showLastfmLogin,
+                onDismissLastfm = { showLastfmLogin = false },
             )
         }
 
@@ -6291,6 +6258,20 @@ private fun BitChordApp(
                     confirmJioSaavn = false
                 },
                 onDismiss = { confirmJioSaavn = false },
+            )
+        }
+
+        confirmModuleId?.let { targetModuleId ->
+            ConfirmationAlert(
+                hazeState = hazeState,
+                title = "Advertencia de seguridad",
+                description = "Los módulos externos ejecutan código JavaScript de terceros y pueden realizar peticiones de red. Activa únicamente módulos de fuentes en las que confíes.",
+                confirmLabel = stringResource(R.string.enable),
+                onConfirm = {
+                    SourceRegistry.setEnabled(targetModuleId, true)
+                    confirmModuleId = null
+                },
+                onDismiss = { confirmModuleId = null },
             )
         }
 
@@ -6727,3 +6708,146 @@ private suspend fun LazyListState.scrollToTopEased() {
 
 /** Safely converts a nullable Float to non-null, defaulting to 0f for null. */
 private fun Float?.orZero(): Float = this ?: 0f
+
+private fun resolveInitialTab(target: Int, showExplore: Boolean, showRadio: Boolean): Int = when {
+    target == TAB_EXPLORE && !showExplore -> TAB_HOME
+    target == TAB_RADIO && !showRadio -> TAB_HOME
+    target in TAB_HOME..TAB_SEARCH -> target
+    else -> TAB_HOME
+}
+
+private fun visibleTabIndices(showExplore: Boolean, showRadio: Boolean): List<Int> = listOfNotNull(
+    TAB_HOME,
+    TAB_EXPLORE.takeIf { showExplore },
+    TAB_RADIO.takeIf { showRadio },
+    TAB_LIBRARY,
+    TAB_SEARCH,
+)
+
+private fun cycleRepeatMode(controller: MediaController?) {
+    controller?.let {
+        val next = when (it.repeatMode) {
+            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+            else -> Player.REPEAT_MODE_OFF
+        }
+        AppSettings.setRepeatMode(next)
+        it.repeatMode = next
+    }
+}
+
+private fun toggleSongDownload(
+    context: Context,
+    scope: kotlinx.coroutines.CoroutineScope,
+    song: Song,
+    savedDownloads: Map<String, String>,
+    startDownload: (List<Song>, DownloadTarget?) -> Unit,
+) {
+    if (song.videoId in savedDownloads) {
+        scope.launch { Downloads.delete(context, song.videoId) }
+    } else {
+        startDownload(listOf(song), null)
+    }
+}
+
+@Composable
+private fun UpdatePromptOverlay(
+    update: AppUpdateChecker.UpdateInfo,
+    hazeState: HazeState,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    UpdateAvailableDialog(
+        version = update.version,
+        notes = update.notes,
+        hazeState = hazeState,
+        onDismiss = onDismiss,
+        onDownload = {
+            if (update.apkUrl != null) {
+                scope.launch { AppUpdateChecker.downloadApk(context) }
+            } else {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl)))
+                onDismiss()
+            }
+        },
+        onCancelDownload = { AppUpdateChecker.cancelDownload() },
+        onInstall = {
+            val ready = AppUpdateChecker.download.value as? AppUpdateChecker.DownloadState.Ready
+            ready?.let { AppUpdateChecker.installApk(context, it.file) }
+        },
+        onOpenReleasePage = {
+            AppUpdateChecker.resetDownload()
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl)))
+            onDismiss()
+        },
+    )
+}
+
+@Composable
+private fun ScrobbleLoginOverlays(
+    hazeState: HazeState,
+    showListenBrainz: Boolean,
+    initialListenBrainzToken: String,
+    onDismissListenBrainz: () -> Unit,
+    showLastfm: Boolean,
+    onDismissLastfm: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    if (showListenBrainz) {
+        var tokenInput by remember { mutableStateOf(initialListenBrainzToken) }
+        ListenBrainzTokenAlert(
+            hazeState = hazeState,
+            tokenInput = tokenInput,
+            onTokenInputChange = { tokenInput = it },
+            onSave = {
+                AppSettings.setListenBrainzToken(tokenInput.trim())
+                onDismissListenBrainz()
+            },
+            onDismiss = onDismissListenBrainz,
+        )
+    }
+    if (showLastfm) {
+        var usernameInput by remember { mutableStateOf("") }
+        var passwordInput by remember { mutableStateOf("") }
+        var lastfmError by remember { mutableStateOf<String?>(null) }
+        var lastfmLoading by remember { mutableStateOf(false) }
+        LastfmLoginAlert(
+            hazeState = hazeState,
+            usernameInput = usernameInput,
+            onUsernameInputChange = { usernameInput = it },
+            passwordInput = passwordInput,
+            onPasswordInputChange = { passwordInput = it },
+            error = lastfmError,
+            loading = lastfmLoading,
+            onSignIn = {
+                lastfmLoading = true
+                lastfmError = null
+                scope.launch {
+                    try {
+                        LastFM.initialize(
+                            apiKey = AppSettings.lastfmApiKey.value,
+                            secret = AppSettings.lastfmSecret.value,
+                        )
+                        LastFM.getMobileSession(usernameInput.trim(), passwordInput)
+                            .onSuccess { auth ->
+                                AppSettings.setLastfmSessionKey(auth.session.key)
+                                AppSettings.setLastfmUsername(auth.session.name)
+                                AppSettings.setLastfmEnabled(true)
+                                onDismissLastfm()
+                            }
+                            .onFailure { e ->
+                                lastfmError = e.message ?: context.getString(R.string.login_failed)
+                            }
+                    } catch (e: Exception) {
+                        lastfmError = e.message ?: context.getString(R.string.login_failed)
+                    } finally {
+                        lastfmLoading = false
+                    }
+                }
+            },
+            onDismiss = { if (!lastfmLoading) onDismissLastfm() },
+        )
+    }
+}
