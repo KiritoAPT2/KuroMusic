@@ -18,6 +18,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,9 +61,14 @@ import androidx.compose.material.icons.rounded.FilterAlt
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Gradient
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -73,6 +80,7 @@ import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Draw
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlaylistPlay
+import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SurroundSound
@@ -124,6 +132,8 @@ import kotlin.math.abs
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -154,6 +164,7 @@ import com.kuromusic.ui.components.isGlassSupported
 import com.kuromusic.ui.components.languageDisplayNameRes
 import com.kuromusic.ui.components.MessageState
 import com.kuromusic.ui.components.SearchField
+import com.kuromusic.ui.components.TextInputAlert
 import com.kuromusic.ui.components.thumbnailBorder
 import com.kuromusic.ui.performance.resolvePerformanceRefreshRate
 import com.kuromusic.ui.performance.supportedPerformanceRefreshRates
@@ -162,7 +173,18 @@ import com.kuromusic.data.LocalMediaRepository
 import com.kuromusic.data.NerdStats
 import com.kuromusic.data.scrobbling.LastFM
 import com.kuromusic.data.listentogether.ListenTogether
+import com.kuromusic.data.settings.AppBarCornerStyle
+import com.kuromusic.data.settings.AppBarLabelMode
+import com.kuromusic.data.settings.AppBarSize
+import com.kuromusic.data.settings.AppBarStyle
 import com.kuromusic.data.settings.AppSettings
+import com.kuromusic.data.settings.CommunityThemeManager
+import com.kuromusic.data.settings.KuroCommunityTheme
+import com.kuromusic.data.settings.KuroTheme
+import com.kuromusic.data.settings.PlayerControlsStyle
+import com.kuromusic.data.settings.PlayerSeekBarStyle
+import com.kuromusic.data.settings.StartTab
+import com.kuromusic.ui.theme.kuroThemePalette
 import com.kuromusic.data.settings.OutputPcmMode
 import com.kuromusic.data.settings.BitPerfectMode
 import com.kuromusic.playback.AudioOutputStatus
@@ -175,7 +197,10 @@ import com.kuromusic.data.settings.AudioQuality
 import com.kuromusic.data.settings.DownloadQuality
 import com.kuromusic.data.settings.ThemeMode
 import com.kuromusic.data.settings.AppFont
+import com.kuromusic.data.settings.HomeHeaderStyle
+import com.kuromusic.data.settings.PlayerCoverStyle
 import com.kuromusic.data.settings.PlayerTheme
+import com.kuromusic.data.settings.SongMenuStyle
 import com.kuromusic.data.stats.Backup
 import com.kuromusic.playback.AudioCache
 import com.kuromusic.ui.player.fullBleedArtworkAvailable
@@ -274,6 +299,7 @@ fun SettingsScreen(
     val lyricsSources by AppSettings.lyricsSources.collectAsStateWithLifecycle()
     val translationLanguage by AppSettings.translationLanguage.collectAsStateWithLifecycle()
     val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
+    val kuroTheme by AppSettings.kuroTheme.collectAsStateWithLifecycle()
     val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
     val sessionId by AppSettings.audioSessionId.collectAsStateWithLifecycle()
     val outputPcmMode by AppSettings.outputPcmMode.collectAsStateWithLifecycle()
@@ -473,111 +499,21 @@ fun SettingsScreen(
             )
 
             if (!searching) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 18.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(72.dp)
-                            .clip(RoundedCornerShape(20.dp))
-                            .border(
-                                width = 1.5.dp,
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
-                                shape = RoundedCornerShape(20.dp),
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Image(
-                            painter = painterResource(R.drawable.img_kuro_logo),
-                            contentDescription = "KuroMusic",
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(RoundedCornerShape(20.dp)),
-                        )
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = "KuroMusic",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
-                                .padding(horizontal = 9.dp, vertical = 3.dp),
-                        ) {
-                            Text(
-                                text = "v$version",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "Tu espacio para disfrutar y escuchar tu música",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(Modifier.height(14.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val openLink: (String) -> Unit = { url ->
-                            runCatching {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                            }
-                        }
-                        listOf(
-                            Triple(Icons.AutoMirrored.Rounded.Send, "Telegram", "https://t.me/KiritoAPT2"),
-                            Triple(SfIcons.Language, "Web", "https://kiritoapt2.github.io/KuroMusic-Web/"),
-                            Triple(Icons.Rounded.Favorite, "Donar", "https://app.binance.com/uni-qr/TTgsNfUM"),
-                        ).forEach { (icon, label, url) ->
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f))
-                                    .border(
-                                        width = 0.75.dp,
-                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
-                                        shape = RoundedCornerShape(50),
-                                    )
-                                    .clickable { openLink(url) }
-                                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = label,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                            }
-                        }
-                    }
-                }
+                KuroControlHub(
+                    version = version,
+                    signedIn = signedIn,
+                    account = account,
+                    partyCode = party.code,
+                    partyCount = party.members.size.takeIf { party.inParty && it > 1 },
+                    onAccountScrobbling = onAccountScrobbling,
+                    onEqualizer = onEqualizer,
+                    onListenTogether = onListenTogether,
+                    onOpenReplay = onOpenReplay,
+                    onSources = onSources,
+                )
             }
 
-            SearchableSettingsGroup(search) {
+            if (searching) SearchableSettingsGroup(search) {
                 val accountTitle = stringResource(R.string.account_integrations)
                 // What the row opens is the scrobbling screen, so the services it
                 // signs into are worth typing at this field even though none of
@@ -625,98 +561,88 @@ fun SettingsScreen(
             // above lists that as the module's own row now. Lossless itself is no
             // longer a setting at all — see
             // [SourceResolver.requestForNow][com.kuromusic.data.sources.SourceResolver.requestForNow].
-            SearchableSettingsGroup(search, header = stringResource(R.string.audio_quality)) {
-                val sourceTitle = stringResource(R.string.source)
-                val sourceSubtitle = stringResource(R.string.sources_subtitle)
-                row(sourceTitle, sourceSubtitle, "addon", "lossless") {
-                    SettingsRow(
-                        icon = SfIcons.Extension,
-                        title = sourceTitle,
-                        subtitle = sourceSubtitle,
-                        onClick = onSources,
-                    )
-                }
-                // One line on purpose: it qualifies the row above rather than
-                // being a setting of its own, so it reads as part of Sources.
-                val directSourceTitle = stringResource(R.string.direct_source_stream)
-                // Drawn like the animated-cover cellular line: no icon, no divider.
-                row(directSourceTitle, "addon", "direct", "prefetch", "read-ahead", divided = false) {
-                    // Off for the length of a party: holding every fetch until a
-                    // track is about to play would leave this phone behind the
-                    // others at each sync — see [DirectSourceGate.isActive].
-                    SettingsSubRow(
-                        title = directSourceTitle,
-                        checked = directSourceStream && !party.inParty,
-                        onCheckedChange = AppSettings::setDirectSourceStream,
-                        subtitle = stringResource(R.string.direct_source_stream_in_party).takeIf { party.inParty },
-                        enabled = !party.inParty,
-                    )
-                }
-                val onWifiTitle = stringResource(R.string.on_wifi)
-                row(onWifiTitle, "wi-fi", "streaming quality") {
-                    SettingsRow(
-                        icon = SfIcons.Wifi,
-                        title = onWifiTitle,
-                        badge = stringResource(R.string.in_use).takeIf { metered == false },
-                        value = wifiQuality.localizedLabel(),
-                        onClick = { onOpenChoice(SettingsChoiceKind.AUDIO_QUALITY_WIFI) },
-                    )
-                }
-                val onMobileDataTitle = stringResource(R.string.on_mobile_data)
-                row(onMobileDataTitle, "cellular", "streaming quality") {
-                    SettingsRow(
-                        icon = SfIcons.SignalCellularAlt,
-                        title = onMobileDataTitle,
-                        badge = stringResource(R.string.in_use).takeIf { metered == true },
-                        value = cellularQuality.localizedLabel(),
-                        onClick = { onOpenChoice(SettingsChoiceKind.AUDIO_QUALITY_CELLULAR) },
-                    )
-                }
-                // Sits with the quality ceilings rather than with Playback: it
-                // decides which version of a track gets fetched, the same question
-                // the two rows above answer, and not how one is played back.
-                //
-                // Greyed rather than hidden where the device can't decode E-AC-3.
-                // A missing row reads as a feature the app doesn't have; a disabled
-                // one with a reason under it is the difference between "KuroMusic
-                // has no Atmos" and "this phone has no Dolby decoder", and only the
-                // second is true. The stored preference is left untouched either
-                // way — see [AppSettings.dolbyAtmos].
-                val dolbyAtmosTitle = stringResource(R.string.dolby_atmos)
-                row(dolbyAtmosTitle, "surround", "e-ac-3") {
-                    BypassedByBitPerfect(bitPerfectReady) {
-                        SettingsRow(
-                            iconPainter = painterResource(R.drawable.ic_dolby_atmos),
-                            title = dolbyAtmosTitle,
-                            subtitle = stringResource(
-                                if (dolbyAtmosSupported) {
-                                    R.string.dolby_atmos_subtitle
-                                } else {
-                                    R.string.dolby_atmos_unavailable
-                                },
-                            ),
-                            enabled = dolbyAtmosSupported,
-                            trailing = {
-                                IosSwitch(
-                                    checked = dolbyAtmos && dolbyAtmosSupported,
-                                    onCheckedChange = AppSettings::setDolbyAtmos,
-                                    enabled = dolbyAtmosSupported,
-                                )
-                            },
-                            onClick = { AppSettings.setDolbyAtmos(!dolbyAtmos) },
-                        )
-                    }
-                }
-            }
-
             // The categories, each a page of its own — until there is a query,
             // when their rows answer here instead (below).
             if (!searching) {
-                SettingsCategoryList(onOpen = onOpenSection)
+                val dynamicAuroraMain by AppSettings.dynamicAurora.collectAsStateWithLifecycle()
+                SettingsCategoryList(
+                    kuroTheme = kuroTheme,
+                    dynamicAurora = dynamicAuroraMain,
+                    onOpen = onOpenSection,
+                )
                 if (watchAvailable) {
                     SettingsGroup {
                         WearOsSettingsRow(onClick = onWearOs)
                     }
+                }
+                KuroAboutCard(version = version)
+            }
+        }
+
+        if (shows(SettingsCategory.AUDIO_QUALITY)) SearchableSettingsGroup(search, header = stringResource(R.string.audio_quality)) {
+            val sourceTitle = stringResource(R.string.source)
+            val sourceSubtitle = stringResource(R.string.sources_subtitle)
+            row(sourceTitle, sourceSubtitle, "addon", "lossless") {
+                SettingsRow(
+                    icon = SfIcons.Extension,
+                    title = sourceTitle,
+                    subtitle = sourceSubtitle,
+                    onClick = onSources,
+                )
+            }
+            val directSourceTitle = stringResource(R.string.direct_source_stream)
+            row(directSourceTitle, "addon", "direct", "prefetch", "read-ahead", divided = false) {
+                SettingsSubRow(
+                    title = directSourceTitle,
+                    checked = directSourceStream && !party.inParty,
+                    onCheckedChange = AppSettings::setDirectSourceStream,
+                    subtitle = stringResource(R.string.direct_source_stream_in_party).takeIf { party.inParty },
+                    enabled = !party.inParty,
+                )
+            }
+            val onWifiTitle = stringResource(R.string.on_wifi)
+            row(onWifiTitle, "wi-fi", "streaming quality") {
+                SettingsRow(
+                    icon = SfIcons.Wifi,
+                    title = onWifiTitle,
+                    badge = stringResource(R.string.in_use).takeIf { metered == false },
+                    value = wifiQuality.localizedLabel(),
+                    onClick = { onOpenChoice(SettingsChoiceKind.AUDIO_QUALITY_WIFI) },
+                )
+            }
+            val onMobileDataTitle = stringResource(R.string.on_mobile_data)
+            row(onMobileDataTitle, "cellular", "streaming quality") {
+                SettingsRow(
+                    icon = SfIcons.SignalCellularAlt,
+                    title = onMobileDataTitle,
+                    badge = stringResource(R.string.in_use).takeIf { metered == true },
+                    value = cellularQuality.localizedLabel(),
+                    onClick = { onOpenChoice(SettingsChoiceKind.AUDIO_QUALITY_CELLULAR) },
+                )
+            }
+            val dolbyAtmosTitle = stringResource(R.string.dolby_atmos)
+            row(dolbyAtmosTitle, "surround", "e-ac-3") {
+                BypassedByBitPerfect(bitPerfectReady) {
+                    SettingsRow(
+                        iconPainter = painterResource(R.drawable.ic_dolby_atmos),
+                        title = dolbyAtmosTitle,
+                        subtitle = stringResource(
+                            if (dolbyAtmosSupported) {
+                                R.string.dolby_atmos_subtitle
+                            } else {
+                                R.string.dolby_atmos_unavailable
+                            },
+                        ),
+                        enabled = dolbyAtmosSupported,
+                        trailing = {
+                            IosSwitch(
+                                checked = dolbyAtmos && dolbyAtmosSupported,
+                                onCheckedChange = AppSettings::setDolbyAtmos,
+                                enabled = dolbyAtmosSupported,
+                            )
+                        },
+                        onClick = { AppSettings.setDolbyAtmos(!dolbyAtmos) },
+                    )
                 }
             }
         }
@@ -780,9 +706,97 @@ fun SettingsScreen(
 
         if (shows(SettingsCategory.PLAYBACK)) SearchableSettingsGroup(
             search,
+            header = stringResource(R.string.kuro_stability_header),
+            showHeaderInPage = true,
+            topSpacing = 0.dp,
+        ) {
+            val skipTempStreamErrorCache by AppSettings.skipTempStreamErrorCache.collectAsStateWithLifecycle()
+            val skipTempTitle = stringResource(R.string.kuro_skip_temp_stream_cache)
+            row(skipTempTitle, "429", "stream", "cache", "error", "red", "estabilidad") {
+                SettingsRow(
+                    icon = Icons.Rounded.Cached,
+                    title = skipTempTitle,
+                    subtitle = stringResource(R.string.kuro_skip_temp_stream_cache_sub),
+                    trailing = {
+                        IosSwitch(
+                            checked = skipTempStreamErrorCache,
+                            onCheckedChange = AppSettings::setSkipTempStreamErrorCache,
+                        )
+                    },
+                    onClick = { AppSettings.setSkipTempStreamErrorCache(!skipTempStreamErrorCache) },
+                )
+            }
+            val atomicQueueSave by AppSettings.atomicQueueSave.collectAsStateWithLifecycle()
+            val atomicQueueTitle = stringResource(R.string.kuro_atomic_queue_save)
+            row(atomicQueueTitle, "cola", "queue", "atomico", "atomic", "estabilidad") {
+                SettingsRow(
+                    icon = Icons.Rounded.Storage,
+                    title = atomicQueueTitle,
+                    subtitle = stringResource(R.string.kuro_atomic_queue_save_sub),
+                    trailing = {
+                        IosSwitch(
+                            checked = atomicQueueSave,
+                            onCheckedChange = AppSettings::setAtomicQueueSave,
+                        )
+                    },
+                    onClick = { AppSettings.setAtomicQueueSave(!atomicQueueSave) },
+                )
+            }
+            val screenOffPowerSave by AppSettings.screenOffPowerSave.collectAsStateWithLifecycle()
+            val powerSaveTitle = stringResource(R.string.kuro_screen_off_power_save)
+            row(powerSaveTitle, "bateria", "battery", "pantalla", "screen", "discord", "ahorro") {
+                SettingsRow(
+                    icon = Icons.Rounded.Brightness4,
+                    title = powerSaveTitle,
+                    subtitle = stringResource(R.string.kuro_screen_off_power_save_sub),
+                    trailing = {
+                        IosSwitch(
+                            checked = screenOffPowerSave,
+                            onCheckedChange = AppSettings::setScreenOffPowerSave,
+                        )
+                    },
+                    onClick = { AppSettings.setScreenOffPowerSave(!screenOffPowerSave) },
+                )
+            }
+        }
+
+        if (shows(SettingsCategory.PLAYBACK)) SearchableSettingsGroup(
+            search,
             header = stringResource(R.string.playback),
             footer = stringResource(R.string.bit_perfect_bypassed_footer).takeIf { bitPerfectReady },
+            showHeaderInPage = true,
+            topSpacing = 22.dp,
         ) {
+            val showQuickBtn by AppSettings.showMiniPlayerQuickButton.collectAsStateWithLifecycle()
+            val showPlayerDownload by AppSettings.showPlayerDownloadButton.collectAsStateWithLifecycle()
+            row("Botón Repetir / Aleatorio en MiniReproductor", "repetir", "aleatorio", "repeat", "shuffle", "miniplayer") {
+                SettingsRow(
+                    icon = Icons.Rounded.Repeat,
+                    title = stringResource(R.string.kuro_miniplayer_quick_btn),
+                    subtitle = stringResource(R.string.kuro_miniplayer_quick_btn_sub),
+                    trailing = {
+                        IosSwitch(
+                            checked = showQuickBtn,
+                            onCheckedChange = AppSettings::setShowMiniPlayerQuickButton,
+                        )
+                    },
+                    onClick = { AppSettings.setShowMiniPlayerQuickButton(!showQuickBtn) },
+                )
+            }
+            row("Botón de descarga en reproductor", "descarga", "estrella", "favorito", "download") {
+                SettingsRow(
+                    icon = Icons.Rounded.Download,
+                    title = stringResource(R.string.kuro_player_download_btn),
+                    subtitle = stringResource(R.string.kuro_player_download_btn_sub),
+                    trailing = {
+                        IosSwitch(
+                            checked = showPlayerDownload,
+                            onCheckedChange = AppSettings::setShowPlayerDownloadButton,
+                        )
+                    },
+                    onClick = { AppSettings.setShowPlayerDownloadButton(!showPlayerDownload) },
+                )
+            }
             val outputPrecisionTitle = stringResource(R.string.output_precision)
             row(outputPrecisionTitle, "pcm", "bit depth", "sample rate", "dac") {
                 SettingsRow(
@@ -1134,6 +1148,48 @@ fun SettingsScreen(
         }
 
         if (shows(SettingsCategory.CONTENT_PREFERENCES)) SearchableSettingsGroup(search, header = stringResource(R.string.content_preferences)) {
+            val startTab by AppSettings.startTab.collectAsStateWithLifecycle()
+            val showExplore by AppSettings.showExploreTab.collectAsStateWithLifecycle()
+            val showRadio by AppSettings.showRadioTab.collectAsStateWithLifecycle()
+            row("Pestaña inicial", "inicio", "home", "start", "tab", "pestaña") {
+                SettingsRow(
+                    icon = Icons.Rounded.Home,
+                    title = stringResource(R.string.kuro_start_tab_title),
+                    subtitle = stringResource(R.string.kuro_start_tab_sub),
+                )
+                SegmentedControl(
+                    options = StartTab.entries.map(StartTab::label),
+                    selectedIndex = StartTab.entries.indexOf(startTab),
+                    onSelect = { AppSettings.setStartTab(StartTab.entries[it]) },
+                    modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
+            row("Mostrar Novedades", "novedades", "explore", "tab", "barra") {
+                SettingsRow(
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = stringResource(R.string.kuro_show_explore_tab),
+                    trailing = {
+                        IosSwitch(
+                            checked = showExplore,
+                            onCheckedChange = AppSettings::setShowExploreTab,
+                        )
+                    },
+                    onClick = { AppSettings.setShowExploreTab(!showExplore) },
+                )
+            }
+            row("Mostrar Radio", "radio", "mixes", "tab", "barra") {
+                SettingsRow(
+                    icon = Icons.Rounded.GraphicEq,
+                    title = stringResource(R.string.kuro_show_radio_tab),
+                    trailing = {
+                        IosSwitch(
+                            checked = showRadio,
+                            onCheckedChange = AppSettings::setShowRadioTab,
+                        )
+                    },
+                    onClick = { AppSettings.setShowRadioTab(!showRadio) },
+                )
+            }
             val preferMusicOnlyTitle = stringResource(R.string.prefer_music_only)
             row(preferMusicOnlyTitle, "video", "audio", "music video", "convert", "song") {
                 SettingsRow(
@@ -1223,7 +1279,7 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
+        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = "Tema y Colores", showHeaderInPage = true, topSpacing = 8.dp) {
             val themeTitle = stringResource(R.string.theme)
             row(themeTitle, "dark mode", "light mode") {
                 SettingsRow(icon = Icons.Rounded.Brightness4, title = themeTitle)
@@ -1234,37 +1290,65 @@ fun SettingsScreen(
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
-            val fontTitle = stringResource(R.string.font)
-            row(fontTitle, "typeface", "sf pro", "legacy") {
-                SettingsRow(
-                    icon = SfIcons.Font,
-                    title = fontTitle,
-                    subtitle = appFont.description(),
-                    value = appFont.localizedLabel(),
-                    onClick = { onOpenChoice(SettingsChoiceKind.FONT) },
-                )
-            }
-            val reduceAnimationTitle = stringResource(R.string.reduce_animation)
-            row(reduceAnimationTitle, "motion") {
-                SettingsRow(
-                    icon = SfIcons.MotionPhotosOff,
-                    title = reduceAnimationTitle,
-                    subtitle = stringResource(R.string.reduce_animation_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = reduceAnimation,
-                            onCheckedChange = AppSettings::setReduceAnimation,
-                        )
-                    },
-                    onClick = { AppSettings.setReduceAnimation(!reduceAnimation) },
-                )
-            }
             val dynamicAurora by AppSettings.dynamicAurora.collectAsStateWithLifecycle()
+            val customPrimaryArgb by AppSettings.customPrimaryColor.collectAsStateWithLifecycle()
+            val customSecondaryArgb by AppSettings.customSecondaryColor.collectAsStateWithLifecycle()
+            val customSingleColor by AppSettings.customSingleColor.collectAsStateWithLifecycle()
+            row("Kuro Theme", "tema", "color", "accent", "pastel", "electric", "gold", "mono", "personalizado") {
+                val isDarkNow = when (theme) {
+                    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                    ThemeMode.LIGHT -> false
+                    ThemeMode.DARK -> true
+                }
+                val (p, s) = if (dynamicAurora) {
+                    MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.secondary
+                } else {
+                    kuroThemePalette(
+                        theme = kuroTheme,
+                        darkTheme = isDarkNow,
+                        customPrimary = Color(customPrimaryArgb),
+                        customSecondary = Color(if (customSingleColor) customPrimaryArgb else customSecondaryArgb),
+                    )
+                }
+                Box(modifier = Modifier.alpha(if (dynamicAurora) 0.55f else 1f)) {
+                    SettingsRow(
+                        icon = Icons.Rounded.Gradient,
+                        title = "Kuro Theme",
+                        subtitle = if (dynamicAurora) {
+                            "Colores vibrantes según la carátula"
+                        } else {
+                            "${kuroTheme.group} • ${kuroTheme.label}"
+                        },
+                        trailing = {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(22.dp)
+                                        .clip(CircleShape)
+                                        .background(Brush.linearGradient(listOf(p, s))),
+                                )
+                                Icon(
+                                    imageVector = Icons.Rounded.ChevronRight,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        },
+                        onClick = if (dynamicAurora) null else {
+                            { onOpenChoice(SettingsChoiceKind.KURO_THEME) }
+                        },
+                    )
+                }
+            }
             row("Aurora dinámica", "aurora", "color", "carátula", "dynamic") {
                 SettingsRow(
                     icon = Icons.Rounded.AutoAwesome,
-                    title = "Aurora dinámica",
-                    subtitle = "Cambia el color de la aurora en Inicio según la carátula actual",
+                    title = stringResource(R.string.kuro_dynamic_aurora),
+                    subtitle = stringResource(R.string.kuro_dynamic_aurora_sub),
                     trailing = {
                         IosSwitch(
                             checked = dynamicAurora,
@@ -1274,101 +1358,117 @@ fun SettingsScreen(
                     onClick = { AppSettings.setDynamicAurora(!dynamicAurora) },
                 )
             }
-            val beatBuddyType by AppSettings.beatBuddyType.collectAsStateWithLifecycle()
-            row("BeatBuddy (MiniPlayer)", "beatbuddy", "gato", "oso", "cat", "bear") {
+            val fontTitle = stringResource(R.string.font)
+            row(fontTitle, "typeface", "sf pro", "legacy", "fuente", "ttf", "otf") {
                 SettingsRow(
-                    icon = Icons.Rounded.AutoAwesome,
-                    title = "BeatBuddy en MiniPlayer",
-                    subtitle = "Mascota animada bailando al ritmo de la música",
-                )
-                val buddyKeys = listOf("NONE", "CAT", "BEAR")
-                val buddyLabels = listOf("Ninguno", "Gato", "Oso")
-                SegmentedControl(
-                    options = buddyLabels,
-                    selectedIndex = buddyKeys.indexOf(beatBuddyType).coerceAtLeast(0),
-                    onSelect = { AppSettings.setBeatBuddyType(buddyKeys[it]) },
-                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    icon = SfIcons.Font,
+                    title = fontTitle,
+                    subtitle = appFont.description(),
+                    value = appFont.localizedLabel(),
+                    onClick = { onOpenChoice(SettingsChoiceKind.FONT) },
                 )
             }
-            val reduceDynamicBlurTitle = stringResource(R.string.reduce_dynamic_blur)
-            row(reduceDynamicBlurTitle, "blur", "performance") {
+            val communityThemesTitle = stringResource(R.string.kuro_community_themes)
+            row(communityThemesTitle, "community", "theme", "json", "export", "import") {
                 SettingsRow(
-                    icon = SfIcons.BlurOff,
-                    title = reduceDynamicBlurTitle,
-                    subtitle = stringResource(R.string.reduce_dynamic_blur_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = reduceDynamicBlur,
-                            onCheckedChange = AppSettings::setReduceDynamicBlur,
-                        )
-                    },
-                    onClick = { AppSettings.setReduceDynamicBlur(!reduceDynamicBlur) },
+                    icon = Icons.Rounded.Palette,
+                    title = communityThemesTitle,
+                    subtitle = stringResource(R.string.kuro_community_themes_sub),
+                    onClick = { onOpenChoice(SettingsChoiceKind.COMMUNITY_THEMES) },
                 )
             }
-            val disableBlendEffectsTitle = stringResource(R.string.disable_blend_effects)
-            row(disableBlendEffectsTitle, "blend", "blending", "colour", "color", "tint", "player", "menu") {
+        }
+
+        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = "Barra y Reproductor", showHeaderInPage = true, topSpacing = 22.dp) {
+            val appBarStyle by AppSettings.appBarStyle.collectAsStateWithLifecycle()
+            row("Estilo de barra inferior", "appbar", "dock", "barra", "forma", "pill") {
+                SettingsRow(
+                    icon = Icons.Rounded.Apps,
+                    title = stringResource(R.string.kuro_app_bar_style),
+                    subtitle = appBarStyle.description,
+                    value = appBarStyle.label,
+                    onClick = { onOpenChoice(SettingsChoiceKind.APP_BAR_STYLE) },
+                )
+            }
+            val playerSeekBarStyle by AppSettings.playerSeekBarStyle.collectAsStateWithLifecycle()
+            row("Barra de progreso del reproductor", "barra", "seekbar", "onda", "glow", "reproductor") {
+                SettingsRow(
+                    icon = Icons.Rounded.GraphicEq,
+                    title = stringResource(R.string.kuro_player_seek_style),
+                    subtitle = playerSeekBarStyle.description,
+                    value = playerSeekBarStyle.label,
+                    onClick = { onOpenChoice(SettingsChoiceKind.PLAYER_SEEK_BAR_STYLE) },
+                )
+            }
+            val playerControlsStyle by AppSettings.playerControlsStyle.collectAsStateWithLifecycle()
+            row("Botones del reproductor", "pausa", "play", "controles", "iconos", "reproductor") {
+                SettingsRow(
+                    icon = SfIcons.PlayCircle,
+                    title = stringResource(R.string.kuro_player_controls_style),
+                    subtitle = playerControlsStyle.description,
+                    value = playerControlsStyle.label,
+                    onClick = { onOpenChoice(SettingsChoiceKind.PLAYER_CONTROLS_STYLE) },
+                )
+            }
+            val playerThemeTitle = stringResource(R.string.player_theme)
+            row(playerThemeTitle, "background", "player", "mesh", "gradient", "legacy", "simple", "blur", "oled") {
                 SettingsRow(
                     icon = SfIcons.Gradient,
-                    title = disableBlendEffectsTitle,
-                    subtitle = stringResource(R.string.disable_blend_effects_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = disableBlendEffects,
-                            onCheckedChange = AppSettings::setDisableBlendEffects,
-                        )
-                    },
-                    onClick = { AppSettings.setDisableBlendEffects(!disableBlendEffects) },
+                    title = playerThemeTitle,
+                    subtitle = playerTheme.description(),
+                    value = playerTheme.localizedLabel(),
+                    onClick = { onOpenChoice(SettingsChoiceKind.PLAYER_THEME) },
                 )
             }
-            val liquidGlassTitle = stringResource(R.string.liquid_glass)
-            row(liquidGlassTitle, "glass", "blur") {
+            val playerCoverStyle by AppSettings.playerCoverStyle.collectAsStateWithLifecycle()
+            val playerCoverTitle = stringResource(R.string.kuro_player_cover_style)
+            row(playerCoverTitle, "caratula", "vinilo", "cover", "borde", "reproductor") {
                 SettingsRow(
-                    icon = SfIcons.AutoAwesome,
-                    title = liquidGlassTitle,
-                    subtitle = stringResource(
-                        if (liquidGlassSupported) {
-                            R.string.liquid_glass_subtitle
-                        } else {
-                            R.string.liquid_glass_unavailable
-                        },
-                    ),
-                    enabled = liquidGlassSupported,
-                    trailing = {
-                        IosSwitch(
-                            checked = liquidGlass,
-                            onCheckedChange = AppSettings::setLiquidGlass,
-                            enabled = liquidGlassSupported,
-                        )
-                    },
-                    onClick = { AppSettings.setLiquidGlass(!liquidGlass) },
+                    icon = SfIcons.Album,
+                    title = playerCoverTitle,
+                    subtitle = playerCoverStyle.localizedDescription(),
+                    value = playerCoverStyle.localizedLabel(),
+                    onClick = { onOpenChoice(SettingsChoiceKind.PLAYER_COVER_STYLE) },
                 )
             }
-            // One line each, like Direct Source Stream under Sources, and only
-            // while Liquid Glass is on: they qualify the glass rather than standing
-            // on their own. Progressive Blur has its own switch because it costs
-            // frames of its own. Reduce dynamic blur turns it off.
-            if (liquidGlass && liquidGlassSupported) {
-                val glassPerformanceTitle = stringResource(R.string.glass_performance)
-                row(glassPerformanceTitle, "glass", "performance", "refraction", "frosted", "lag", divided = false) {
-                    SettingsSubRow(
-                        title = glassPerformanceTitle,
-                        checked = glassPerformance,
-                        onCheckedChange = AppSettings::setGlassPerformance,
-                    )
-                }
-                val progressiveBlurTitle = stringResource(R.string.progressive_blur)
-                row(progressiveBlurTitle, "blur", "status bar", "top", divided = false) {
-                    SettingsSubRow(
-                        title = progressiveBlurTitle,
-                        checked = progressiveBlur,
-                        onCheckedChange = AppSettings::setProgressiveBlur,
-                    )
-                }
+            val songMenuStyle by AppSettings.songMenuStyle.collectAsStateWithLifecycle()
+            val songMenuTitle = stringResource(R.string.kuro_song_menu_style)
+            row(songMenuTitle, "grid", "cuadricula", "lista", "menu", "cancion") {
+                SettingsRow(
+                    icon = SfIcons.Apps,
+                    title = songMenuTitle,
+                    subtitle = songMenuStyle.localizedDescription(),
+                    value = songMenuStyle.localizedLabel(),
+                    onClick = { onOpenChoice(SettingsChoiceKind.SONG_MENU_STYLE) },
+                )
             }
-            // Left out where the player won't honour it: a window too wide for
-            // the player to fill and too narrow to stand a page beside it keeps
-            // the sleeve either way. A docked pane is a phone's width, so it does
-            // honour it — see [fullBleedArtworkAvailable].
+            val fastScrollbarEnabled by AppSettings.fastScrollbarEnabled.collectAsStateWithLifecycle()
+            val fastScrollbarTitle = stringResource(R.string.kuro_fast_scrollbar)
+            row(fastScrollbarTitle, "scroll", "rapida", "playlist", "biblioteca", "barra") {
+                SettingsRow(
+                    icon = SfIcons.PlaylistPlay,
+                    title = fastScrollbarTitle,
+                    subtitle = stringResource(R.string.kuro_fast_scrollbar_sub),
+                    trailing = {
+                        IosSwitch(
+                            checked = fastScrollbarEnabled,
+                            onCheckedChange = AppSettings::setFastScrollbarEnabled,
+                        )
+                    },
+                    onClick = { AppSettings.setFastScrollbarEnabled(!fastScrollbarEnabled) },
+                )
+            }
+            val homeHeaderStyle by AppSettings.homeHeaderStyle.collectAsStateWithLifecycle()
+            val homeStyleTitle = stringResource(R.string.kuro_home_style)
+            row(homeStyleTitle, "home", "inicio", "aurora", "glow", "carrusel", "carousel") {
+                SettingsRow(
+                    icon = Icons.Rounded.Home,
+                    title = homeStyleTitle,
+                    subtitle = homeHeaderStyle.localizedDescription(),
+                    value = homeHeaderStyle.localizedLabel(),
+                    onClick = { onOpenChoice(SettingsChoiceKind.HOME_STYLE) },
+                )
+            }
             if (fullBleedArtworkAvailable(windowWidth)) {
                 val fullScreenCoverArtTitle = stringResource(R.string.full_screen_cover_art)
                 row(fullScreenCoverArtTitle, "artwork", "player") {
@@ -1386,9 +1486,6 @@ fun SettingsScreen(
                     )
                 }
             }
-            // Listed at every width: the page itself keeps the framed sleeve
-            // wherever a square the window's width wouldn't fit — see
-            // [ReleaseHeader].
             val fullScreenDetailCoverTitle = stringResource(R.string.full_screen_detail_cover)
             row(fullScreenDetailCoverTitle, "artwork", "album", "playlist", "cover") {
                 SettingsRow(
@@ -1419,18 +1516,39 @@ fun SettingsScreen(
                     onClick = { AppSettings.setShowTotalDuration(!showTotalDuration) },
                 )
             }
-            val playerThemeTitle = stringResource(R.string.player_theme)
-            row(playerThemeTitle, "background", "player", "mesh", "gradient", "legacy", "simple", "blur") {
+            val beatBuddyType by AppSettings.beatBuddyType.collectAsStateWithLifecycle()
+            row("BeatBuddy (MiniPlayer)", "beatbuddy", "gato", "oso", "cat", "bear") {
                 SettingsRow(
-                    icon = SfIcons.Gradient,
-                    title = playerThemeTitle,
-                    subtitle = playerTheme.description(),
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = "BeatBuddy en MiniPlayer",
+                    subtitle = "Mascota animada bailando al ritmo de la música",
                 )
+                val buddyKeys = listOf("NONE", "CAT", "BEAR")
+                val buddyLabels = listOf("Ninguno", "Gato", "Oso")
                 SegmentedControl(
-                    options = PlayerTheme.entries.map { it.localizedLabel() },
-                    selectedIndex = PlayerTheme.entries.indexOf(playerTheme),
-                    onSelect = { AppSettings.setPlayerTheme(PlayerTheme.entries[it]) },
+                    options = buddyLabels,
+                    selectedIndex = buddyKeys.indexOf(beatBuddyType).coerceAtLeast(0),
+                    onSelect = { AppSettings.setBeatBuddyType(buddyKeys[it]) },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
+        }
+
+        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = "Letras y Carátulas", showHeaderInPage = true, topSpacing = 22.dp) {
+            val lyricsInNotification by AppSettings.lyricsInNotification.collectAsStateWithLifecycle()
+            val lyricsNotifTitle = stringResource(R.string.kuro_lyrics_in_notification)
+            row(lyricsNotifTitle, "lyrics", "notification", "letras", "notificacion") {
+                SettingsRow(
+                    icon = SfIcons.MusicNote,
+                    title = lyricsNotifTitle,
+                    subtitle = stringResource(R.string.kuro_lyrics_in_notification_sub),
+                    trailing = {
+                        IosSwitch(
+                            checked = lyricsInNotification,
+                            onCheckedChange = AppSettings::setLyricsInNotification,
+                        )
+                    },
+                    onClick = { AppSettings.setLyricsInNotification(!lyricsInNotification) },
                 )
             }
             val animatedCoverArtTitle = stringResource(R.string.animated_cover_art)
@@ -1599,6 +1717,95 @@ fun SettingsScreen(
                         onClick = onTranslationLanguage,
                     )
                 }
+            }
+        }
+
+        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = "Efectos y Rendimiento", showHeaderInPage = true, topSpacing = 22.dp) {
+            val liquidGlassTitle = stringResource(R.string.liquid_glass)
+            row(liquidGlassTitle, "glass", "blur") {
+                SettingsRow(
+                    icon = SfIcons.AutoAwesome,
+                    title = liquidGlassTitle,
+                    subtitle = stringResource(
+                        if (liquidGlassSupported) {
+                            R.string.liquid_glass_subtitle
+                        } else {
+                            R.string.liquid_glass_unavailable
+                        },
+                    ),
+                    enabled = liquidGlassSupported,
+                    trailing = {
+                        IosSwitch(
+                            checked = liquidGlass,
+                            onCheckedChange = AppSettings::setLiquidGlass,
+                            enabled = liquidGlassSupported,
+                        )
+                    },
+                    onClick = { AppSettings.setLiquidGlass(!liquidGlass) },
+                )
+            }
+            if (liquidGlass && liquidGlassSupported) {
+                val glassPerformanceTitle = stringResource(R.string.glass_performance)
+                row(glassPerformanceTitle, "glass", "performance", "refraction", "frosted", "lag", divided = false) {
+                    SettingsSubRow(
+                        title = glassPerformanceTitle,
+                        checked = glassPerformance,
+                        onCheckedChange = AppSettings::setGlassPerformance,
+                    )
+                }
+                val progressiveBlurTitle = stringResource(R.string.progressive_blur)
+                row(progressiveBlurTitle, "blur", "status bar", "top", divided = false) {
+                    SettingsSubRow(
+                        title = progressiveBlurTitle,
+                        checked = progressiveBlur,
+                        onCheckedChange = AppSettings::setProgressiveBlur,
+                    )
+                }
+            }
+            val reduceAnimationTitle = stringResource(R.string.reduce_animation)
+            row(reduceAnimationTitle, "motion") {
+                SettingsRow(
+                    icon = SfIcons.MotionPhotosOff,
+                    title = reduceAnimationTitle,
+                    subtitle = stringResource(R.string.reduce_animation_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = reduceAnimation,
+                            onCheckedChange = AppSettings::setReduceAnimation,
+                        )
+                    },
+                    onClick = { AppSettings.setReduceAnimation(!reduceAnimation) },
+                )
+            }
+            val reduceDynamicBlurTitle = stringResource(R.string.reduce_dynamic_blur)
+            row(reduceDynamicBlurTitle, "blur", "performance") {
+                SettingsRow(
+                    icon = SfIcons.BlurOff,
+                    title = reduceDynamicBlurTitle,
+                    subtitle = stringResource(R.string.reduce_dynamic_blur_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = reduceDynamicBlur,
+                            onCheckedChange = AppSettings::setReduceDynamicBlur,
+                        )
+                    },
+                    onClick = { AppSettings.setReduceDynamicBlur(!reduceDynamicBlur) },
+                )
+            }
+            val disableBlendEffectsTitle = stringResource(R.string.disable_blend_effects)
+            row(disableBlendEffectsTitle, "blend", "blending", "colour", "color", "tint", "player", "menu") {
+                SettingsRow(
+                    icon = SfIcons.Gradient,
+                    title = disableBlendEffectsTitle,
+                    subtitle = stringResource(R.string.disable_blend_effects_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = disableBlendEffects,
+                            onCheckedChange = AppSettings::setDisableBlendEffects,
+                        )
+                    },
+                    onClick = { AppSettings.setDisableBlendEffects(!disableBlendEffects) },
+                )
             }
         }
 
@@ -2083,34 +2290,7 @@ fun SettingsScreen(
             MessageState(stringResource(R.string.settings_search_empty, searchQuery))
         }
 
-        // Actualizaciones (al final en su propio apartado)
         if (section == null && searchQuery.isBlank()) {
-            if (com.kuromusic.BuildConfig.ENABLE_SELF_UPDATER) {
-                val updateScope = rememberCoroutineScope()
-                var checkingUpdates by remember { mutableStateOf(false) }
-
-                SettingsGroup(header = "Actualizaciones") {
-                    SettingsRow(
-                        icon = Icons.Rounded.Cached,
-                        title = if (checkingUpdates) "Buscando actualizaciones..." else "Buscar actualizaciones",
-                        subtitle = "GitHub: KiritoAPT2/KuroMusic",
-                        onClick = {
-                            if (!checkingUpdates) {
-                                checkingUpdates = true
-                                updateScope.launch {
-                                    com.kuromusic.data.AppUpdateChecker.check()
-                                    checkingUpdates = false
-                                    if (com.kuromusic.data.AppUpdateChecker.available.value == null) {
-                                        Toast.makeText(context, "KuroMusic está actualizado (v$version)", Toast.LENGTH_SHORT).show()
-                                    }
-                                }
-                            }
-                        },
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-            }
-
         Text(
             text = buildAnnotatedString {
                 append("KuroMusic $version  ")
@@ -2426,6 +2606,8 @@ private fun PlayerTheme.localizedLabel(): String = stringResource(
         PlayerTheme.DEFAULT -> R.string.player_theme_default
         PlayerTheme.LEGACY -> R.string.player_theme_legacy
         PlayerTheme.SIMPLE -> R.string.player_theme_simple
+        PlayerTheme.OLED -> R.string.kuro_player_theme_oled
+        PlayerTheme.DARK_GRADIENT -> R.string.kuro_player_theme_dark_gradient
     },
 )
 
@@ -2435,25 +2617,79 @@ private fun PlayerTheme.description(): String = stringResource(
         PlayerTheme.DEFAULT -> R.string.player_theme_default_subtitle
         PlayerTheme.LEGACY -> R.string.player_theme_legacy_subtitle
         PlayerTheme.SIMPLE -> R.string.player_theme_simple_subtitle
+        PlayerTheme.OLED -> R.string.kuro_player_theme_oled_sub
+        PlayerTheme.DARK_GRADIENT -> R.string.kuro_player_theme_dark_gradient_sub
     },
 )
 
 @Composable
-private fun AppFont.localizedLabel(): String = stringResource(
+private fun PlayerCoverStyle.localizedLabel(): String = stringResource(
     when (this) {
-        AppFont.DEFAULT -> R.string.font_default
-        AppFont.LEGACY -> R.string.font_legacy
+        PlayerCoverStyle.CLASSIC -> R.string.kuro_cover_classic
+        PlayerCoverStyle.EDGE_TO_EDGE -> R.string.kuro_cover_edge
+        PlayerCoverStyle.VINYL -> R.string.kuro_cover_vinyl
     },
 )
+
+@Composable
+private fun PlayerCoverStyle.localizedDescription(): String = stringResource(
+    when (this) {
+        PlayerCoverStyle.CLASSIC -> R.string.kuro_cover_classic_sub
+        PlayerCoverStyle.EDGE_TO_EDGE -> R.string.kuro_cover_edge_sub
+        PlayerCoverStyle.VINYL -> R.string.kuro_cover_vinyl_sub
+    },
+)
+
+@Composable
+private fun HomeHeaderStyle.localizedLabel(): String = stringResource(
+    when (this) {
+        HomeHeaderStyle.AURORA -> R.string.kuro_home_aurora
+        HomeHeaderStyle.TOP_GLOW_CAROUSEL -> R.string.kuro_home_top_glow
+    },
+)
+
+@Composable
+private fun HomeHeaderStyle.localizedDescription(): String = stringResource(
+    when (this) {
+        HomeHeaderStyle.AURORA -> R.string.kuro_home_aurora_sub
+        HomeHeaderStyle.TOP_GLOW_CAROUSEL -> R.string.kuro_home_top_glow_sub
+    },
+)
+
+@Composable
+private fun SongMenuStyle.localizedLabel(): String = stringResource(
+    when (this) {
+        SongMenuStyle.LIST -> R.string.kuro_menu_list
+        SongMenuStyle.GRID -> R.string.kuro_menu_grid
+    },
+)
+
+@Composable
+private fun SongMenuStyle.localizedDescription(): String = stringResource(
+    when (this) {
+        SongMenuStyle.LIST -> R.string.kuro_menu_list_sub
+        SongMenuStyle.GRID -> R.string.kuro_menu_grid_sub
+    },
+)
+
+@Composable
+private fun AppFont.localizedLabel(): String = when (this) {
+    AppFont.DEFAULT -> stringResource(R.string.font_default)
+    AppFont.LEGACY -> stringResource(R.string.font_legacy)
+    AppFont.SYSTEM, AppFont.SERIF, AppFont.MONO, AppFont.CURSIVE, AppFont.CUSTOM -> label
+}
 
 /** The typeface each [AppFont] sets, named under its label. */
 @Composable
-private fun AppFont.description(): String = stringResource(
-    when (this) {
-        AppFont.DEFAULT -> R.string.font_default_subtitle
-        AppFont.LEGACY -> R.string.font_legacy_subtitle
-    },
-)
+private fun AppFont.description(): String = when (this) {
+    AppFont.DEFAULT -> stringResource(R.string.font_default_subtitle)
+    AppFont.LEGACY -> stringResource(R.string.font_legacy_subtitle)
+    AppFont.SYSTEM -> "Tipografía predeterminada de Android"
+    AppFont.SERIF -> "Estilo editorial con serifas clásicas"
+    AppFont.MONO -> "Estilo técnico de ancho fijo"
+    AppFont.CURSIVE -> "Trazo manuscrito expresivo"
+    AppFont.CUSTOM -> "Archivo .ttf / .otf importado desde tu dispositivo"
+}
 
 @Composable
 private fun AutomixPerformanceMode.localizedLabel(): String = stringResource(
@@ -2694,7 +2930,7 @@ private fun bitPerfectSubtitle(mode: BitPerfectMode, status: BitPerfectOutput.St
 
 // ---- Building blocks --------------------------------------------------------
 
-internal val GroupShape = RoundedCornerShape(14.dp)
+internal val GroupShape = RoundedCornerShape(20.dp)
 internal val GROUP_INSET = 16.dp
 internal val ROW_INSET = 16.dp
 internal val ICON_SIZE = 22.dp
@@ -2782,15 +3018,16 @@ private inline fun SearchableSettingsGroup(
     header: String? = null,
     footer: String? = null,
     topSpacing: Dp = 26.dp,
+    showHeaderInPage: Boolean = false,
     content: @Composable SettingsGroupScope.() -> Unit,
 ) {
     val scope = SettingsGroupScope(search, header)
     scope.content()
     if (scope.entries.isEmpty()) return
     // A category's page is titled by its large heading; the header over its
-    // first card would only say the same word again. The card takes the
-    // header's place, straight under the heading, as on Account's page.
-    val inPageHeader = header != null && search.inPage
+    // first card would only say the same word again unless [showHeaderInPage]
+    // is set for multi-section pages like Apariencia.
+    val inPageHeader = header != null && search.inPage && !showHeaderInPage
     SettingsGroup(
         header = header.takeUnless { inPageHeader },
         footer = footer,
@@ -2811,18 +3048,532 @@ private inline fun SearchableSettingsGroup(
     }
 }
 
+@Composable
+private fun KuroControlHub(
+    version: String,
+    signedIn: Boolean,
+    account: Account?,
+    partyCode: String?,
+    partyCount: Int?,
+    onAccountScrobbling: () -> Unit,
+    onEqualizer: () -> Unit,
+    onListenTogether: () -> Unit,
+    onOpenReplay: () -> Unit,
+    onSources: () -> Unit,
+) {
+    val context = LocalContext.current
+    val primary = MaterialTheme.colorScheme.primary
+    val secondary = MaterialTheme.colorScheme.secondary
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val cardShape = RoundedCornerShape(22.dp)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = GROUP_INSET, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        // Profile & status hero card
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(cardShape)
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            primary.copy(alpha = if (isDark) 0.22f else 0.14f),
+                            secondary.copy(alpha = if (isDark) 0.12f else 0.08f),
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f),
+                        ),
+                    ),
+                )
+                .border(1.dp, primary.copy(alpha = 0.32f), cardShape)
+                .clickable(onClick = onAccountScrobbling)
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            val avatarUrl = account?.thumbnailUrl?.takeIf { signedIn }
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .border(2.dp, primary.copy(alpha = 0.7f), CircleShape)
+                    .background(MaterialTheme.colorScheme.surface),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (avatarUrl != null) {
+                    AsyncImage(
+                        model = avatarUrl,
+                        contentDescription = account?.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize().clip(CircleShape),
+                    )
+                } else {
+                    Image(
+                        painter = painterResource(R.drawable.img_kuro_logo),
+                        contentDescription = "KuroMusic",
+                        modifier = Modifier.fillMaxSize().clip(CircleShape),
+                    )
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = account?.name?.takeIf { signedIn && it.isNotBlank() } ?: "KuroMusic",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(primary.copy(alpha = 0.18f))
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                    ) {
+                        Text(
+                            text = "v$version",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = primary,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = account?.email?.takeIf { signedIn && it.isNotBlank() }
+                        ?: stringResource(if (signedIn) R.string.signed_in else R.string.not_signed_in),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = if (signedIn) "Cuenta y Scrobbling • Activo" else "Toca para iniciar sesión y scrobbling",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(
+                imageVector = Icons.Rounded.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+
+        // 2x2 Quick Control Center
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                KuroQuickTile(
+                    icon = Icons.Rounded.GraphicEq,
+                    title = stringResource(R.string.equalizer),
+                    subtitle = "Audio & DSP",
+                    onClick = onEqualizer,
+                    modifier = Modifier.weight(1f),
+                )
+                KuroQuickTile(
+                    icon = SfIcons.Groups,
+                    title = stringResource(R.string.listen_together),
+                    subtitle = partyCode?.let {
+                        if (partyCount != null) "Sala $it • $partyCount" else "Sala $it"
+                    } ?: "Escuchar en grupo",
+                    badge = partyCount?.toString(),
+                    onClick = onListenTogether,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                KuroQuickTile(
+                    icon = Icons.Rounded.BarChart,
+                    title = "Replay",
+                    subtitle = "Tu resumen",
+                    onClick = onOpenReplay,
+                    modifier = Modifier.weight(1f),
+                )
+                KuroQuickTile(
+                    icon = Icons.Rounded.Extension,
+                    title = stringResource(R.string.sources),
+                    subtitle = "Addons & Streams",
+                    onClick = onSources,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun KuroAboutCard(version: String) {
+    val context = LocalContext.current
+    val primary = MaterialTheme.colorScheme.primary
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = GROUP_INSET, vertical = 14.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.kuro_about_section),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = primary.copy(alpha = 0.9f),
+            modifier = Modifier.padding(start = 4.dp, bottom = 10.dp),
+        )
+        // KuroMusic info + community + updates card
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(GroupShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f))
+                .border(0.75.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f), GroupShape)
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.img_kuro_logo),
+                    contentDescription = "KuroMusic",
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .border(1.dp, primary.copy(alpha = 0.4f), RoundedCornerShape(12.dp)),
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = "KuroMusic",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "v$version",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = primary,
+                        )
+                    }
+                    Text(
+                        text = "Tu espacio para disfrutar y escuchar tu música",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val openLink: (String) -> Unit = { url ->
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                }
+                listOf(
+                    Triple(Icons.AutoMirrored.Rounded.Send, "Telegram", "https://t.me/KiritoAPT2"),
+                    Triple(SfIcons.Language, "Web", "https://kiritoapt2.github.io/KuroMusic-Web/"),
+                    Triple(Icons.Rounded.Favorite, "Donar", "https://app.binance.com/uni-qr/TTgsNfUM"),
+                ).forEach { (icon, label, url) ->
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f))
+                            .border(0.75.dp, primary.copy(alpha = 0.24f), RoundedCornerShape(50))
+                            .clickable { openLink(url) }
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = label,
+                            tint = primary,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider(
+                thickness = 0.5.dp,
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
+            )
+
+            if (com.kuromusic.BuildConfig.ENABLE_SELF_UPDATER) {
+                val updateScope = rememberCoroutineScope()
+                var checkingUpdates by remember { mutableStateOf(false) }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            if (!checkingUpdates) {
+                                checkingUpdates = true
+                                updateScope.launch {
+                                    com.kuromusic.data.AppUpdateChecker.check()
+                                    checkingUpdates = false
+                                    if (com.kuromusic.data.AppUpdateChecker.available.value == null) {
+                                        Toast.makeText(context, "KuroMusic está actualizado (v$version)", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            }
+                        }
+                        .padding(horizontal = 4.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Cached,
+                        contentDescription = null,
+                        tint = primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (checkingUpdates) "Buscando actualizaciones..." else "Buscar actualizaciones",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "Canal directo • GitHub Releases",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Cached,
+                        contentDescription = null,
+                        tint = primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Canal FOSS • v$version",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "Actualizaciones gestionadas por IzzyOnDroid / F-Droid",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KuroQuickTile(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    badge: String? = null,
+) {
+    val primary = MaterialTheme.colorScheme.primary
+    val tileShape = RoundedCornerShape(18.dp)
+    Row(
+        modifier = modifier
+            .clip(tileShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f))
+            .border(0.75.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f), tileShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (badge != null) {
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(primary)
+                            .padding(horizontal = 5.dp, vertical = 1.dp),
+                    ) {
+                        Text(
+                            text = badge,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                        )
+                    }
+                }
+            }
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun KuroThemeStrip(
+    selected: KuroTheme,
+    isDark: Boolean,
+    onSelect: (KuroTheme) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        KuroTheme.entries.forEach { item ->
+            val active = item == selected
+            val (p, s) = kuroThemePalette(item, isDark)
+            val chipShape = RoundedCornerShape(14.dp)
+            Column(
+                modifier = Modifier
+                    .width(74.dp)
+                    .clip(chipShape)
+                    .background(
+                        if (active) p.copy(alpha = 0.16f)
+                        else MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
+                    )
+                    .border(
+                        width = if (active) 1.5.dp else 0.75.dp,
+                        color = if (active) p else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                        shape = chipShape,
+                    )
+                    .clickable { onSelect(item) }
+                    .padding(vertical = 8.dp, horizontal = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(p, s))),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (active) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            tint = if (item == KuroTheme.MONO && isDark) Color.Black else Color.White,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+                Text(
+                    text = item.label.substringAfter(" ").ifEmpty { item.label },
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                    color = if (active) p else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
 /**
  * The large heading a Settings page leads with, under the bar's own small one —
  * the main page's "Settings", and every page opened from it.
  */
 @Composable
 internal fun SettingsPageTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.displayLarge,
-        color = MaterialTheme.colorScheme.onBackground,
+    Row(
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 14.dp),
-    )
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .width(4.dp)
+                .height(24.dp)
+                .clip(RoundedCornerShape(50))
+                .background(MaterialTheme.colorScheme.primary),
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+    }
 }
 
 /**
@@ -2953,13 +3704,13 @@ internal fun SettingsRow(
                 modifier = Modifier
                     .size(34.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     painter = iconPainter,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -2968,13 +3719,13 @@ internal fun SettingsRow(
                 modifier = Modifier
                     .size(34.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -3234,6 +3985,7 @@ internal fun SegmentedControl(
  * they stay on the main page, where they always were.
  */
 enum class SettingsCategory(@param:StringRes val title: Int) {
+    AUDIO_QUALITY(R.string.audio_quality),
     DOWNLOADS(R.string.downloads),
     PLAYBACK(R.string.playback),
     CONTENT_PREFERENCES(R.string.content_preferences),
@@ -3248,6 +4000,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
 
     val icon: ImageVector
         get() = when (this) {
+            AUDIO_QUALITY -> Icons.Rounded.GraphicEq
             DOWNLOADS -> SfIcons.Download
             PLAYBACK -> SfIcons.PlayCircle
             CONTENT_PREFERENCES -> SfIcons.Video
@@ -3262,26 +4015,121 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
 }
 
 /** The settings whose options are a page of their own — see [SettingsChoicePage]. */
-enum class SettingsChoiceKind(@param:StringRes val title: Int) {
+enum class SettingsChoiceKind(
+    @param:StringRes val title: Int,
+    val customTitle: String? = null,
+) {
     AUDIO_QUALITY_WIFI(R.string.on_wifi),
     AUDIO_QUALITY_CELLULAR(R.string.on_mobile_data),
     DOWNLOAD_QUALITY(R.string.download_quality),
     AUTOMIX_PERFORMANCE(R.string.automix_performance),
     BIT_PERFECT(R.string.bit_perfect_output),
     FONT(R.string.font),
+    KURO_THEME(R.string.theme),
+    APP_BAR_STYLE(R.string.appearance, "Estilo de barra inferior"),
+    PLAYER_SEEK_BAR_STYLE(R.string.appearance, "Barra de progreso del reproductor"),
+    PLAYER_CONTROLS_STYLE(R.string.appearance, "Botones del reproductor"),
+    PLAYER_THEME(R.string.player_theme),
+    PLAYER_COVER_STYLE(R.string.kuro_player_cover_style),
+    SONG_MENU_STYLE(R.string.kuro_song_menu_style),
+    HOME_STYLE(R.string.kuro_home_style),
+    COMMUNITY_THEMES(R.string.kuro_community_themes),
 }
 
-/** The main page's list of categories: a glyph and a name each, and a chevron into it. */
+/** KuroMusic's scannable full-width category cards with color-coded badges. */
 @Composable
-private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
-    SettingsGroup {
-        SettingsCategory.entries.forEachIndexed { index, category ->
-            if (index > 0) RowDivider()
-            SettingsRow(
-                icon = category.icon,
-                title = stringResource(category.title),
-                onClick = { onOpen(category) },
-            )
+private fun SettingsCategoryList(
+    kuroTheme: KuroTheme,
+    dynamicAurora: Boolean,
+    onOpen: (SettingsCategory) -> Unit,
+) {
+    val primary = MaterialTheme.colorScheme.primary
+    val tileShape = RoundedCornerShape(18.dp)
+    Text(
+        text = stringResource(R.string.kuro_settings_section),
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = primary.copy(alpha = 0.9f),
+        modifier = Modifier.padding(
+            start = GROUP_INSET + 4.dp,
+            end = GROUP_INSET,
+            top = 12.dp,
+            bottom = 10.dp,
+        ),
+    )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = GROUP_INSET),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        SettingsCategory.entries.forEach { category ->
+            val subtitle = when (category) {
+                SettingsCategory.AUDIO_QUALITY -> "Streaming Wi-Fi, datos, fuentes y Atmos"
+                SettingsCategory.DOWNLOADS -> "Offline, formato y calidad de descarga"
+                SettingsCategory.PLAYBACK -> "MiniReproductor, reproductor y audio"
+                SettingsCategory.CONTENT_PREFERENCES -> "Pestaña inicial, barra inferior e inicio"
+                SettingsCategory.APPEARANCE -> if (dynamicAurora) {
+                    "Aurora dinámica • Colores de carátula"
+                } else {
+                    "${kuroTheme.label} • Oscuro/Claro y barra"
+                }
+                SettingsCategory.PERFORMANCE -> "FPS, blur y caché de audio"
+                SettingsCategory.LOCAL_MUSIC -> "Carpetas del dispositivo y filtros"
+                SettingsCategory.STORAGE -> "Espacio usado y limpieza"
+                SettingsCategory.YOUR_DATA -> "Backup JSON, historial y privacidad"
+                SettingsCategory.MISCELLANEOUS -> "Opciones avanzadas del sistema"
+                SettingsCategory.LANGUAGE -> "Idioma de la interfaz"
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(tileShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f))
+                    .border(0.75.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f), tileShape)
+                    .clickable { onOpen(category) }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = category.icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = stringResource(category.title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
     }
 }
@@ -3307,7 +4155,7 @@ fun SettingsChoicePage(
             .verticalScroll(rememberScrollState())
             .padding(contentPadding),
     ) {
-        SettingsPageTitle(stringResource(choice.title))
+        SettingsPageTitle(choice.customTitle ?: stringResource(choice.title))
         when (choice) {
             SettingsChoiceKind.AUDIO_QUALITY_WIFI, SettingsChoiceKind.AUDIO_QUALITY_CELLULAR -> {
                 val wifi = choice == SettingsChoiceKind.AUDIO_QUALITY_WIFI
@@ -3390,6 +4238,35 @@ fun SettingsChoicePage(
 
             SettingsChoiceKind.FONT -> {
                 val selected by AppSettings.appFont.collectAsStateWithLifecycle()
+                val context = LocalContext.current
+                val fontPicker = rememberLauncherForActivityResult(
+                    ActivityResultContracts.OpenDocument(),
+                ) { uri ->
+                    if (uri == null) return@rememberLauncherForActivityResult
+                    val ok = AppSettings.setCustomFont(context, uri)
+                    Toast.makeText(
+                        context,
+                        if (ok) "Fuente personalizada aplicada" else "No se pudo cargar ese archivo de fuente",
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+                SettingsGroup(header = "Vista previa") {
+                    Column(
+                        modifier = Modifier.padding(horizontal = ROW_INSET, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = "KuroMusic — Aa Bb Cc 123",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "Audio Lossless · Letras sincronizadas",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 ChoiceGroup(
                     options = AppFont.entries,
                     selected = selected,
@@ -3397,7 +4274,393 @@ fun SettingsChoicePage(
                     detail = { it.description() },
                     footer = stringResource(R.string.font_footer),
                 ) { font ->
-                    AppSettings.setAppFont(font)
+                    if (font == AppFont.CUSTOM && !AppSettings.customFontFile(context).isFile) {
+                        fontPicker.launch(arrayOf("font/ttf", "font/otf", "application/x-font-ttf", "application/octet-stream", "*/*"))
+                    } else {
+                        AppSettings.setAppFont(font)
+                        onChosen()
+                    }
+                }
+                SettingsGroup(header = "Fuente externa") {
+                    SettingsRow(
+                        icon = SfIcons.Font,
+                        title = "Importar archivo (.ttf / .otf)",
+                        subtitle = "Carga una tipografía desde tu dispositivo",
+                        onClick = {
+                            fontPicker.launch(arrayOf("font/ttf", "font/otf", "application/x-font-ttf", "application/octet-stream", "*/*"))
+                        },
+                    )
+                }
+            }
+
+            SettingsChoiceKind.COMMUNITY_THEMES -> {
+                val context = LocalContext.current
+                val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+                var showPasteDialog by remember { mutableStateOf(false) }
+                var pasteJson by remember { mutableStateOf("") }
+                var pasteError by remember { mutableStateOf<String?>(null) }
+
+                val readErrorText = stringResource(R.string.kuro_file_read_error)
+                val invalidJsonText = stringResource(R.string.kuro_invalid_json)
+                val copiedText = stringResource(R.string.kuro_theme_copied)
+
+                val jsonFilePicker = rememberLauncherForActivityResult(
+                    ActivityResultContracts.OpenDocument(),
+                ) { uri ->
+                    if (uri == null) return@rememberLauncherForActivityResult
+                    val text = runCatching {
+                        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    }.getOrNull()
+                    if (text == null) {
+                        Toast.makeText(context, readErrorText, Toast.LENGTH_SHORT).show()
+                        return@rememberLauncherForActivityResult
+                    }
+                    CommunityThemeManager.parseTheme(text).onSuccess { parsed ->
+                        CommunityThemeManager.applyTheme(parsed)
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.kuro_theme_applied, parsed.name),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                        onChosen()
+                    }.onFailure { err ->
+                        Toast.makeText(context, err.message ?: invalidJsonText, Toast.LENGTH_SHORT).show()
+                    }
+                }
+
+                SettingsGroup(header = stringResource(R.string.kuro_community_import_header)) {
+                    SettingsRow(
+                        icon = Icons.Rounded.FileUpload,
+                        title = stringResource(R.string.kuro_community_import_file),
+                        subtitle = stringResource(R.string.kuro_community_import_file_sub),
+                        onClick = { jsonFilePicker.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                    )
+                    RowDivider()
+                    SettingsRow(
+                        icon = Icons.Rounded.Palette,
+                        title = stringResource(R.string.kuro_community_paste_json),
+                        subtitle = stringResource(R.string.kuro_community_paste_json_sub),
+                        onClick = {
+                            pasteJson = ""
+                            pasteError = null
+                            showPasteDialog = true
+                        },
+                    )
+                }
+
+                SettingsGroup(header = stringResource(R.string.kuro_community_share_header)) {
+                    SettingsRow(
+                        icon = Icons.Rounded.FileDownload,
+                        title = stringResource(R.string.kuro_community_export_json),
+                        subtitle = stringResource(R.string.kuro_community_export_json_sub),
+                        onClick = {
+                            val exported = CommunityThemeManager.exportCurrentTheme("Mi Tema Kuro", "")
+                            clipboard.setText(androidx.compose.ui.text.AnnotatedString(exported))
+                            Toast.makeText(context, copiedText, Toast.LENGTH_SHORT).show()
+                        },
+                    )
+                }
+
+                SettingsGroup(
+                    header = stringResource(R.string.kuro_community_hub_header),
+                    footer = stringResource(R.string.kuro_community_hub_footer),
+                ) {
+                    SettingsRow(
+                        icon = Icons.Rounded.Groups,
+                        title = stringResource(R.string.kuro_community_hub_title),
+                        subtitle = stringResource(R.string.kuro_community_hub_sub),
+                        value = stringResource(R.string.kuro_coming_soon),
+                        enabled = false,
+                    )
+                }
+
+                if (showPasteDialog) {
+                    TextInputAlert(
+                        title = stringResource(R.string.kuro_community_paste_json),
+                        subtitle = stringResource(R.string.kuro_community_paste_json_sub),
+                        value = pasteJson,
+                        onValueChange = {
+                            pasteJson = it
+                            pasteError = null
+                        },
+                        placeholder = stringResource(R.string.kuro_community_paste_placeholder),
+                        error = pasteError,
+                        confirmLabel = stringResource(R.string.kuro_apply),
+                        confirmEnabled = pasteJson.isNotBlank(),
+                        onConfirm = {
+                            CommunityThemeManager.parseTheme(pasteJson).onSuccess { parsed ->
+                                CommunityThemeManager.applyTheme(parsed)
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.kuro_theme_applied, parsed.name),
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                                showPasteDialog = false
+                                onChosen()
+                            }.onFailure { err ->
+                                pasteError = err.message ?: invalidJsonText
+                            }
+                        },
+                        onDismiss = { showPasteDialog = false },
+                    )
+                }
+            }
+
+            SettingsChoiceKind.KURO_THEME -> {
+                val selected by AppSettings.kuroTheme.collectAsStateWithLifecycle()
+                val themeMode by AppSettings.themeMode.collectAsStateWithLifecycle()
+                val customPrimaryArgb by AppSettings.customPrimaryColor.collectAsStateWithLifecycle()
+                val customSecondaryArgb by AppSettings.customSecondaryColor.collectAsStateWithLifecycle()
+                val customSingleColor by AppSettings.customSingleColor.collectAsStateWithLifecycle()
+                val customPrimary = Color(customPrimaryArgb)
+                val customSecondary = Color(if (customSingleColor) customPrimaryArgb else customSecondaryArgb)
+                val isDark = when (themeMode) {
+                    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                    ThemeMode.LIGHT -> false
+                    ThemeMode.DARK -> true
+                }
+                val groups = remember {
+                    KuroTheme.entries.groupBy { it.group }
+                }
+                groups.forEach { (groupName, themes) ->
+                    SettingsGroup(header = groupName) {
+                        themes.forEachIndexed { index, item ->
+                            if (index > 0) RowDivider()
+                            val (p, s) = kuroThemePalette(
+                                theme = item,
+                                darkTheme = isDark,
+                                customPrimary = customPrimary,
+                                customSecondary = customSecondary,
+                            )
+                            val active = item == selected
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        AppSettings.setKuroTheme(item)
+                                        if (item != KuroTheme.CUSTOM) {
+                                            onChosen()
+                                        }
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(CircleShape)
+                                        .background(Brush.linearGradient(listOf(p, s)))
+                                        .border(
+                                            width = if (active) 2.dp else 0.75.dp,
+                                            color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
+                                            shape = CircleShape,
+                                        ),
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = item.label,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    if (item == KuroTheme.CUSTOM) {
+                                        Text(
+                                            text = "Elige tus propios colores primario y secundario",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                                if (active) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = stringResource(R.string.selected),
+                                        tint = p,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                if (selected == KuroTheme.CUSTOM) {
+                    CustomThemeColorEditor(
+                        primaryColor = customPrimary,
+                        secondaryColor = customSecondary,
+                        singleColor = customSingleColor,
+                        onSingleColorChange = AppSettings::setCustomSingleColor,
+                        onPrimaryChange = { AppSettings.setCustomPrimaryColor(it.toArgb().toLong() and 0xFFFFFFFFL) },
+                        onSecondaryChange = { AppSettings.setCustomSecondaryColor(it.toArgb().toLong() and 0xFFFFFFFFL) },
+                    )
+                }
+            }
+
+            SettingsChoiceKind.APP_BAR_STYLE -> {
+                val selected by AppSettings.appBarStyle.collectAsStateWithLifecycle()
+                val selectedSize by AppSettings.appBarSize.collectAsStateWithLifecycle()
+                val selectedCorner by AppSettings.appBarCornerStyle.collectAsStateWithLifecycle()
+                val selectedLabelMode by AppSettings.appBarLabelMode.collectAsStateWithLifecycle()
+                SettingsGroup(header = "Diseños Kuro") {
+                    AppBarStyle.entries.forEachIndexed { index, style ->
+                        if (index > 0) RowDivider()
+                        val active = style == selected
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    AppSettings.setAppBarStyle(style)
+                                }
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            AppBarStyleMiniPreview(style = style, active = active)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = style.label,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    text = style.description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (active) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = stringResource(R.string.selected),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+                SettingsGroup(header = "Ajuste manual de barra") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = "Tamaño y altura",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        SegmentedControl(
+                            options = AppBarSize.entries.map { it.label },
+                            selectedIndex = selectedSize.ordinal,
+                            onSelect = { AppSettings.setAppBarSize(AppBarSize.entries[it]) },
+                        )
+                        Text(
+                            text = "Esquinas y forma",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        SegmentedControl(
+                            options = AppBarCornerStyle.entries.map { it.label },
+                            selectedIndex = selectedCorner.ordinal,
+                            onSelect = { AppSettings.setAppBarCornerStyle(AppBarCornerStyle.entries[it]) },
+                        )
+                        Text(
+                            text = "Etiquetas de texto",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        SegmentedControl(
+                            options = AppBarLabelMode.entries.map { it.label },
+                            selectedIndex = selectedLabelMode.ordinal,
+                            onSelect = { AppSettings.setAppBarLabelMode(AppBarLabelMode.entries[it]) },
+                        )
+                    }
+                }
+            }
+
+            SettingsChoiceKind.PLAYER_SEEK_BAR_STYLE -> {
+                val selected by AppSettings.playerSeekBarStyle.collectAsStateWithLifecycle()
+                ChoiceGroup(
+                    options = PlayerSeekBarStyle.entries,
+                    selected = selected,
+                    label = { it.label },
+                    detail = { it.description },
+                    footer = "Se aplica en la barra de progreso del reproductor expandido.",
+                ) { style ->
+                    AppSettings.setPlayerSeekBarStyle(style)
+                    onChosen()
+                }
+            }
+
+            SettingsChoiceKind.PLAYER_CONTROLS_STYLE -> {
+                val selected by AppSettings.playerControlsStyle.collectAsStateWithLifecycle()
+                ChoiceGroup(
+                    options = PlayerControlsStyle.entries,
+                    selected = selected,
+                    label = { it.label },
+                    detail = { it.description },
+                    footer = "Personaliza el estilo de los botones Play/Pausa, Anterior y Siguiente.",
+                ) { style ->
+                    AppSettings.setPlayerControlsStyle(style)
+                    onChosen()
+                }
+            }
+
+            SettingsChoiceKind.PLAYER_THEME -> {
+                val selected by AppSettings.playerTheme.collectAsStateWithLifecycle()
+                ChoiceGroup(
+                    options = PlayerTheme.entries,
+                    selected = selected,
+                    label = { it.localizedLabel() },
+                    detail = { it.description() },
+                    footer = stringResource(R.string.kuro_player_theme_footer),
+                ) { theme ->
+                    AppSettings.setPlayerTheme(theme)
+                    onChosen()
+                }
+            }
+
+            SettingsChoiceKind.PLAYER_COVER_STYLE -> {
+                val selected by AppSettings.playerCoverStyle.collectAsStateWithLifecycle()
+                ChoiceGroup(
+                    options = PlayerCoverStyle.entries,
+                    selected = selected,
+                    label = { it.localizedLabel() },
+                    detail = { it.localizedDescription() },
+                    footer = stringResource(R.string.kuro_player_cover_style_footer),
+                ) { style ->
+                    AppSettings.setPlayerCoverStyle(style)
+                    onChosen()
+                }
+            }
+
+            SettingsChoiceKind.SONG_MENU_STYLE -> {
+                val selected by AppSettings.songMenuStyle.collectAsStateWithLifecycle()
+                ChoiceGroup(
+                    options = SongMenuStyle.entries,
+                    selected = selected,
+                    label = { it.localizedLabel() },
+                    detail = { it.localizedDescription() },
+                    footer = stringResource(R.string.kuro_song_menu_style_footer),
+                ) { style ->
+                    AppSettings.setSongMenuStyle(style)
+                    onChosen()
+                }
+            }
+
+            SettingsChoiceKind.HOME_STYLE -> {
+                val selected by AppSettings.homeHeaderStyle.collectAsStateWithLifecycle()
+                ChoiceGroup(
+                    options = HomeHeaderStyle.entries,
+                    selected = selected,
+                    label = { it.localizedLabel() },
+                    detail = { it.localizedDescription() },
+                    footer = stringResource(R.string.kuro_home_style_footer),
+                ) { style ->
+                    AppSettings.setHomeHeaderStyle(style)
                     onChosen()
                 }
             }
@@ -3444,6 +4707,10 @@ internal fun <T> ChoiceGroup(
                         onSelect(option)
                     }
                     .alpha(if (available) 1f else 0.45f)
+                    .background(
+                        if (option == selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                        else Color.Transparent,
+                    )
                     .heightIn(min = 52.dp)
                     .padding(horizontal = ROW_INSET, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -3452,6 +4719,7 @@ internal fun <T> ChoiceGroup(
                     Text(
                         text = label(option),
                         style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (option == selected) FontWeight.SemiBold else FontWeight.Normal,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                     detail?.let {
@@ -3464,14 +4732,398 @@ internal fun <T> ChoiceGroup(
                 }
                 if (option == selected) {
                     Spacer(Modifier.width(12.dp))
-                    Icon(
-                        SfIcons.Check,
-                        contentDescription = stringResource(R.string.selected),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp),
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            SfIcons.Check,
+                            contentDescription = stringResource(R.string.selected),
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
                 }
             }
         }
     }
 }
+
+@Composable
+private fun CustomThemeColorEditor(
+    primaryColor: Color,
+    secondaryColor: Color,
+    singleColor: Boolean,
+    onSingleColorChange: (Boolean) -> Unit,
+    onPrimaryChange: (Color) -> Unit,
+    onSecondaryChange: (Color) -> Unit,
+) {
+    var editingPrimary by remember { mutableStateOf(true) }
+    val effectiveEditingPrimary = if (singleColor) true else editingPrimary
+    val activeColor = if (effectiveEditingPrimary) primaryColor else secondaryColor
+    val hsv = remember(activeColor) {
+        FloatArray(3).apply {
+            android.graphics.Color.colorToHSV(activeColor.toArgb(), this)
+        }
+    }
+    var hue by remember(effectiveEditingPrimary, activeColor) { mutableStateOf(hsv[0]) }
+    var sat by remember(effectiveEditingPrimary, activeColor) { mutableStateOf(hsv[1]) }
+    var value by remember(effectiveEditingPrimary, activeColor) { mutableStateOf(hsv[2].coerceAtLeast(0.25f)) }
+
+    val applyHsv: (Float, Float, Float) -> Unit = { h, s, v ->
+        val color = Color(android.graphics.Color.HSVToColor(floatArrayOf(h, s, v)))
+        if (effectiveEditingPrimary) onPrimaryChange(color) else onSecondaryChange(color)
+    }
+
+    val swatchCategories = remember {
+        listOf(
+            "Pasteles" to listOf(
+                Color(0xFFD8B4FE),
+                Color(0xFFE9D5FF),
+                Color(0xFFFBCFE8),
+                Color(0xFFFCA5A5),
+                Color(0xFFFED7AA),
+                Color(0xFFFEF08A),
+                Color(0xFFA7F3D0),
+                Color(0xFFBAE6FD),
+            ),
+            "Eléctricos & Neón" to listOf(
+                Color(0xFFA855F7),
+                Color(0xFFFF2A85),
+                Color(0xFFFF1744),
+                Color(0xFFFF5E1A),
+                Color(0xFFEAB308),
+                Color(0xFF00FF87),
+                Color(0xFF00F0FF),
+                Color(0xFF3B82F6),
+            ),
+            "Kuro & Clásicos" to listOf(
+                Color(0xFF7C3AED),
+                Color(0xFF6366F1),
+                Color(0xFF2563EB),
+                Color(0xFF10B981),
+                Color(0xFFF472B6),
+                Color(0xFFF4F4F5),
+            ),
+        )
+    }
+
+    SettingsGroup(header = "Personaliza tus colores") {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            SegmentedControl(
+                options = listOf("1 Color", "2 Colores"),
+                selectedIndex = if (singleColor) 0 else 1,
+                onSelect = { onSingleColorChange(it == 0) },
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(
+                        if (singleColor) {
+                            Brush.horizontalGradient(listOf(primaryColor, primaryColor))
+                        } else {
+                            Brush.horizontalGradient(listOf(primaryColor, secondaryColor))
+                        },
+                    )
+                    .border(0.75.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(14.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Vista previa KuroMusic",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = if (primaryColor.luminance() > 0.55f) Color.Black else Color.White,
+                )
+            }
+
+            if (!singleColor) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    listOf(
+                        true to ("Primario / Aurora" to primaryColor),
+                        false to ("Secundario" to secondaryColor),
+                    ).forEach { (isPrim, labelAndColor) ->
+                        val (label, chipColor) = labelAndColor
+                        val selectedSlot = editingPrimary == isPrim
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(
+                                    if (selectedSlot) chipColor.copy(alpha = 0.16f)
+                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                )
+                                .border(
+                                    width = if (selectedSlot) 1.5.dp else 0.75.dp,
+                                    color = if (selectedSlot) chipColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                                    shape = RoundedCornerShape(14.dp),
+                                )
+                                .clickable { editingPrimary = isPrim }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .clip(CircleShape)
+                                    .background(chipColor),
+                            )
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (selectedSlot) FontWeight.Bold else FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+
+            swatchCategories.forEach { (categoryName, swatches) ->
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = categoryName,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        swatches.forEach { swatch ->
+                            val isCurrent = swatch.toArgb() == activeColor.toArgb()
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(swatch)
+                                    .border(
+                                        width = if (isCurrent) 2.5.dp else 0.75.dp,
+                                        color = if (isCurrent) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
+                                        shape = CircleShape,
+                                    )
+                                    .clickable {
+                                        if (effectiveEditingPrimary) onPrimaryChange(swatch) else onSecondaryChange(swatch)
+                                    },
+                            )
+                        }
+                    }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "Matiz (${hue.toInt()}°)",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Slider(
+                    value = hue,
+                    onValueChange = {
+                        hue = it
+                        applyHsv(it, sat, value)
+                    },
+                    valueRange = 0f..360f,
+                    colors = SliderDefaults.colors(
+                        thumbColor = activeColor,
+                        activeTrackColor = activeColor,
+                    ),
+                )
+                Text(
+                    text = "Saturación (${(sat * 100).toInt()}%)",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Slider(
+                    value = sat,
+                    onValueChange = {
+                        sat = it
+                        applyHsv(hue, it, value)
+                    },
+                    valueRange = 0f..1f,
+                    colors = SliderDefaults.colors(
+                        thumbColor = activeColor,
+                        activeTrackColor = activeColor,
+                    ),
+                )
+                Text(
+                    text = "Brillo (${(value * 100).toInt()}%)",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Slider(
+                    value = value,
+                    onValueChange = {
+                        value = it
+                        applyHsv(hue, sat, it)
+                    },
+                    valueRange = 0.25f..1f,
+                    colors = SliderDefaults.colors(
+                        thumbColor = activeColor,
+                        activeTrackColor = activeColor,
+                    ),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppBarStyleMiniPreview(
+    style: AppBarStyle,
+    active: Boolean,
+) {
+    val primary = MaterialTheme.colorScheme.primary
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+    val shape = when (style) {
+        AppBarStyle.KURO_PILL -> RoundedCornerShape(10.dp)
+        AppBarStyle.CLASSIC -> RoundedCornerShape(14.dp)
+        AppBarStyle.SPLIT_DOCK -> RoundedCornerShape(14.dp)
+        AppBarStyle.FULL_BAR -> RoundedCornerShape(0.dp)
+        AppBarStyle.FULL_ROUNDED -> RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+        AppBarStyle.SQUARE_DOCK -> RoundedCornerShape(4.dp)
+        AppBarStyle.NEON_GLOW -> RoundedCornerShape(12.dp)
+        AppBarStyle.COMPACT -> CircleShape
+        AppBarStyle.MODERN_DOCK -> RoundedCornerShape(6.dp)
+    }
+    Row(
+        modifier = Modifier
+            .width(68.dp)
+            .height(28.dp)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
+            .border(
+                width = if (active) 1.5.dp else 0.75.dp,
+                color = if (active) primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                shape = shape,
+            )
+            .padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        when (style) {
+            AppBarStyle.KURO_PILL -> {
+                Box(
+                    modifier = Modifier
+                        .width(24.dp)
+                        .height(14.dp)
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(primary.copy(alpha = 0.85f)),
+                )
+                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(muted))
+                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(muted))
+            }
+            AppBarStyle.SPLIT_DOCK -> {
+                Row(
+                    modifier = Modifier
+                        .width(38.dp)
+                        .height(16.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
+                        .padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(primary))
+                    Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(muted))
+                    Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(muted))
+                }
+                Box(
+                    modifier = Modifier
+                        .size(16.dp)
+                        .clip(CircleShape)
+                        .background(primary.copy(alpha = 0.45f)),
+                )
+            }
+            AppBarStyle.FULL_BAR, AppBarStyle.FULL_ROUNDED -> {
+                Box(
+                    modifier = Modifier
+                        .width(18.dp)
+                        .height(14.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(primary.copy(alpha = 0.35f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(primary))
+                }
+                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(muted))
+                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(muted))
+            }
+            AppBarStyle.SQUARE_DOCK -> {
+                Box(
+                    modifier = Modifier
+                        .width(18.dp)
+                        .height(16.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(primary.copy(alpha = 0.40f))
+                        .border(0.75.dp, primary, RoundedCornerShape(3.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(modifier = Modifier.size(5.dp).clip(RoundedCornerShape(1.5.dp)).background(primary))
+                }
+                Box(modifier = Modifier.size(6.dp).clip(RoundedCornerShape(1.5.dp)).background(muted))
+                Box(modifier = Modifier.size(6.dp).clip(RoundedCornerShape(1.5.dp)).background(muted))
+            }
+            AppBarStyle.NEON_GLOW -> {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(primary))
+                    Spacer(Modifier.height(3.dp))
+                    Box(modifier = Modifier.width(12.dp).height(2.dp).background(primary))
+                }
+                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(muted))
+                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(muted))
+            }
+            AppBarStyle.CLASSIC -> {
+                Box(
+                    modifier = Modifier
+                        .width(16.dp)
+                        .height(16.dp)
+                        .clip(CircleShape)
+                        .background(primary.copy(alpha = 0.35f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(primary))
+                }
+                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(muted))
+                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(muted))
+            }
+            AppBarStyle.COMPACT -> {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(primary))
+                    Spacer(Modifier.height(2.dp))
+                    Box(modifier = Modifier.size(3.dp).clip(CircleShape).background(primary))
+                }
+                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(muted))
+                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(muted))
+            }
+            AppBarStyle.MODERN_DOCK -> {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(modifier = Modifier.width(12.dp).height(2.dp).background(primary))
+                    Spacer(Modifier.height(3.dp))
+                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(primary))
+                }
+                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(muted))
+                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(muted))
+            }
+        }
+    }
+}
+
+
