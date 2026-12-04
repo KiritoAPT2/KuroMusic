@@ -68,6 +68,7 @@ import com.kuromusic.download.DownloadState
 import com.kuromusic.download.Downloads
 import com.kuromusic.playback.SleepTimer
 import com.kuromusic.data.settings.AppSettings
+import com.kuromusic.data.settings.SongMenuStyle
 import com.kuromusic.ui.components.thumbnailBorder
 import com.kuromusic.ui.theme.ArtworkPalette
 import kotlinx.coroutines.delay
@@ -425,13 +426,323 @@ fun SongActionsMenu(
     }
 
     CompositionLocalProvider(LocalActionRowStyle provides ActionRowStyle.Menu) {
+        val menuStyle by AppSettings.songMenuStyle.collectAsStateWithLifecycle()
         Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
             // The player's menu has the sleep timer, and swaps its rows for
             // the picker in place.
             if (pickingSleepTimer) {
                 SleepTimerPicker(palette = palette, onBack = { pickingSleepTimer = false })
+            } else if (menuStyle == SongMenuStyle.GRID) {
+                SongActionsGridMenu(
+                    song = song,
+                    palette = palette,
+                    signedIn = signedIn,
+                    isOffline = isOffline,
+                    liked = liked,
+                    disliked = disliked,
+                    fromQueue = fromQueue,
+                    showSleepTimer = showSleepTimer,
+                    onToggleLike = onToggleLike,
+                    onToggleDislike = onToggleDislike,
+                    onShare = onShare,
+                    onAddToPlaylist = onAddToPlaylist,
+                    onRemoveFromPlaylist = onRemoveFromPlaylist,
+                    onStartRadio = onStartRadio,
+                    onPlayNext = onPlayNext,
+                    onAddToQueue = onAddToQueue,
+                    onDownload = onDownload,
+                    onRemoveFromCache = onRemoveFromCache,
+                    onRemoveFromHistory = onRemoveFromHistory,
+                    onOpenAlbum = onOpenAlbum,
+                    onOpenArtist = onOpenArtist,
+                    onSongInfo = { showingSongInfo = true },
+                    onSleepTimer = { pickingSleepTimer = true },
+                    onLyricsOffset = onLyricsOffset,
+                    onAutomixOverview = onAutomixOverview,
+                    onCopyLog = onCopyLog,
+                    onRollbackToOriginal = onRollbackToOriginal,
+                    onUpgradeQuality = onUpgradeQuality,
+                    upgradeQualityInProgress = upgradeQualityInProgress,
+                    onToggleAudioVersion = onToggleAudioVersion,
+                    isAudioVersion = isAudioVersion,
+                    audioVersionMissing = audioVersionMissing,
+                )
             } else {
                 rows()
+            }
+        }
+    }
+}
+
+private data class GridMenuAction(
+    val icon: ImageVector,
+    val label: String,
+    val tint: Color? = null,
+    val enabled: Boolean = true,
+    val onClick: () -> Unit,
+)
+
+@Composable
+private fun SongActionsGridMenu(
+    song: Song,
+    palette: ArtworkPalette,
+    signedIn: Boolean,
+    isOffline: Boolean,
+    liked: Boolean,
+    disliked: Boolean,
+    fromQueue: Boolean,
+    showSleepTimer: Boolean,
+    onToggleLike: () -> Unit,
+    onToggleDislike: () -> Unit,
+    onShare: (() -> Unit)?,
+    onAddToPlaylist: () -> Unit,
+    onRemoveFromPlaylist: (() -> Unit)?,
+    onStartRadio: () -> Unit,
+    onPlayNext: () -> Unit,
+    onAddToQueue: () -> Unit,
+    onDownload: () -> Unit,
+    onRemoveFromCache: (() -> Unit)?,
+    onRemoveFromHistory: (() -> Unit)?,
+    onOpenAlbum: (String) -> Unit,
+    onOpenArtist: (String) -> Unit,
+    onSongInfo: () -> Unit,
+    onSleepTimer: () -> Unit,
+    onLyricsOffset: (() -> Unit)?,
+    onAutomixOverview: (() -> Unit)?,
+    onCopyLog: (() -> Unit)?,
+    onRollbackToOriginal: (() -> Unit)?,
+    onUpgradeQuality: (() -> Unit)?,
+    upgradeQualityInProgress: Boolean,
+    onToggleAudioVersion: (() -> Unit)?,
+    isAudioVersion: Boolean,
+    audioVersionMissing: Boolean,
+) {
+    val canRate = isOffline || signedIn
+    val shareAction = onShare?.takeIf { !isOffline }
+    if (canRate || shareAction != null) {
+        IosMenuQuickActions {
+            if (canRate) {
+                IosMenuQuickAction(
+                    icon = if (liked) SfIcons.StarFill else SfIcons.Star,
+                    label = stringResource(R.string.like),
+                    tint = if (liked) palette.accent else null,
+                    onClick = onToggleLike,
+                )
+            }
+            if (signedIn && !isOffline) {
+                IosMenuQuickAction(
+                    icon = if (disliked) BrokenHeart.Fill else BrokenHeart.Outline,
+                    label = stringResource(R.string.dislike),
+                    tint = if (disliked) palette.accent else null,
+                    onClick = onToggleDislike,
+                )
+            }
+            shareAction?.let {
+                IosMenuQuickAction(icon = SfIcons.Share, label = stringResource(R.string.share), onClick = it)
+            }
+        }
+        IosMenuSeparator()
+    }
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val activeDownloads by Downloads.active.collectAsStateWithLifecycle()
+    val savedDownloads by Downloads.saved.collectAsStateWithLifecycle()
+    val recorded = savedDownloads[song.videoId]
+    val downloadedFile by produceState(recorded?.let(Uri::parse), song.videoId, recorded) {
+        value = Downloads.savedUri(context, song.videoId)
+    }
+
+    val actions = mutableListOf<GridMenuAction>()
+    if (canRate) {
+        actions += GridMenuAction(
+            icon = SfIcons.AddToPlaylist,
+            label = stringResource(R.string.add_to_playlist),
+            onClick = onAddToPlaylist,
+        )
+    }
+    onRemoveFromPlaylist?.let {
+        actions += GridMenuAction(
+            icon = SfIcons.RemoveFromPlaylist,
+            label = stringResource(R.string.remove_from_playlist),
+            onClick = it,
+        )
+    }
+    actions += GridMenuAction(
+        icon = SfIcons.Radio,
+        label = stringResource(R.string.start_radio),
+        onClick = onStartRadio,
+    )
+    if (!fromQueue) {
+        actions += GridMenuAction(
+            icon = SfIcons.PlayNext,
+            label = stringResource(R.string.play_next),
+            onClick = onPlayNext,
+        )
+        actions += GridMenuAction(
+            icon = SfIcons.PlayLast,
+            label = stringResource(R.string.add_to_queue),
+            onClick = onAddToQueue,
+        )
+    }
+
+    when (val dlState = activeDownloads[song.videoId]) {
+        is DownloadState.Queued -> actions += GridMenuAction(
+            icon = SfIcons.Download,
+            label = stringResource(R.string.cancel),
+            onClick = { Downloads.cancel(song.videoId) },
+        )
+        is DownloadState.Running -> actions += GridMenuAction(
+            icon = SfIcons.Download,
+            label = if (dlState.fraction > 0f) "${(dlState.fraction * 100).toInt()}%" else stringResource(R.string.cancel),
+            tint = palette.accent,
+            onClick = { Downloads.cancel(song.videoId) },
+        )
+        is DownloadState.Failed -> actions += GridMenuAction(
+            icon = SfIcons.ErrorOutline,
+            label = stringResource(R.string.retry),
+            tint = MaterialTheme.colorScheme.error,
+            onClick = onDownload,
+        )
+        null -> if (downloadedFile != null) {
+            actions += GridMenuAction(
+                icon = SfIcons.Downloaded,
+                label = stringResource(R.string.delete),
+                tint = palette.accent,
+                onClick = { scope.launch { Downloads.delete(context, song.videoId) } },
+            )
+        } else if (!isOffline) {
+            actions += GridMenuAction(
+                icon = SfIcons.Download,
+                label = stringResource(R.string.download),
+                onClick = onDownload,
+            )
+        }
+    }
+
+    (onRollbackToOriginal ?: onUpgradeQuality)?.let {
+        actions += GridMenuAction(
+            icon = if (onRollbackToOriginal != null) SfIcons.Revert else SfIcons.Upgrade,
+            label = stringResource(if (onRollbackToOriginal != null) R.string.revert_to_original else R.string.upgrade_quality),
+            enabled = onRollbackToOriginal != null || !upgradeQualityInProgress,
+            onClick = it,
+        )
+    }
+    onToggleAudioVersion?.let {
+        actions += GridMenuAction(
+            icon = if (isAudioVersion) SfIcons.Video else SfIcons.MusicNote,
+            label = stringResource(if (isAudioVersion) R.string.convert_to_video else R.string.convert_to_audio),
+            enabled = !audioVersionMissing,
+            onClick = it,
+        )
+    }
+    song.albumId?.let { id ->
+        actions += GridMenuAction(
+            icon = SfIcons.Album,
+            label = stringResource(R.string.open_album),
+            onClick = { onOpenAlbum(id) },
+        )
+    }
+    song.artistId?.let { id ->
+        actions += GridMenuAction(
+            icon = SfIcons.Artist,
+            label = stringResource(R.string.open_artist),
+            onClick = { onOpenArtist(id) },
+        )
+    }
+    onRemoveFromCache?.let {
+        actions += GridMenuAction(
+            icon = SfIcons.Trash,
+            label = stringResource(R.string.remove_from_cache),
+            onClick = it,
+        )
+    }
+    onRemoveFromHistory?.let {
+        actions += GridMenuAction(
+            icon = SfIcons.History,
+            label = stringResource(R.string.remove_from_history),
+            onClick = it,
+        )
+    }
+    if (showSleepTimer) {
+        actions += GridMenuAction(
+            icon = SfIcons.SleepTimer,
+            label = stringResource(R.string.sleep_timer),
+            onClick = onSleepTimer,
+        )
+    }
+    onAutomixOverview?.let {
+        actions += GridMenuAction(
+            icon = SfIcons.GraphicEq,
+            label = stringResource(R.string.automix_overview),
+            onClick = it,
+        )
+    }
+    onLyricsOffset?.let {
+        actions += GridMenuAction(
+            icon = SfIcons.Sliders,
+            label = stringResource(R.string.lyrics_offset),
+            onClick = it,
+        )
+    }
+    actions += GridMenuAction(
+        icon = SfIcons.Info,
+        label = stringResource(R.string.song_info),
+        onClick = onSongInfo,
+    )
+    onCopyLog?.let {
+        actions += GridMenuAction(
+            icon = SfIcons.Bug,
+            label = stringResource(R.string.copy_log),
+            onClick = it,
+        )
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        actions.chunked(3).forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                rowItems.forEach { action ->
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(palette.onBackground.copy(alpha = if (action.enabled) 0.07f else 0.03f))
+                            .clickable(enabled = action.enabled, onClick = action.onClick)
+                            .padding(horizontal = 6.dp, vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = action.icon,
+                            contentDescription = action.label,
+                            tint = (action.tint ?: palette.onBackground).copy(alpha = if (action.enabled) 1f else 0.38f),
+                            modifier = Modifier.size(21.dp),
+                        )
+                        Text(
+                            text = action.label,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 11.sp,
+                                lineHeight = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                            ),
+                            color = palette.onBackground.copy(alpha = if (action.enabled) 0.92f else 0.38f),
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                repeat(3 - rowItems.size) {
+                    Spacer(Modifier.weight(1f))
+                }
             }
         }
     }
