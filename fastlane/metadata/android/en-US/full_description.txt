@@ -2,9 +2,11 @@ KuroMusic is an open-source Android music player and YouTube Music client focuse
 
 Features:
 
-- Dynamic Aurora background adapting to the current album artwork
+- Dynamic Aurora background adapting to the current album artwork, or configurable Home with Featured Carousel
 - BeatBuddy animated mascot in the MiniPlayer
-- Real-time synced lyrics and animated covers
-- Offline downloads and local JSON backup
+- Customizable player themes (OLED, Dark Gradient), cover styles (Classic, Edge-to-Edge, Vinyl), seekbars, controls, and floating dock
+- Custom fonts (.ttf/.otf), community JSON theme import/export, 3-column GridMenu, and fast draggable scrollbar
+- Real-time synced lyrics (in-player and media notification) and animated covers
+- Offline downloads, local JSON backup, and configurable network/battery stability options
 - Audio DSP: Spatial Audio, volume normalization, skip silence, crossfade, and USB DAC bit-perfect output
 - Guest mode or Google account session support
