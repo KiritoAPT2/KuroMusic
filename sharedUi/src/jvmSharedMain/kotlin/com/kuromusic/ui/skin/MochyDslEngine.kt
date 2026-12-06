@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -32,6 +33,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -211,9 +215,13 @@ data class MochySkinSpec(
     val fontFamily: FontFamily?,
     val homeBackgroundImagePath: String? = null,
     val homeBackgroundDim: Float = 0.45f,
+    val homePageLayers: JsonArray = JsonArray(emptyList()),
+    val homePageBlocks: JsonArray = JsonArray(emptyList()),
+    val homeDesignWidth: Float = 392f,
 ) {
     val hasPlayerBlocks: Boolean get() = playerBlocks.isNotEmpty()
     val hasMiniBlocks: Boolean get() = miniBlocks.isNotEmpty()
+    val hasHomeTakeover: Boolean get() = homePageBlocks.isNotEmpty()
 
     fun resolveFile(relativePath: String?): File? {
         if (relativePath.isNullOrBlank() || installDir.isBlank()) return null
@@ -298,6 +306,9 @@ data class MochySkinSpec(
                 null
             }
             val homeBgDim = (homeBgObj?.flt("dim") ?: 0.45f).coerceIn(0f, 1f)
+            val homeLayers = (homePage?.get("layers") as? JsonArray) ?: JsonArray(emptyList())
+            val homeBlocks = (homePage?.get("blocks") as? JsonArray) ?: JsonArray(emptyList())
+            val homeDw = (homePage?.flt("designWidth") ?: designWidth).let { if (it > 0f) it else 392f }
 
             return MochySkinSpec(
                 id = id,
@@ -314,6 +325,9 @@ data class MochySkinSpec(
                 fontFamily = fontFamily,
                 homeBackgroundImagePath = homeBgAbs,
                 homeBackgroundDim = homeBgDim,
+                homePageLayers = homeLayers,
+                homePageBlocks = homeBlocks,
+                homeDesignWidth = homeDw,
             )
         }
     }
@@ -1447,6 +1461,280 @@ private fun MochyBlock(
                     tint = tint,
                     modifier = Modifier.size(22.dp).clickable { callbacks.onOpenMenu() },
                 )
+            }
+        }
+    }
+}
+
+@Composable
+fun rememberMochySkinSpec(visuals: com.kuromusic.ui.player.ActiveSkinVisuals?): MochySkinSpec? =
+    remember(visuals?.manifestJson, visuals?.installDir, visuals?.settingsValues) {
+        MochySkinSpec.parse(
+            manifestJson = visuals?.manifestJson,
+            installDir = visuals?.installDir.orEmpty(),
+            settings = visuals?.settingsValues.orEmpty(),
+        )
+    }
+
+@Composable
+fun MochyHomeTakeoverView(
+    spec: MochySkinSpec,
+    shelves: List<com.kuromusic.data.model.HomeShelf>,
+    contentPadding: PaddingValues,
+    onItemClick: (com.kuromusic.data.model.ShelfItem, String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val emptyState = remember { MochyRuntimeState() }
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val factor = (min(maxWidth.value, maxHeight.value) / spec.homeDesignWidth).coerceIn(0.6f, 1.8f)
+        val baseDensity = LocalDensity.current
+
+        Box(modifier = Modifier.fillMaxSize()) {
+            spec.homeBackgroundImagePath?.let { bgPath ->
+                AsyncImage(
+                    model = File(bgPath),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            spec.homePageLayers.forEach { elem ->
+                val layer = elem as? JsonObject ?: return@forEach
+                if (layer.str("type") == "image") {
+                    val f = spec.resolveFile(layer.str("image"))
+                    val op = (layer.flt("opacity") ?: 1f).coerceIn(0f, 1f)
+                    if (f != null) {
+                        AsyncImage(
+                            model = f,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize().alpha(op),
+                        )
+                    }
+                }
+            }
+            if (spec.homeBackgroundDim > 0f) {
+                Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = spec.homeBackgroundDim)))
+            }
+        }
+
+        CompositionLocalProvider(
+            LocalDensity provides Density(baseDensity.density * factor, baseDensity.fontScale),
+        ) {
+            val activeBlocks = remember(spec.homePageBlocks, spec.settings) {
+                spec.homePageBlocks.mapNotNull { it as? JsonObject }
+                    .filter { MochyExpr.evalWhen(it.str("when"), spec.settings, emptyState) }
+            }
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    top = 0.dp,
+                    bottom = contentPadding.calculateBottomPadding() + 16.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                items(activeBlocks.size) { idx ->
+                    val block = activeBlocks[idx]
+                    MochyHomePageBlock(
+                        obj = block,
+                        spec = spec,
+                        shelves = shelves,
+                        shelfIndexHint = idx,
+                        onItemClick = onItemClick,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MochyHomePageBlock(
+    obj: JsonObject,
+    spec: MochySkinSpec,
+    shelves: List<com.kuromusic.data.model.HomeShelf>,
+    shelfIndexHint: Int,
+    onItemClick: (com.kuromusic.data.model.ShelfItem, String) -> Unit,
+) {
+    when (obj.str("type")) {
+        "space" -> Spacer(Modifier.height((obj.flt("size") ?: 10f).dp))
+
+        "heading", "text" -> {
+            val txt = obj.str("text") ?: return
+            Text(
+                text = txt,
+                color = MochyExpr.parseColorOrNull(obj.str("color"), spec.settings) ?: Color.White,
+                fontSize = (obj.flt("size") ?: 18f).sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = spec.fontFamily,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
+
+        "image" -> {
+            val file = spec.resolveFile(obj.str("image")) ?: return
+            val cornerDp = (obj.flt("corner") ?: 0f).coerceAtLeast(0f).dp
+            AsyncImage(
+                model = file,
+                contentDescription = null,
+                contentScale = ContentScale.FillWidth,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (cornerDp > 0.dp) Modifier.clip(RoundedCornerShape(cornerDp)) else Modifier),
+            )
+        }
+
+        "card" -> {
+            val cornerDp = (obj.flt("corner") ?: 0f).coerceAtLeast(0f).dp
+            val fill = MochyExpr.parseColorOrNull(obj.str("color") ?: obj.str("fill"), spec.settings)
+            val strokeColor = MochyExpr.parseColorOrNull(obj.str("strokeColor"), spec.settings)
+            val children = ((obj["blocks"] as? JsonArray) ?: JsonArray(emptyList()))
+                .mapNotNull { it as? JsonObject }
+                .filter { MochyExpr.evalWhen(it.str("when"), spec.settings, MochyRuntimeState()) }
+            val hasMediaFeed = children.any { it.str("type") in setOf("songs", "albums", "artists", "playlists") }
+            val shape = RoundedCornerShape(cornerDp)
+            var cMod = Modifier
+                .fillMaxWidth()
+                .then(if (hasMediaFeed) Modifier.padding(horizontal = 14.dp) else Modifier)
+                .clip(shape)
+            if (fill != null && fill.alpha > 0f) {
+                cMod = cMod.background(fill, shape)
+            }
+            if (strokeColor != null && strokeColor.alpha > 0f && hasMediaFeed) {
+                cMod = cMod.border(2.dp, strokeColor, shape)
+            }
+            Column(
+                modifier = cMod.then(if (hasMediaFeed) Modifier.padding(12.dp) else Modifier),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                children.forEach { child ->
+                    MochyHomePageBlock(
+                        obj = child,
+                        spec = spec,
+                        shelves = shelves,
+                        shelfIndexHint = shelfIndexHint,
+                        onItemClick = onItemClick,
+                    )
+                }
+            }
+        }
+
+        "songs", "albums", "artists", "playlists" -> {
+            val limit = (obj.int("limit") ?: 10).coerceIn(1, 24)
+            val isRow = obj.str("layout").equals("row", ignoreCase = true)
+            val cornerDp = (obj.flt("corner") ?: 14f).coerceAtLeast(0f).dp
+            val isCircle = obj.str("type") == "artists"
+            val matchedShelf = remember(shelves, shelfIndexHint, obj) {
+                val src = obj.str("source")?.lowercase().orEmpty()
+                val typ = obj.str("type")?.lowercase().orEmpty()
+                shelves.firstOrNull { sh ->
+                    val t = sh.title.lowercase()
+                    when {
+                        src == "recent" -> t.contains("recient") || t.contains("recent") || t.contains("volver")
+                        src == "top" -> t.contains("más") || t.contains("most") || t.contains("top")
+                        src == "liked" -> t.contains("gusta") || t.contains("liked")
+                        typ == "albums" -> t.contains("álbum") || t.contains("album")
+                        typ == "artists" -> t.contains("artista") || t.contains("artist")
+                        typ == "playlists" -> t.contains("playlist") || t.contains("lista")
+                        else -> false
+                    }
+                } ?: shelves.getOrNull(shelfIndexHint % shelves.size.coerceAtLeast(1))
+            }
+            val items = matchedShelf?.items?.take(limit).orEmpty()
+            val shelfTitle = matchedShelf?.title.orEmpty()
+            if (items.isEmpty()) {
+                Text(
+                    text = "Cargando contenido...",
+                    color = Color.White.copy(alpha = 0.6f),
+                    fontSize = 13.sp,
+                    fontFamily = spec.fontFamily,
+                    modifier = Modifier.padding(8.dp),
+                )
+            } else if (isRow) {
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(items) { item ->
+                        Column(
+                            modifier = Modifier
+                                .width(108.dp)
+                                .clickable { onItemClick(item, shelfTitle) },
+                            verticalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            AsyncImage(
+                                model = item.thumbnailUrl,
+                                contentDescription = item.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(108.dp)
+                                    .clip(if (isCircle) CircleShape else RoundedCornerShape(cornerDp)),
+                            )
+                            Text(
+                                text = item.title,
+                                color = Color(0xFFFFE9D6),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFamily = spec.fontFamily,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            item.subtitle?.takeIf { it.isNotBlank() }?.let { sub ->
+                                Text(
+                                    text = sub,
+                                    color = Color(0xB3FFE9D6),
+                                    fontSize = 11.sp,
+                                    fontFamily = spec.fontFamily,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items.forEach { item ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { onItemClick(item, shelfTitle) }
+                                .padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            AsyncImage(
+                                model = item.thumbnailUrl,
+                                contentDescription = item.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(RoundedCornerShape(cornerDp)),
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = item.title,
+                                    color = Color(0xFFFFE9D6),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFamily = spec.fontFamily,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                item.subtitle?.takeIf { it.isNotBlank() }?.let { sub ->
+                                    Text(
+                                        text = sub,
+                                        color = Color(0xB3FFE9D6),
+                                        fontSize = 11.sp,
+                                        fontFamily = spec.fontFamily,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

@@ -178,13 +178,7 @@ fun HomeScreen(
     PausedWhileScrolling(listState) {
 
     val skinVisuals by com.kuromusic.ui.player.PlayerSettings.activeSkinVisuals.collectAsStateWithLifecycle()
-    val mochySpec = remember(skinVisuals?.manifestJson, skinVisuals?.installDir, skinVisuals?.settingsValues) {
-        com.kuromusic.ui.skin.MochySkinSpec.parse(
-            manifestJson = skinVisuals?.manifestJson,
-            installDir = skinVisuals?.installDir.orEmpty(),
-            settings = skinVisuals?.settingsValues.orEmpty(),
-        )
-    }
+    val mochySpec = com.kuromusic.ui.skin.rememberMochySkinSpec(skinVisuals)
 
     PullToRefresh(
         refreshing = refreshing,
@@ -192,6 +186,16 @@ fun HomeScreen(
         state = pullState,
         modifier = modifier,
     ) {
+        if (mochySpec?.hasHomeTakeover == true) {
+            val shelves = (state as? UiState.Success)?.data.orEmpty()
+            com.kuromusic.ui.skin.MochyHomeTakeoverView(
+                spec = mochySpec,
+                shelves = shelves,
+                contentPadding = contentPadding,
+                onItemClick = onItemClick,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
         Box(modifier = Modifier.fillMaxSize()) {
             mochySpec?.homeBackgroundImagePath?.let { bgPath ->
                 AsyncImage(
@@ -302,6 +306,7 @@ fun HomeScreen(
                     if (loadingMore) feedMoreSkeleton()
                 }
             }
+        }
         }
         }
     }
