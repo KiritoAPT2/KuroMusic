@@ -110,17 +110,19 @@ fun ThinSlider(
     accentColor: Color = activeColor,
 ) {
     val effectiveIdleHeight = when (seekBarStyle) {
-        PlayerSeekBarStyle.THIN -> 2.5.dp
-        PlayerSeekBarStyle.YOUTUBE_DOT -> 3.5.dp
-        PlayerSeekBarStyle.SPOTIFY_PILL -> 9.dp
-        PlayerSeekBarStyle.WAVE -> 16.dp
+        PlayerSeekBarStyle.THIN -> 1.75.dp
+        PlayerSeekBarStyle.YOUTUBE_DOT -> 3.dp
+        PlayerSeekBarStyle.SPOTIFY_PILL -> 10.dp
+        PlayerSeekBarStyle.GLOW -> 4.dp
+        PlayerSeekBarStyle.WAVE -> 18.dp
         else -> idleHeight
     }
     val effectiveActiveHeight = when (seekBarStyle) {
-        PlayerSeekBarStyle.THIN -> 5.dp
-        PlayerSeekBarStyle.YOUTUBE_DOT -> 5.dp
-        PlayerSeekBarStyle.SPOTIFY_PILL -> 12.dp
-        PlayerSeekBarStyle.WAVE -> 22.dp
+        PlayerSeekBarStyle.THIN -> 3.5.dp
+        PlayerSeekBarStyle.YOUTUBE_DOT -> 4.5.dp
+        PlayerSeekBarStyle.SPOTIFY_PILL -> 13.dp
+        PlayerSeekBarStyle.GLOW -> 6.dp
+        PlayerSeekBarStyle.WAVE -> 24.dp
         else -> activeHeight
     }
     var dragging by remember { mutableStateOf(false) }
@@ -204,13 +206,19 @@ fun ThinSlider(
             },
         contentAlignment = Alignment.Center,
     ) {
+        val canvasHeight = when (seekBarStyle) {
+            PlayerSeekBarStyle.YOUTUBE_DOT, PlayerSeekBarStyle.GLOW -> maxOf(height, 22.dp)
+            else -> height
+        }
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(height)
+                .height(canvasHeight)
                 .vibrantChrome(vibrant),
         ) {
-            val radius = CornerRadius(size.height / 2f)
+            val trackH = height.toPx().coerceAtMost(size.height)
+            val trackTop = (size.height - trackH) / 2f
+            val radius = CornerRadius(trackH / 2f)
             val cover = if (dragging) 0f else mixPulse?.cover ?: 0f
             val base = value.coerceIn(0f, 1f)
             val fraction = base + (1f - base) * cover
@@ -235,7 +243,12 @@ fun ThinSlider(
                     )
                 }
             } else {
-                drawRoundRect(color = inactiveColor, cornerRadius = radius)
+                drawRoundRect(
+                    color = inactiveColor,
+                    topLeft = Offset(0f, trackTop),
+                    size = Size(size.width, trackH),
+                    cornerRadius = radius,
+                )
                 shownWindow?.takeIf { windowAlpha > 0f }?.let { window ->
                     val from = size.width * window.start.coerceIn(0f, 1f)
                     val to = size.width * window.endInclusive.coerceIn(0f, 1f)
@@ -258,39 +271,56 @@ fun ThinSlider(
                                 startX = from,
                                 endX = to,
                             ),
-                            size = size,
+                            topLeft = Offset(0f, trackTop),
+                            size = Size(size.width, trackH),
                             cornerRadius = radius,
                         )
                     }
                 }
                 if (filled > 0f) {
                     val alpha = if (dragging) activeColor.alpha else mixPulse?.alpha(activeColor.alpha) ?: activeColor.alpha
-                    val fillWidth = filled.coerceAtLeast(size.height * fillFactor).coerceAtMost(size.width)
+                    val fillWidth = filled.coerceAtLeast(trackH * fillFactor).coerceAtMost(size.width)
                     if (seekBarStyle == PlayerSeekBarStyle.GLOW) {
+                        val outerGlowH = trackH * 3.0f
+                        val innerGlowH = trackH * 1.8f
+                        drawRoundRect(
+                            color = accentColor.copy(alpha = 0.22f),
+                            topLeft = Offset(0f, (size.height - outerGlowH) / 2f),
+                            size = Size(fillWidth, outerGlowH),
+                            cornerRadius = CornerRadius(outerGlowH / 2f),
+                        )
+                        drawRoundRect(
+                            color = accentColor.copy(alpha = 0.42f),
+                            topLeft = Offset(0f, (size.height - innerGlowH) / 2f),
+                            size = Size(fillWidth, innerGlowH),
+                            cornerRadius = CornerRadius(innerGlowH / 2f),
+                        )
                         drawRoundRect(
                             brush = Brush.horizontalGradient(
                                 listOf(
                                     accentColor.copy(alpha = alpha),
-                                    activeColor.copy(alpha = alpha),
+                                    Color.White.copy(alpha = alpha),
                                 ),
                             ),
-                            size = Size(fillWidth, size.height),
+                            topLeft = Offset(0f, trackTop),
+                            size = Size(fillWidth, trackH),
                             cornerRadius = radius,
                         )
                         drawCircle(
-                            color = accentColor.copy(alpha = 0.45f),
-                            radius = size.height * 1.15f,
+                            color = accentColor.copy(alpha = 0.55f),
+                            radius = if (dragging) 9.5.dp.toPx() else 7.5.dp.toPx(),
                             center = Offset(fillWidth, size.height / 2f),
                         )
                         drawCircle(
                             color = Color.White,
-                            radius = size.height * 0.65f,
+                            radius = if (dragging) 5.dp.toPx() else 3.8.dp.toPx(),
                             center = Offset(fillWidth, size.height / 2f),
                         )
                     } else if (seekBarStyle == PlayerSeekBarStyle.YOUTUBE_DOT) {
                         drawRoundRect(
                             color = accentColor.copy(alpha = alpha),
-                            size = Size(fillWidth, size.height),
+                            topLeft = Offset(0f, trackTop),
+                            size = Size(fillWidth, trackH),
                             cornerRadius = radius,
                         )
                         drawCircle(
@@ -299,8 +329,13 @@ fun ThinSlider(
                             center = Offset(fillWidth, size.height / 2f),
                         )
                         drawCircle(
+                            color = accentColor,
+                            radius = if (dragging) 7.5.dp.toPx() else 5.5.dp.toPx(),
+                            center = Offset(fillWidth, size.height / 2f),
+                        )
+                        drawCircle(
                             color = Color.White,
-                            radius = if (dragging) 7.dp.toPx() else 5.dp.toPx(),
+                            radius = if (dragging) 4.dp.toPx() else 2.8.dp.toPx(),
                             center = Offset(fillWidth, size.height / 2f),
                         )
                     } else if (seekBarStyle == PlayerSeekBarStyle.SPOTIFY_PILL) {
@@ -311,19 +346,25 @@ fun ThinSlider(
                                     activeColor.copy(alpha = alpha),
                                 ),
                             ),
-                            size = Size(fillWidth, size.height),
+                            topLeft = Offset(0f, trackTop),
+                            size = Size(fillWidth, trackH),
                             cornerRadius = radius,
                         )
-                        drawRoundRect(
-                            color = Color.White.copy(alpha = 0.22f),
-                            size = size,
-                            cornerRadius = radius,
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
-                        )
+                        val capW = 3.dp.toPx()
+                        val capH = (trackH * 0.55f).coerceAtLeast(3.dp.toPx())
+                        if (fillWidth > capW * 3f) {
+                            drawRoundRect(
+                                color = Color.White.copy(alpha = 0.9f),
+                                topLeft = Offset(fillWidth - capW * 1.8f, (size.height - capH) / 2f),
+                                size = Size(capW, capH),
+                                cornerRadius = CornerRadius(capW / 2f),
+                            )
+                        }
                     } else {
                         drawRoundRect(
                             color = activeColor.copy(alpha = alpha),
-                            size = Size(fillWidth, size.height),
+                            topLeft = Offset(0f, trackTop),
+                            size = Size(fillWidth, trackH),
                             cornerRadius = radius,
                         )
                     }

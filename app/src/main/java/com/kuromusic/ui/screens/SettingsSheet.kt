@@ -79,9 +79,12 @@ import androidx.compose.material.icons.rounded.MotionPhotosOff
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Draw
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.SignalCellularAlt
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SurroundSound
 import androidx.compose.material.icons.rounded.Tune
@@ -124,7 +127,10 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.positionChanged
@@ -199,6 +205,7 @@ import com.kuromusic.data.settings.ThemeMode
 import com.kuromusic.data.settings.AppFont
 import com.kuromusic.data.settings.HomeHeaderStyle
 import com.kuromusic.data.settings.PlayerCoverStyle
+import com.kuromusic.data.settings.PlayerQuickAction
 import com.kuromusic.data.settings.PlayerTheme
 import com.kuromusic.data.settings.SongMenuStyle
 import com.kuromusic.data.stats.Backup
@@ -1422,6 +1429,7 @@ fun SettingsScreen(
             }
             val playerCoverStyle by AppSettings.playerCoverStyle.collectAsStateWithLifecycle()
             val playerCoverTitle = stringResource(R.string.kuro_player_cover_style)
+            val coverRadiusDp by AppSettings.coverCornerRadiusDp.collectAsStateWithLifecycle()
             row(playerCoverTitle, "caratula", "vinilo", "cover", "borde", "reproductor") {
                 SettingsRow(
                     icon = SfIcons.Album,
@@ -1429,6 +1437,33 @@ fun SettingsScreen(
                     subtitle = playerCoverStyle.localizedDescription(),
                     value = playerCoverStyle.localizedLabel(),
                     onClick = { onOpenChoice(SettingsChoiceKind.PLAYER_COVER_STYLE) },
+                )
+                if (playerCoverStyle == PlayerCoverStyle.CLASSIC) {
+                    val radiusOptions = listOf(0, 8, 12, 18, 24)
+                    val selectedRadiusIndex = radiusOptions.indexOfFirst { it == coverRadiusDp }
+                        .takeIf { it >= 0 } ?: 2
+                    SettingsRow(
+                        icon = Icons.Rounded.Palette,
+                        title = stringResource(R.string.kuro_cover_corner_radius),
+                        subtitle = stringResource(R.string.kuro_cover_corner_radius_sub),
+                    )
+                    SegmentedControl(
+                        options = radiusOptions.map { "${it}dp" },
+                        selectedIndex = selectedRadiusIndex,
+                        onSelect = { AppSettings.setCoverCornerRadiusDp(radiusOptions[it]) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
+            }
+            val playerQuickAction by AppSettings.playerQuickAction.collectAsStateWithLifecycle()
+            val quickActionTitle = stringResource(R.string.kuro_player_quick_action)
+            row(quickActionTitle, "boton", "rapido", "descarga", "playlist", "compartir", "letras") {
+                SettingsRow(
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = quickActionTitle,
+                    subtitle = playerQuickAction.localizedDescription(),
+                    value = playerQuickAction.localizedLabel(),
+                    onClick = { onOpenChoice(SettingsChoiceKind.PLAYER_QUICK_ACTION) },
                 )
             }
             val songMenuStyle by AppSettings.songMenuStyle.collectAsStateWithLifecycle()
@@ -2637,6 +2672,30 @@ private fun PlayerCoverStyle.localizedDescription(): String = stringResource(
         PlayerCoverStyle.CLASSIC -> R.string.kuro_cover_classic_sub
         PlayerCoverStyle.EDGE_TO_EDGE -> R.string.kuro_cover_edge_sub
         PlayerCoverStyle.VINYL -> R.string.kuro_cover_vinyl_sub
+    },
+)
+
+@Composable
+private fun PlayerQuickAction.localizedLabel(): String = stringResource(
+    when (this) {
+        PlayerQuickAction.DOWNLOAD -> R.string.kuro_qa_download
+        PlayerQuickAction.ADD_TO_PLAYLIST -> R.string.kuro_qa_playlist
+        PlayerQuickAction.SHARE -> R.string.kuro_qa_share
+        PlayerQuickAction.LYRICS -> R.string.kuro_qa_lyrics
+        PlayerQuickAction.SLEEP_TIMER -> R.string.kuro_qa_sleep_timer
+        PlayerQuickAction.NONE -> R.string.kuro_qa_none
+    },
+)
+
+@Composable
+private fun PlayerQuickAction.localizedDescription(): String = stringResource(
+    when (this) {
+        PlayerQuickAction.DOWNLOAD -> R.string.kuro_qa_download_sub
+        PlayerQuickAction.ADD_TO_PLAYLIST -> R.string.kuro_qa_playlist_sub
+        PlayerQuickAction.SHARE -> R.string.kuro_qa_share_sub
+        PlayerQuickAction.LYRICS -> R.string.kuro_qa_lyrics_sub
+        PlayerQuickAction.SLEEP_TIMER -> R.string.kuro_qa_sleep_timer_sub
+        PlayerQuickAction.NONE -> R.string.kuro_qa_none_sub
     },
 )
 
@@ -4031,6 +4090,7 @@ enum class SettingsChoiceKind(
     PLAYER_CONTROLS_STYLE(R.string.appearance, "Botones del reproductor"),
     PLAYER_THEME(R.string.player_theme),
     PLAYER_COVER_STYLE(R.string.kuro_player_cover_style),
+    PLAYER_QUICK_ACTION(R.string.kuro_player_quick_action),
     SONG_MENU_STYLE(R.string.kuro_song_menu_style),
     HOME_STYLE(R.string.kuro_home_style),
     COMMUNITY_THEMES(R.string.kuro_community_themes),
@@ -4339,7 +4399,7 @@ fun SettingsChoicePage(
                     SettingsRow(
                         icon = Icons.Rounded.Palette,
                         title = stringResource(R.string.kuro_community_paste_json),
-                        subtitle = stringResource(R.string.kuro_community_paste_json_sub),
+                        subtitle = stringResource(R.string.kuro_community_paste_mochy_hint),
                         onClick = {
                             pasteJson = ""
                             pasteError = null
@@ -4583,6 +4643,8 @@ fun SettingsChoicePage(
 
             SettingsChoiceKind.PLAYER_SEEK_BAR_STYLE -> {
                 val selected by AppSettings.playerSeekBarStyle.collectAsStateWithLifecycle()
+                PlayerMiniPreviewCard()
+                Spacer(Modifier.height(14.dp))
                 ChoiceGroup(
                     options = PlayerSeekBarStyle.entries,
                     selected = selected,
@@ -4591,12 +4653,13 @@ fun SettingsChoicePage(
                     footer = "Se aplica en la barra de progreso del reproductor expandido.",
                 ) { style ->
                     AppSettings.setPlayerSeekBarStyle(style)
-                    onChosen()
                 }
             }
 
             SettingsChoiceKind.PLAYER_CONTROLS_STYLE -> {
                 val selected by AppSettings.playerControlsStyle.collectAsStateWithLifecycle()
+                PlayerMiniPreviewCard()
+                Spacer(Modifier.height(14.dp))
                 ChoiceGroup(
                     options = PlayerControlsStyle.entries,
                     selected = selected,
@@ -4605,12 +4668,13 @@ fun SettingsChoicePage(
                     footer = "Personaliza el estilo de los botones Play/Pausa, Anterior y Siguiente.",
                 ) { style ->
                     AppSettings.setPlayerControlsStyle(style)
-                    onChosen()
                 }
             }
 
             SettingsChoiceKind.PLAYER_THEME -> {
                 val selected by AppSettings.playerTheme.collectAsStateWithLifecycle()
+                PlayerMiniPreviewCard()
+                Spacer(Modifier.height(14.dp))
                 ChoiceGroup(
                     options = PlayerTheme.entries,
                     selected = selected,
@@ -4619,12 +4683,13 @@ fun SettingsChoicePage(
                     footer = stringResource(R.string.kuro_player_theme_footer),
                 ) { theme ->
                     AppSettings.setPlayerTheme(theme)
-                    onChosen()
                 }
             }
 
             SettingsChoiceKind.PLAYER_COVER_STYLE -> {
                 val selected by AppSettings.playerCoverStyle.collectAsStateWithLifecycle()
+                PlayerMiniPreviewCard()
+                Spacer(Modifier.height(14.dp))
                 ChoiceGroup(
                     options = PlayerCoverStyle.entries,
                     selected = selected,
@@ -4633,6 +4698,19 @@ fun SettingsChoicePage(
                     footer = stringResource(R.string.kuro_player_cover_style_footer),
                 ) { style ->
                     AppSettings.setPlayerCoverStyle(style)
+                }
+            }
+
+            SettingsChoiceKind.PLAYER_QUICK_ACTION -> {
+                val selected by AppSettings.playerQuickAction.collectAsStateWithLifecycle()
+                ChoiceGroup(
+                    options = PlayerQuickAction.entries,
+                    selected = selected,
+                    label = { it.localizedLabel() },
+                    detail = { it.localizedDescription() },
+                    footer = stringResource(R.string.kuro_player_quick_action_footer),
+                ) { action ->
+                    AppSettings.setPlayerQuickAction(action)
                     onChosen()
                 }
             }
@@ -4666,6 +4744,173 @@ fun SettingsChoicePage(
             }
         }
         Spacer(Modifier.height(32.dp))
+    }
+}
+
+@Composable
+private fun PlayerMiniPreviewCard() {
+    val playerTheme by AppSettings.playerTheme.collectAsStateWithLifecycle()
+    val coverStyle by AppSettings.playerCoverStyle.collectAsStateWithLifecycle()
+    val coverRadiusDp by AppSettings.coverCornerRadiusDp.collectAsStateWithLifecycle()
+    val seekBarStyle by AppSettings.playerSeekBarStyle.collectAsStateWithLifecycle()
+    val controlsStyle by AppSettings.playerControlsStyle.collectAsStateWithLifecycle()
+    val primary = MaterialTheme.colorScheme.primary
+
+    val bgBrush = when (playerTheme) {
+        PlayerTheme.OLED -> Brush.verticalGradient(listOf(Color.Black, Color.Black))
+        PlayerTheme.DARK_GRADIENT -> Brush.verticalGradient(
+            listOf(Color(0xFF1A1826), Color(0xFF0A0A0E), Color.Black),
+        )
+        PlayerTheme.SIMPLE -> Brush.verticalGradient(
+            listOf(primary.copy(alpha = 0.25f), Color(0xFF121216)),
+        )
+        PlayerTheme.LEGACY -> Brush.linearGradient(
+            listOf(primary.copy(alpha = 0.45f), Color(0xFF181424), Color(0xFF0D0D12)),
+        )
+        PlayerTheme.DEFAULT -> Brush.linearGradient(
+            listOf(primary.copy(alpha = 0.35f), primary.copy(alpha = 0.14f), Color(0xFF111116)),
+        )
+    }
+
+    val coverShape = when (coverStyle) {
+        PlayerCoverStyle.VINYL -> CircleShape
+        PlayerCoverStyle.EDGE_TO_EDGE -> RoundedCornerShape(4.dp)
+        PlayerCoverStyle.CLASSIC -> RoundedCornerShape(coverRadiusDp.dp)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(bgBrush)
+            .border(0.75.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(22.dp))
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(if (coverStyle == PlayerCoverStyle.EDGE_TO_EDGE) 72.dp else 64.dp)
+                .clip(coverShape)
+                .background(
+                    Brush.linearGradient(listOf(primary.copy(alpha = 0.85f), primary.copy(alpha = 0.35f))),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = SfIcons.MusicNote,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(28.dp),
+            )
+        }
+        // Seekbar preview matching the actual ThinSlider geometry
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth(0.86f)
+                .height(18.dp),
+        ) {
+            val fraction = 0.58f
+            val filled = size.width * fraction
+            val inactive = Color.White.copy(alpha = 0.22f)
+            when (seekBarStyle) {
+                PlayerSeekBarStyle.WAVE -> {
+                    val barCount = 24
+                    val step = size.width / barCount
+                    val barWidth = (step * 0.54f).coerceAtLeast(1.8.dp.toPx())
+                    for (i in 0 until barCount) {
+                        val amp = 0.30f + 0.70f * kotlin.math.abs(kotlin.math.sin((i * 0.95f + 0.3f).toDouble())).toFloat()
+                        val barH = (size.height * amp).coerceAtLeast(2.5.dp.toPx())
+                        val x = i * step + (step - barWidth) / 2f
+                        val y = (size.height - barH) / 2f
+                        val isPlayed = (x + barWidth / 2f) <= filled
+                        drawRoundRect(
+                            color = if (isPlayed) primary else inactive,
+                            topLeft = Offset(x, y),
+                            size = Size(barWidth, barH),
+                            cornerRadius = CornerRadius(barWidth / 2f),
+                        )
+                    }
+                }
+                PlayerSeekBarStyle.GLOW -> {
+                    val trackH = 3.5.dp.toPx()
+                    val trackTop = (size.height - trackH) / 2f
+                    val radius = CornerRadius(trackH / 2f)
+                    drawRoundRect(color = inactive, topLeft = Offset(0f, trackTop), size = Size(size.width, trackH), cornerRadius = radius)
+                    val outerGlowH = trackH * 3.0f
+                    val innerGlowH = trackH * 1.8f
+                    drawRoundRect(color = primary.copy(alpha = 0.24f), topLeft = Offset(0f, (size.height - outerGlowH) / 2f), size = Size(filled, outerGlowH), cornerRadius = CornerRadius(outerGlowH / 2f))
+                    drawRoundRect(color = primary.copy(alpha = 0.45f), topLeft = Offset(0f, (size.height - innerGlowH) / 2f), size = Size(filled, innerGlowH), cornerRadius = CornerRadius(innerGlowH / 2f))
+                    drawRoundRect(brush = Brush.horizontalGradient(listOf(primary, Color.White)), topLeft = Offset(0f, trackTop), size = Size(filled, trackH), cornerRadius = radius)
+                    drawCircle(color = primary.copy(alpha = 0.55f), radius = 6.dp.toPx(), center = Offset(filled, size.height / 2f))
+                    drawCircle(color = Color.White, radius = 3.dp.toPx(), center = Offset(filled, size.height / 2f))
+                }
+                PlayerSeekBarStyle.YOUTUBE_DOT -> {
+                    val trackH = 2.8.dp.toPx()
+                    val trackTop = (size.height - trackH) / 2f
+                    val radius = CornerRadius(trackH / 2f)
+                    drawRoundRect(color = inactive, topLeft = Offset(0f, trackTop), size = Size(size.width, trackH), cornerRadius = radius)
+                    drawRoundRect(color = primary, topLeft = Offset(0f, trackTop), size = Size(filled, trackH), cornerRadius = radius)
+                    drawCircle(color = primary, radius = 4.8.dp.toPx(), center = Offset(filled, size.height / 2f))
+                    drawCircle(color = Color.White, radius = 2.3.dp.toPx(), center = Offset(filled, size.height / 2f))
+                }
+                PlayerSeekBarStyle.SPOTIFY_PILL -> {
+                    val trackH = 8.5.dp.toPx()
+                    val trackTop = (size.height - trackH) / 2f
+                    val radius = CornerRadius(trackH / 2f)
+                    drawRoundRect(color = inactive, topLeft = Offset(0f, trackTop), size = Size(size.width, trackH), cornerRadius = radius)
+                    drawRoundRect(color = primary, topLeft = Offset(0f, trackTop), size = Size(filled, trackH), cornerRadius = radius)
+                    val capW = 2.5.dp.toPx()
+                    val capH = trackH * 0.55f
+                    drawRoundRect(color = Color.White.copy(alpha = 0.9f), topLeft = Offset(filled - capW * 1.8f, (size.height - capH) / 2f), size = Size(capW, capH), cornerRadius = CornerRadius(capW / 2f))
+                }
+                PlayerSeekBarStyle.THIN -> {
+                    val trackH = 1.6.dp.toPx()
+                    val trackTop = (size.height - trackH) / 2f
+                    val radius = CornerRadius(trackH / 2f)
+                    drawRoundRect(color = inactive, topLeft = Offset(0f, trackTop), size = Size(size.width, trackH), cornerRadius = radius)
+                    drawRoundRect(color = primary, topLeft = Offset(0f, trackTop), size = Size(filled, trackH), cornerRadius = radius)
+                }
+                PlayerSeekBarStyle.CLASSIC -> {
+                    val trackH = 4.8.dp.toPx()
+                    val trackTop = (size.height - trackH) / 2f
+                    val radius = CornerRadius(trackH / 2f)
+                    drawRoundRect(color = inactive, topLeft = Offset(0f, trackTop), size = Size(size.width, trackH), cornerRadius = radius)
+                    drawRoundRect(color = primary, topLeft = Offset(0f, trackTop), size = Size(filled, trackH), cornerRadius = radius)
+                }
+            }
+        }
+        // Transport preview
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.SkipPrevious, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(22.dp))
+            val playBg = when (controlsStyle) {
+                PlayerControlsStyle.SPOTIFY_CIRCLE -> Color.White
+                PlayerControlsStyle.PILL_ACCENT -> primary
+                PlayerControlsStyle.CIRCLE_GLASS -> Color.White.copy(alpha = 0.16f)
+                PlayerControlsStyle.SQUIRCLE_PRO -> Color.White.copy(alpha = 0.14f)
+                PlayerControlsStyle.CLASSIC -> Color.Transparent
+            }
+            val playTint = if (controlsStyle == PlayerControlsStyle.SPOTIFY_CIRCLE || controlsStyle == PlayerControlsStyle.PILL_ACCENT) {
+                Color.Black
+            } else {
+                Color.White
+            }
+            val playShape = if (controlsStyle == PlayerControlsStyle.SQUIRCLE_PRO) RoundedCornerShape(10.dp) else CircleShape
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(playShape)
+                    .background(playBg),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.PlayArrow, null, tint = playTint, modifier = Modifier.size(24.dp))
+            }
+            Icon(Icons.Rounded.SkipNext, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(22.dp))
+        }
     }
 }
 
