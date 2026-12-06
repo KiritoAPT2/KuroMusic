@@ -4360,6 +4360,91 @@ fun SettingsChoicePage(
                 val installedSkins by KuroSkinManager.installedSkins.collectAsStateWithLifecycle()
                 val activeSkinId by KuroSkinManager.activeSkinId.collectAsStateWithLifecycle()
                 var configuringSkin by remember { mutableStateOf<InstalledSkinPack?>(null) }
+                androidx.activity.compose.BackHandler(enabled = configuringSkin != null) {
+                    configuringSkin = null
+                }
+                configuringSkin?.let { skin ->
+                    var values by remember(skin.id) { mutableStateOf(KuroSkinManager.getSettingsValues(skin)) }
+                    SettingsGroup(
+                        header = "${skin.name} · Opciones del paquete",
+                        footer = skin.description.takeIf { it.isNotBlank() },
+                    ) {
+                        SettingsRow(
+                            icon = Icons.Rounded.Palette,
+                            title = "Volver a Temas de la comunidad",
+                            subtitle = "Guardar cambios y regresar",
+                            value = "Volver",
+                            onClick = { configuringSkin = null },
+                        )
+                        skin.settings.forEach { spec ->
+                            RowDivider()
+                            val curVal = values[spec.key] ?: spec.defaultValue
+                            if (spec.type.equals("toggle", ignoreCase = true)) {
+                                val checked = curVal.equals("true", ignoreCase = true)
+                                SettingsRow(
+                                    icon = Icons.Rounded.Tune,
+                                    title = spec.label,
+                                    subtitle = spec.description.ifBlank { null },
+                                    trailing = {
+                                        androidx.compose.material3.Switch(
+                                            checked = checked,
+                                            onCheckedChange = { next: Boolean ->
+                                                val s = next.toString()
+                                                values = values + (spec.key to s)
+                                                KuroSkinManager.updateSetting(context, skin.id, spec.key, s)
+                                            },
+                                        )
+                                    },
+                                    onClick = {
+                                        val s = (!checked).toString()
+                                        values = values + (spec.key to s)
+                                        KuroSkinManager.updateSetting(context, skin.id, spec.key, s)
+                                    },
+                                )
+                            } else if (spec.options.isNotEmpty()) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Text(
+                                        text = spec.label,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    if (spec.description.isNotBlank()) {
+                                        Text(
+                                            text = spec.description,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        spec.options.forEach { opt ->
+                                            val selected = opt.value == curVal
+                                            androidx.compose.material3.FilterChip(
+                                                selected = selected,
+                                                onClick = {
+                                                    values = values + (spec.key to opt.value)
+                                                    KuroSkinManager.updateSetting(context, skin.id, spec.key, opt.value)
+                                                },
+                                                label = { Text(opt.label) },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    return@SettingsChoicePage
+                }
                 val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
                 var showPasteDialog by remember { mutableStateOf(false) }
                 var pasteJson by remember { mutableStateOf("") }
@@ -4478,79 +4563,6 @@ fun SettingsChoicePage(
                             )
                         }
                     }
-                }
-
-                configuringSkin?.let { skin ->
-                    var values by remember(skin.id) { mutableStateOf(KuroSkinManager.getSettingsValues(skin)) }
-                    androidx.compose.material3.AlertDialog(
-                        onDismissRequest = { configuringSkin = null },
-                        title = { Text(skin.name) },
-                        text = {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .verticalScroll(rememberScrollState()),
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                skin.settings.forEach { spec ->
-                                    val curVal = values[spec.key] ?: spec.defaultValue
-                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text(
-                                            text = spec.label,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.SemiBold,
-                                        )
-                                        if (spec.type.equals("toggle", ignoreCase = true)) {
-                                            val checked = curVal.equals("true", ignoreCase = true)
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                Text(
-                                                    text = spec.description.ifBlank { spec.key },
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    modifier = Modifier.weight(1f),
-                                                )
-                                                androidx.compose.material3.Switch(
-                                                    checked = checked,
-                                                    onCheckedChange = { next: Boolean ->
-                                                        val s = next.toString()
-                                                        values = values + (spec.key to s)
-                                                        KuroSkinManager.updateSetting(context, skin.id, spec.key, s)
-                                                    },
-                                                )
-                                            }
-                                        } else if (spec.options.isNotEmpty()) {
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .horizontalScroll(rememberScrollState()),
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            ) {
-                                                spec.options.forEach { opt ->
-                                                    val selected = opt.value == curVal
-                                                    androidx.compose.material3.FilterChip(
-                                                        selected = selected,
-                                                        onClick = {
-                                                            values = values + (spec.key to opt.value)
-                                                            KuroSkinManager.updateSetting(context, skin.id, spec.key, opt.value)
-                                                        },
-                                                        label = { Text(opt.label) },
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        },
-                        confirmButton = {
-                            TextButton(onClick = { configuringSkin = null }) {
-                                Text("Listo")
-                            }
-                        },
-                    )
                 }
 
                 SettingsGroup(header = stringResource(R.string.kuro_community_share_header)) {
