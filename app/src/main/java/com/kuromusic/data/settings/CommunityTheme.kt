@@ -2,10 +2,18 @@ package com.kuromusic.data.settings
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
 
 /**
  * Portable JSON theme pack that anyone in the community can create, export,
  * share, and import into KuroMusic without modifying the APK.
+ *
+ * Also supports importing Mochy Music theme/skin JSON manifests for seamless
+ * backward compatibility.
  */
 @Serializable
 data class KuroCommunityTheme(
@@ -28,6 +36,7 @@ object CommunityThemeManager {
         ignoreUnknownKeys = true
         prettyPrint = true
         encodeDefaults = true
+        isLenient = true
     }
 
     fun exportCurrentTheme(name: String, author: String): String {
@@ -48,11 +57,74 @@ object CommunityThemeManager {
     }
 
     fun parseTheme(rawJson: String): Result<KuroCommunityTheme> = runCatching {
-        val parsed = json.decodeFromString(KuroCommunityTheme.serializer(), rawJson.trim())
-        require(parsed.name.isNotBlank()) { "El tema debe tener un nombre" }
-        parseHexArgb(parsed.primaryColorHex) ?: error("Color primario inválido: ${parsed.primaryColorHex}")
-        parseHexArgb(parsed.secondaryColorHex) ?: error("Color secundario inválido: ${parsed.secondaryColorHex}")
-        parsed
+        val trimmed = rawJson.trim()
+        val element = json.parseToJsonElement(trimmed)
+        val obj = element.jsonObject
+
+        // 1. Native KuroMusic format
+        if ("primaryColorHex" in obj && "secondaryColorHex" in obj) {
+            val parsed = json.decodeFromString(KuroCommunityTheme.serializer(), trimmed)
+            require(parsed.name.isNotBlank()) { "El tema debe tener un nombre" }
+            parseHexArgb(parsed.primaryColorHex) ?: error("Color primario inválido: ${parsed.primaryColorHex}")
+            parseHexArgb(parsed.secondaryColorHex) ?: error("Color secundario inválido: ${parsed.secondaryColorHex}")
+            return@runCatching parsed
+        }
+
+        // 2. Mochy theme / skin JSON compatibility
+        parseMochyTheme(obj) ?: error("Formato JSON de tema no reconocido")
+    }
+
+    private fun parseMochyTheme(root: JsonObject): KuroCommunityTheme? {
+        val themeObj = (root["theme"] as? JsonObject) ?: root
+        val colorsObj = (themeObj["colors"] as? JsonObject) ?: (root["colors"] as? JsonObject)
+
+        val primaryRaw = colorsObj?.firstString("accent", "primary", "seekbar", "highlight", "tint")
+            ?: themeObj.firstString("accentColor", "primaryColor", "accent", "primary")
+            ?: root.firstString("accentColor", "primaryColor", "accent", "primary")
+            ?: return null
+
+        val primaryArgb = parseHexArgb(primaryRaw) ?: return null
+        val secondaryRaw = colorsObj?.firstString("secondary", "surface", "background", "card", "outline")
+            ?: themeObj.firstString("secondaryColor", "backgroundColor", "secondary")
+            ?: root.firstString("secondaryColor", "backgroundColor", "secondary")
+        val secondaryArgb = secondaryRaw?.let(::parseHexArgb) ?: darkenArgb(primaryArgb, 0.45f)
+
+        val name = root.firstString("name", "title")
+            ?: themeObj.firstString("name", "title")
+            ?: "Tema Mochy"
+        val author = root.firstString("author", "creator")
+            ?: themeObj.firstString("author", "creator")
+            ?: "Mochy"
+
+        val corners = themeObj.firstString("corners")?.lowercase()
+        val barCorner = when (corners) {
+            "square", "dock" -> AppBarCornerStyle.DOCK.name
+            "soft" -> AppBarCornerStyle.SOFT.name
+            "pill", "round", "rounded" -> AppBarCornerStyle.PILL.name
+            else -> AppBarCornerStyle.AUTO.name
+        }
+
+        val dynamicAurora = themeObj.firstBool("coverTint", "tint", "dynamicColor", "dynamicAurora")
+            ?: root.firstBool("dynamicColor", "dynamicAurora")
+            ?: false
+
+        val fontName = when ((themeObj.firstString("font") ?: root.firstString("font"))?.lowercase()) {
+            "serif" -> AppFont.SERIF.name
+            "mono", "monospace", "terminal" -> AppFont.MONO.name
+            "cursive", "handwriting" -> AppFont.CURSIVE.name
+            "system" -> AppFont.SYSTEM.name
+            else -> AppFont.DEFAULT.name
+        }
+
+        return KuroCommunityTheme(
+            name = name.ifBlank { "Tema Mochy" },
+            author = author,
+            primaryColorHex = formatHex(primaryArgb),
+            secondaryColorHex = formatHex(secondaryArgb),
+            dynamicAurora = dynamicAurora,
+            appBarCornerStyle = barCorner,
+            appFont = fontName,
+        )
     }
 
     fun applyTheme(theme: KuroCommunityTheme): Boolean {
@@ -72,7 +144,7 @@ object CommunityThemeManager {
     }
 
     fun parseHexArgb(hex: String): Long? {
-        val clean = hex.trim().removePrefix("#")
+        val clean = hex.trim().removePrefix("#").removePrefix("0x").removePrefix("0X")
         return when (clean.length) {
             6 -> clean.toLongOrNull(16)?.let { 0xFF000000L or it }
             8 -> clean.toLongOrNull(16)
@@ -80,8 +152,113 @@ object CommunityThemeManager {
         }
     }
 
+    private fun darkenArgb(argb: Long, factor: Float): Long {
+        val r = (((argb shr 16) and 0xFF) * factor).toLong().coerceIn(0L, 255L)
+        val g = (((argb shr 8) and 0xFF) * factor).toLong().coerceIn(0L, 255L)
+        val b = ((argb and 0xFF) * factor).toLong().coerceIn(0L, 255L)
+        return 0xFF000000L or (r shl 16) or (g shl 8) or b
+    }
+
+    private fun JsonObject.firstString(vararg keys: String): String? =
+        keys.firstNotNullOfOrNull { k -> (this[k] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() } }
+
+    private fun JsonObject.firstBool(vararg keys: String): Boolean? =
+        keys.firstNotNullOfOrNull { k -> (this[k] as? JsonPrimitive)?.booleanOrNull }
+
     private fun formatHex(argb: Long): String = String.format("#%06X", argb and 0xFFFFFFL)
 
     private inline fun <reified T : Enum<T>> enumValueOrNull(name: String): T? =
         runCatching { enumValueOf<T>(name) }.getOrNull()
+}
+
+data class BuiltInPlayerSkin(
+    val id: String,
+    val name: String,
+    val subtitle: String,
+    val accentHex: Long,
+    val playerTheme: PlayerTheme,
+    val coverStyle: PlayerCoverStyle,
+    val seekBarStyle: PlayerSeekBarStyle,
+    val controlsStyle: PlayerControlsStyle,
+    val fullBleedArtwork: Boolean,
+)
+
+object PlayerSkinPresets {
+    val builtIn: List<BuiltInPlayerSkin> = listOf(
+        BuiltInPlayerSkin(
+            id = "kuro_classic",
+            name = "Kuro Clásico",
+            subtitle = "Fondo dinámico, carátula completa, barra clásica y controles limpios",
+            accentHex = 0xFFFF2D55L,
+            playerTheme = PlayerTheme.DEFAULT,
+            coverStyle = PlayerCoverStyle.CLASSIC,
+            seekBarStyle = PlayerSeekBarStyle.CLASSIC,
+            controlsStyle = PlayerControlsStyle.CLASSIC,
+            fullBleedArtwork = true,
+        ),
+        BuiltInPlayerSkin(
+            id = "kuro_velvet",
+            name = "Kuro Terciopelo",
+            subtitle = "Degradado oscuro, carátula en caja, barra cápsula y Play blanco",
+            accentHex = 0xFF1DB954L,
+            playerTheme = PlayerTheme.DARK_GRADIENT,
+            coverStyle = PlayerCoverStyle.CLASSIC,
+            seekBarStyle = PlayerSeekBarStyle.SPOTIFY_PILL,
+            controlsStyle = PlayerControlsStyle.SPOTIFY_CIRCLE,
+            fullBleedArtwork = false,
+        ),
+        BuiltInPlayerSkin(
+            id = "kuro_crimson",
+            name = "Kuro Carmesí",
+            subtitle = "Fondo difuminado, borde a borde, barra con punto y botones cristal",
+            accentHex = 0xFFFF0033L,
+            playerTheme = PlayerTheme.SIMPLE,
+            coverStyle = PlayerCoverStyle.EDGE_TO_EDGE,
+            seekBarStyle = PlayerSeekBarStyle.YOUTUBE_DOT,
+            controlsStyle = PlayerControlsStyle.CIRCLE_GLASS,
+            fullBleedArtwork = true,
+        ),
+        BuiltInPlayerSkin(
+            id = "kuro_obsidian",
+            name = "Kuro Obsidiana",
+            subtitle = "Negro OLED puro, carátula en caja, barra neón y botones estudio",
+            accentHex = 0xFF00E5FFL,
+            playerTheme = PlayerTheme.OLED,
+            coverStyle = PlayerCoverStyle.CLASSIC,
+            seekBarStyle = PlayerSeekBarStyle.GLOW,
+            controlsStyle = PlayerControlsStyle.SQUIRCLE_PRO,
+            fullBleedArtwork = false,
+        ),
+        BuiltInPlayerSkin(
+            id = "kuro_aurora",
+            name = "Kuro Aurora",
+            subtitle = "Malla animada, carátula completa, barra de onda y Play cápsula",
+            accentHex = 0xFF8B5CF6L,
+            playerTheme = PlayerTheme.LEGACY,
+            coverStyle = PlayerCoverStyle.CLASSIC,
+            seekBarStyle = PlayerSeekBarStyle.WAVE,
+            controlsStyle = PlayerControlsStyle.PILL_ACCENT,
+            fullBleedArtwork = true,
+        ),
+        BuiltInPlayerSkin(
+            id = "kuro_vinyl",
+            name = "Kuro Vinilo",
+            subtitle = "Degradado oscuro, disco giratorio, barra fina y botones cristal",
+            accentHex = 0xFFF59E0BL,
+            playerTheme = PlayerTheme.DARK_GRADIENT,
+            coverStyle = PlayerCoverStyle.VINYL,
+            seekBarStyle = PlayerSeekBarStyle.THIN,
+            controlsStyle = PlayerControlsStyle.CIRCLE_GLASS,
+            fullBleedArtwork = false,
+        ),
+    )
+
+    fun apply(skin: BuiltInPlayerSkin) {
+        AppSettings.setPlayerTheme(skin.playerTheme)
+        AppSettings.setPlayerCoverStyle(skin.coverStyle)
+        AppSettings.setPlayerSeekBarStyle(skin.seekBarStyle)
+        AppSettings.setPlayerControlsStyle(skin.controlsStyle)
+        AppSettings.setFullBleedArtwork(skin.fullBleedArtwork)
+        AppSettings.setCustomPrimaryColor(skin.accentHex)
+    }
 }
