@@ -2934,6 +2934,7 @@ fun NowPlayingScreen(
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopCenter)
+                                .windowInsetsPadding(stableStatusBarInsets())
                                 .padding(top = 12.dp)
                                 .size(width = 36.dp, height = 4.dp)
                                 .clip(androidx.compose.foundation.shape.CircleShape)

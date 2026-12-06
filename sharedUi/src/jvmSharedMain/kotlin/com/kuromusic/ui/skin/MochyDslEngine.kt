@@ -22,11 +22,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -479,6 +481,13 @@ fun MochyPlayerView(
             LocalDensity provides Density(baseDensity.density * factor, baseDensity.fontScale),
         ) {
             val scale = 1f
+            val statusInsets = com.kuromusic.ui.theme.stableStatusBarInsets()
+            val navInsets = WindowInsets.navigationBars
+            val statusTopDp = with(baseDensity) { statusInsets.getTop(this).toDp().value }
+            val navBottomDp = with(baseDensity) { navInsets.getBottom(this).toDp().value }
+            val topPadDp = ((statusTopDp + 64f) / factor).dp
+            val bottomPadDp = ((navBottomDp + 24f) / factor).dp
+            val headerTopPadDp = ((statusTopDp + 20f) / factor).dp
             // Background stack
             Box(modifier = Modifier.fillMaxSize().background(Color.Black).clipToBounds()) {
                 spec.playerBackground.forEach { elem ->
@@ -493,8 +502,7 @@ fun MochyPlayerView(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(top = 12.dp),
+                        .padding(top = headerTopPadDp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     spec.playerHeader.forEach { elem ->
@@ -505,19 +513,16 @@ fun MochyPlayerView(
                     }
                 }
             }
-            // Foreground player blocks
+            // Foreground player blocks (Mochy ModulePlayerStyle: TopRoom=64dp + insets.top, bottom=24dp + insets.bottom, Arrangement.Top)
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
                     .padding(
                         start = spec.playerPaddingDp.dp,
                         end = spec.playerPaddingDp.dp,
-                        top = 32.dp,
-                        bottom = 16.dp,
+                        top = topPadDp,
+                        bottom = bottomPadDp,
                     ),
-                verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 spec.playerBlocks.forEach { elem ->
