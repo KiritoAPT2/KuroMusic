@@ -1,0 +1,1246 @@
+package com.kuromusic.ui.skin
+
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Forward10
+import androidx.compose.material.icons.rounded.Forward30
+import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Radio
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.material.icons.rounded.Replay30
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.floatOrNull
+import kotlinx.serialization.json.intOrNull
+import java.io.File
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+@Immutable
+data class MochyLyricLine(
+    val text: String,
+    val isCurrent: Boolean,
+    val isPast: Boolean,
+)
+
+@Immutable
+data class MochyRuntimeState(
+    val isPlaying: Boolean = false,
+    val isLiked: Boolean = false,
+    val shuffleEnabled: Boolean = false,
+    val repeatMode: Int = 0, // 0 = off, 1 = all, 2 = one
+    val isLossless: Boolean = false,
+    val isLandscape: Boolean = false,
+    val showLyrics: Boolean = false,
+    val title: String = "",
+    val artist: String = "",
+    val album: String = "",
+    val coverUrl: String? = null,
+    val formatLabel: String = "AAC",
+    val bitrateLabel: String = "",
+    val positionMs: Long = 0L,
+    val durationMs: Long = 0L,
+    val volume: Float = 1f,
+    val lyricsLines: List<MochyLyricLine> = emptyList(),
+)
+
+@Immutable
+data class MochyCallbacks(
+    val onPlayPause: () -> Unit = {},
+    val onNext: () -> Unit = {},
+    val onPrevious: () -> Unit = {},
+    val onSeekTo: (Long) -> Unit = {},
+    val onSeekRelative: (Long) -> Unit = {},
+    val onToggleLike: () -> Unit = {},
+    val onToggleShuffle: () -> Unit = {},
+    val onToggleRepeat: () -> Unit = {},
+    val onToggleLyrics: () -> Unit = {},
+    val onOpenQueue: () -> Unit = {},
+    val onOpenMenu: () -> Unit = {},
+    val onOpenCustomise: () -> Unit = {},
+    val onVolumeChange: (Float) -> Unit = {},
+    val onCollapse: () -> Unit = {},
+    val onShare: () -> Unit = {},
+    val onDownload: () -> Unit = {},
+    val onOpenEqualizer: () -> Unit = {},
+    val onAddToPlaylist: () -> Unit = {},
+    val onOpenStreamInfo: () -> Unit = {},
+    val onOpenArtist: () -> Unit = {},
+)
+
+@Immutable
+data class MochyBarStyle(
+    val heightDp: Float = 64f,
+    val inactiveColor: Color? = null,
+    val activeColor: Color? = null,
+    val indicatorColor: Color? = null,
+    val indicatorCornerDp: Float = 40f,
+    val hideLabels: Boolean = false,
+    val iconSizeDp: Float = 24f,
+    val glassTint: Color? = null,
+    val glassRim: Color? = null,
+    val glassCornerDp: Float = 24f,
+)
+
+@Immutable
+data class MochySkinSpec(
+    val id: String,
+    val name: String,
+    val installDir: String,
+    val settings: Map<String, String>,
+    val designWidth: Float,
+    val playerPaddingDp: Float,
+    val playerBackground: JsonArray,
+    val playerBlocks: JsonArray,
+    val miniAlign: String,
+    val miniBlocks: JsonArray,
+    val barStyle: MochyBarStyle?,
+    val fontFamily: FontFamily?,
+) {
+    val hasPlayerBlocks: Boolean get() = playerBlocks.isNotEmpty()
+    val hasMiniBlocks: Boolean get() = miniBlocks.isNotEmpty()
+
+    fun resolveFile(relativePath: String?): File? {
+        if (relativePath.isNullOrBlank() || installDir.isBlank()) return null
+        val clean = relativePath.trimStart('/', '\\')
+        val file = File(installDir, clean)
+        return if (file.exists() && file.isFile) file else null
+    }
+
+    fun readShader(relativePath: String?): String? {
+        val f = resolveFile(relativePath) ?: return null
+        return runCatching { f.readText() }.getOrNull()
+    }
+
+    companion object {
+        private val json = Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+        }
+
+        fun parse(
+            manifestJson: String?,
+            installDir: String,
+            settings: Map<String, String>,
+            fontFamily: FontFamily? = null,
+        ): MochySkinSpec? {
+            if (manifestJson.isNullOrBlank()) return null
+            val root = runCatching { json.parseToJsonElement(manifestJson) as? JsonObject }.getOrNull()
+                ?: return null
+            val id = root.str("id") ?: "skin"
+            val name = root.str("name") ?: id
+            val playerObj = root["player"] as? JsonObject
+            val designWidth = playerObj?.flt("designWidth") ?: 392f
+            val padding = playerObj?.flt("padding") ?: 0f
+            val bg = (playerObj?.get("background") as? JsonArray) ?: JsonArray(emptyList())
+            val blocks = (playerObj?.get("blocks") as? JsonArray) ?: JsonArray(emptyList())
+
+            val miniObj = root["mini"] as? JsonObject
+            val miniAlign = miniObj?.str("align") ?: "center"
+            val miniBlocks = (miniObj?.get("blocks") as? JsonArray) ?: JsonArray(emptyList())
+
+            val barObj = root["bar"] as? JsonObject
+            val glassObj = root["glass"] as? JsonObject
+            val glassFallback = glassObj?.get("fallback") as? JsonObject
+            val glassUniforms = glassObj?.get("uniforms") as? JsonObject
+            val barStyle = if (barObj != null || glassObj != null) {
+                val indicatorObj = barObj?.get("indicator") as? JsonObject
+                MochyBarStyle(
+                    heightDp = barObj?.flt("height") ?: 64f,
+                    inactiveColor = barObj?.str("color")?.let { MochyExpr.parseColorOrNull(it, settings) },
+                    activeColor = barObj?.str("active")?.let { MochyExpr.parseColorOrNull(it, settings) },
+                    indicatorColor = indicatorObj?.str("color")?.let { MochyExpr.parseColorOrNull(it, settings) },
+                    indicatorCornerDp = indicatorObj?.flt("corner") ?: 40f,
+                    hideLabels = barObj?.str("labels") == "never",
+                    iconSizeDp = barObj?.flt("iconSize") ?: 24f,
+                    glassTint = glassFallback?.str("tint")?.let { MochyExpr.parseColorOrNull(it, settings) },
+                    glassRim = glassFallback?.str("rim")?.let { MochyExpr.parseColorOrNull(it, settings) },
+                    glassCornerDp = glassUniforms?.flt("miniCorner") ?: 24f,
+                )
+            } else {
+                null
+            }
+
+            return MochySkinSpec(
+                id = id,
+                name = name,
+                installDir = installDir,
+                settings = settings,
+                designWidth = if (designWidth > 0f) designWidth else 392f,
+                playerPaddingDp = padding,
+                playerBackground = bg,
+                playerBlocks = blocks,
+                miniAlign = miniAlign,
+                miniBlocks = miniBlocks,
+                barStyle = barStyle,
+                fontFamily = fontFamily,
+            )
+        }
+    }
+}
+
+object MochyExpr {
+    fun evalWhen(
+        expr: String?,
+        settings: Map<String, String>,
+        state: MochyRuntimeState,
+    ): Boolean {
+        if (expr.isNullOrBlank()) return true
+        val trimmed = expr.trim()
+        if (trimmed.contains("||")) {
+            return trimmed.split("||").any { evalWhen(it, settings, state) }
+        }
+        if (trimmed.contains("&&")) {
+            return trimmed.split("&&").all { evalWhen(it, settings, state) }
+        }
+        if (trimmed.startsWith("!")) {
+            return !evalWhen(trimmed.substring(1), settings, state)
+        }
+        if (trimmed.startsWith("@")) {
+            return when (trimmed) {
+                "@playing" -> state.isPlaying
+                "@paused" -> !state.isPlaying
+                "@liked" -> state.isLiked
+                "@shuffle" -> state.shuffleEnabled
+                "@repeat" -> state.repeatMode != 0
+                "@repeatOne" -> state.repeatMode == 2
+                "@lyrics" -> state.showLyrics
+                "@lossless" -> state.isLossless
+                "@landscape" -> state.isLandscape
+                else -> false
+            }
+        }
+        if (trimmed.contains("!=")) {
+            val idx = trimmed.indexOf("!=")
+            val k = trimmed.substring(0, idx).trim()
+            val v = trimmed.substring(idx + 2).trim()
+            return (settings[k] ?: "") != v
+        }
+        if (trimmed.contains("=")) {
+            val idx = trimmed.indexOf('=')
+            val k = trimmed.substring(0, idx).trim()
+            val v = trimmed.substring(idx + 1).trim()
+            return (settings[k] ?: "") == v
+        }
+        val valStr = settings[trimmed] ?: return false
+        return valStr.equals("true", ignoreCase = true) || valStr == "1" || valStr.equals("yes", ignoreCase = true)
+    }
+
+    fun resolveTokens(
+        raw: String,
+        settings: Map<String, String>,
+        state: MochyRuntimeState,
+    ): String {
+        var out = raw
+        if (out.startsWith("$")) {
+            val body = out.substring(1)
+            val pipe = body.indexOf('|')
+            val key = if (pipe >= 0) body.substring(0, pipe) else body
+            val fallback = if (pipe >= 0) body.substring(pipe + 1) else ""
+            out = settings[key]?.takeIf { it.isNotBlank() } ?: fallback
+        }
+        if (out.contains("{")) {
+            out = out
+                .replace("{title}", state.title)
+                .replace("{artist}", state.artist)
+                .replace("{album}", state.album)
+                .replace("{cover}", state.coverUrl.orEmpty())
+                .replace("{format}", state.formatLabel)
+                .replace("{bitrate}", state.bitrateLabel)
+                .replace("{position}", formatMs(state.positionMs))
+                .replace("{duration}", formatMs(state.durationMs))
+                .replace("{remaining}", "-" + formatMs((state.durationMs - state.positionMs).coerceAtLeast(0L)))
+        }
+        return out
+    }
+
+    fun parseColorOrNull(
+        raw: String?,
+        settings: Map<String, String>,
+    ): Color? {
+        if (raw.isNullOrBlank()) return null
+        val resolved = if (raw.startsWith("$")) {
+            val body = raw.substring(1)
+            val pipe = body.indexOf('|')
+            val key = if (pipe >= 0) body.substring(0, pipe) else body
+            val fallback = if (pipe >= 0) body.substring(pipe + 1) else ""
+            settings[key]?.takeIf { it.isNotBlank() } ?: fallback
+        } else {
+            raw
+        }.trim()
+        if (!resolved.startsWith("#")) return null
+        val hex = resolved.removePrefix("#")
+        return runCatching {
+            val argb = when (hex.length) {
+                6 -> 0xFF000000L or hex.toLong(16)
+                8 -> hex.toLong(16)
+                else -> return null
+            }
+            Color(argb.toInt())
+        }.getOrNull()
+    }
+
+    fun parseColor(
+        raw: String?,
+        settings: Map<String, String>,
+        fallback: Color,
+    ): Color = parseColorOrNull(raw, settings) ?: fallback
+
+    fun formatMs(ms: Long): String {
+        val totalSec = (ms / 1000L).coerceAtLeast(0L)
+        val m = totalSec / 60L
+        val s = totalSec % 60L
+        return "$m:${s.toString().padStart(2, '0')}"
+    }
+}
+
+@Composable
+fun MochyPlayerView(
+    spec: MochySkinSpec,
+    state: MochyRuntimeState,
+    callbacks: MochyCallbacks,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val scale = (maxWidth.value / spec.designWidth).coerceIn(0.75f, 1.45f)
+        // Background stack
+        Box(modifier = Modifier.fillMaxSize()) {
+            spec.playerBackground.forEach { elem ->
+                val obj = elem as? JsonObject ?: return@forEach
+                if (MochyExpr.evalWhen(obj.str("when"), spec.settings, state)) {
+                    MochyBackgroundBlock(obj, spec, state, scale)
+                }
+            }
+        }
+        // Foreground player blocks
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding((spec.playerPaddingDp * scale).dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            spec.playerBlocks.forEach { elem ->
+                val obj = elem as? JsonObject ?: return@forEach
+                if (MochyExpr.evalWhen(obj.str("when"), spec.settings, state)) {
+                    MochyBlockInColumn(obj, spec, state, callbacks, scale)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun MochyMiniPlayerView(
+    spec: MochySkinSpec,
+    state: MochyRuntimeState,
+    callbacks: MochyCallbacks,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(modifier = modifier) {
+        val scale = (maxWidth.value / spec.designWidth).coerceIn(0.75f, 1.15f)
+        val vAlign = when (spec.miniAlign.lowercase()) {
+            "top", "start" -> Alignment.CenterVertically
+            else -> Alignment.CenterVertically
+        }
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = vAlign,
+        ) {
+            spec.miniBlocks.forEach { elem ->
+                val obj = elem as? JsonObject ?: return@forEach
+                if (MochyExpr.evalWhen(obj.str("when"), spec.settings, state)) {
+                    MochyBlockInRow(obj, spec, state, callbacks, scale)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MochyBackgroundBlock(
+    obj: JsonObject,
+    spec: MochySkinSpec,
+    state: MochyRuntimeState,
+    scale: Float,
+) {
+    when (obj.str("type")) {
+        "color" -> {
+            val c = MochyExpr.parseColor(obj.str("color"), spec.settings, Color.Transparent)
+            Box(Modifier.fillMaxSize().background(c))
+        }
+
+        "gradient" -> {
+            val colors = (obj["colors"] as? JsonArray)
+                ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                ?.map { MochyExpr.parseColor(it, spec.settings, Color.Transparent) }
+                ?: emptyList()
+            if (colors.size >= 2) {
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(colors)))
+            }
+        }
+
+        "coverBlur", "ambient" -> {
+            val blurDp = (obj.flt("blur") ?: 32f).coerceAtLeast(0f)
+            val dim = (obj.flt("dim") ?: 0.35f).coerceIn(0f, 1f)
+            Box(Modifier.fillMaxSize()) {
+                if (!state.coverUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = state.coverUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(if (blurDp > 0f) Modifier.blur(blurDp.dp) else Modifier),
+                    )
+                }
+                if (dim > 0f) {
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dim)))
+                }
+            }
+        }
+
+        "liveCover" -> {
+            val fallback = obj["fallback"] as? JsonObject
+            if (fallback != null) {
+                MochyBackgroundBlock(fallback, spec, state, scale)
+            } else if (!state.coverUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = state.coverUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+
+        "image" -> {
+            val imgPath = MochyExpr.resolveTokens(obj.str("image").orEmpty(), spec.settings, state)
+            val file = spec.resolveFile(imgPath)
+            val model: Any? = file ?: imgPath.takeIf { it.startsWith("http") }
+            val alpha = obj.flt("opacity") ?: obj.flt("alpha") ?: 1f
+            val blurDp = obj.flt("blur") ?: 0f
+            val dim = obj.flt("dim") ?: 0f
+            if (model != null) {
+                Box(Modifier.fillMaxSize()) {
+                    AsyncImage(
+                        model = model,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .alpha(alpha)
+                            .then(if (blurDp > 0f) Modifier.blur(blurDp.dp) else Modifier),
+                    )
+                    if (dim > 0f) {
+                        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dim)))
+                    }
+                }
+            }
+        }
+
+        "shader" -> {
+            val shaderRel = obj.str("shader")
+            val code = remember(shaderRel, spec.installDir) { spec.readShader(shaderRel) }
+            val uniforms = remember(obj) {
+                val u = obj["uniforms"] as? JsonObject ?: return@remember emptyMap()
+                u.mapNotNull { (k, v) ->
+                    val fl = (v as? JsonPrimitive)?.floatOrNull ?: return@mapNotNull null
+                    k to fl
+                }.toMap()
+            }
+            val fallbackObj = obj["fallback"] as? JsonObject
+            MochyShaderBox(
+                shaderCode = code,
+                uniforms = uniforms,
+                modifier = Modifier.fillMaxSize(),
+                fallback = {
+                    if (fallbackObj != null) {
+                        MochyBackgroundBlock(fallbackObj, spec, state, scale)
+                    }
+                },
+            )
+        }
+
+        "drift", "pulse", "float", "zoom", "fade" -> {
+            val blocks = obj["blocks"] as? JsonArray
+            blocks?.forEach { elem ->
+                val child = elem as? JsonObject ?: return@forEach
+                if (MochyExpr.evalWhen(child.str("when"), spec.settings, state)) {
+                    MochyBackgroundBlock(child, spec, state, scale)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.MochyBlockInColumn(
+    obj: JsonObject,
+    spec: MochySkinSpec,
+    state: MochyRuntimeState,
+    callbacks: MochyCallbacks,
+    scale: Float,
+) {
+    if (obj.str("type") == "space") {
+        val grow = obj.bool("grow") == true
+        val sizeDp = (obj.flt("size") ?: 0f) * scale
+        if (grow) {
+            Spacer(Modifier.weight(1f))
+        } else if (sizeDp > 0f) {
+            Spacer(Modifier.height(sizeDp.dp))
+        }
+        return
+    }
+    MochyBlock(obj, spec, state, callbacks, scale, Modifier)
+}
+
+@Composable
+private fun RowScope.MochyBlockInRow(
+    obj: JsonObject,
+    spec: MochySkinSpec,
+    state: MochyRuntimeState,
+    callbacks: MochyCallbacks,
+    scale: Float,
+) {
+    if (obj.str("type") == "space") {
+        val grow = obj.bool("grow") == true
+        val sizeDp = (obj.flt("size") ?: 0f) * scale
+        if (grow) {
+            Spacer(Modifier.weight(1f))
+        } else if (sizeDp > 0f) {
+            Spacer(Modifier.width(sizeDp.dp))
+        }
+        return
+    }
+    val w = obj.flt("width")
+    val mod = if (w == null && (obj.str("type") == "stack" || obj.str("type") == "column")) {
+        Modifier.weight(1f)
+    } else {
+        Modifier
+    }
+    MochyBlock(obj, spec, state, callbacks, scale, mod)
+}
+
+@Composable
+private fun BoxScope.MochyBlockInBox(
+    obj: JsonObject,
+    spec: MochySkinSpec,
+    state: MochyRuntimeState,
+    callbacks: MochyCallbacks,
+    scale: Float,
+    defaultAlignment: Alignment,
+) {
+    MochyBlock(obj, spec, state, callbacks, scale, Modifier.align(defaultAlignment))
+}
+
+@Composable
+private fun MochyBlock(
+    obj: JsonObject,
+    spec: MochySkinSpec,
+    state: MochyRuntimeState,
+    callbacks: MochyCallbacks,
+    scale: Float,
+    baseModifier: Modifier,
+) {
+    val type = obj.str("type") ?: return
+    val xDp = (obj.flt("x") ?: 0f) * scale
+    val yDp = (obj.flt("y") ?: 0f) * scale
+    val widthDp = (obj.flt("width") ?: obj.flt("size"))?.let { it * scale }
+    val heightDp = (obj.flt("height") ?: obj.flt("size"))?.let { it * scale }
+    val alpha = (obj.flt("opacity") ?: obj.flt("alpha") ?: 1f).coerceIn(0f, 1f)
+    val rotateDeg = obj.flt("rotate") ?: 0f
+    val scaleFactor = obj.flt("scale") ?: 1f
+
+    var mod = baseModifier
+    if (xDp != 0f || yDp != 0f) {
+        mod = mod.offset { IntOffset(xDp.dp.roundToPx(), yDp.dp.roundToPx()) }
+    }
+    if (widthDp != null && heightDp != null) {
+        mod = mod.size(widthDp.dp, heightDp.dp)
+    } else if (widthDp != null) {
+        mod = mod.width(widthDp.dp)
+    } else if (heightDp != null) {
+        mod = mod.height(heightDp.dp)
+    }
+    if (alpha < 1f) mod = mod.alpha(alpha)
+    if (rotateDeg != 0f) mod = mod.rotate(rotateDeg)
+    if (scaleFactor != 1f) mod = mod.scale(scaleFactor)
+
+    val actionName = obj.str("action")
+    if (!actionName.isNullOrBlank()) {
+        mod = mod.clickable { dispatchMochyAction(actionName, callbacks) }
+    }
+
+    when (type) {
+        "stack" -> {
+            val alignStr = obj.str("align") ?: "center"
+            val contentAlign = parseBoxAlignment(alignStr)
+            val blocks = (obj["blocks"] as? JsonArray) ?: JsonArray(emptyList())
+            val finalMod = if (widthDp == null) mod.fillMaxWidth() else mod
+            Box(modifier = finalMod, contentAlignment = contentAlign) {
+                blocks.forEach { elem ->
+                    val child = elem as? JsonObject ?: return@forEach
+                    if (MochyExpr.evalWhen(child.str("when"), spec.settings, state)) {
+                        MochyBlockInBox(child, spec, state, callbacks, scale, contentAlign)
+                    }
+                }
+            }
+        }
+
+        "column" -> {
+            val gapDp = ((obj.flt("gap") ?: 0f) * scale).dp
+            val hAlign = when (obj.str("align")?.lowercase()) {
+                "start", "left" -> Alignment.Start
+                "end", "right" -> Alignment.End
+                else -> Alignment.CenterHorizontally
+            }
+            val blocks = (obj["blocks"] as? JsonArray) ?: JsonArray(emptyList())
+            Column(
+                modifier = mod,
+                verticalArrangement = Arrangement.spacedBy(gapDp),
+                horizontalAlignment = hAlign,
+            ) {
+                blocks.forEach { elem ->
+                    val child = elem as? JsonObject ?: return@forEach
+                    if (MochyExpr.evalWhen(child.str("when"), spec.settings, state)) {
+                        MochyBlockInColumn(child, spec, state, callbacks, scale)
+                    }
+                }
+            }
+        }
+
+        "row" -> {
+            val gapDp = ((obj.flt("gap") ?: 0f) * scale).dp
+            val blocks = (obj["blocks"] as? JsonArray) ?: JsonArray(emptyList())
+            Row(
+                modifier = mod,
+                horizontalArrangement = Arrangement.spacedBy(gapDp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                blocks.forEach { elem ->
+                    val child = elem as? JsonObject ?: return@forEach
+                    if (MochyExpr.evalWhen(child.str("when"), spec.settings, state)) {
+                        MochyBlockInRow(child, spec, state, callbacks, scale)
+                    }
+                }
+            }
+        }
+
+        "box", "card" -> {
+            val cornerDp = ((obj.flt("corner") ?: 0f) * scale).dp
+            val shape: Shape = if (cornerDp >= 90.dp) CircleShape else RoundedCornerShape(cornerDp)
+            val fill = MochyExpr.parseColorOrNull(obj.str("fill") ?: obj.str("color"), spec.settings)
+            val gradColors = (obj["colors"] as? JsonArray)
+                ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                ?.map { MochyExpr.parseColor(it, spec.settings, Color.Transparent) }
+            val strokeDp = ((obj.flt("stroke") ?: 0f) * scale).dp
+            val strokeColor = MochyExpr.parseColor(obj.str("strokeColor"), spec.settings, Color.Transparent)
+            val padDp = ((obj.flt("padding") ?: 0f) * scale).dp
+            val gapDp = ((obj.flt("gap") ?: 0f) * scale).dp
+            val blocks = (obj["blocks"] as? JsonArray) ?: JsonArray(emptyList())
+
+            var boxMod = mod.clip(shape)
+            if (gradColors != null && gradColors.size >= 2) {
+                boxMod = boxMod.background(Brush.verticalGradient(gradColors), shape)
+            } else if (fill != null && fill.alpha > 0f) {
+                boxMod = boxMod.background(fill, shape)
+            }
+            if (strokeDp > 0.dp && strokeColor.alpha > 0f) {
+                boxMod = boxMod.border(strokeDp, strokeColor, shape)
+            }
+            if (padDp > 0.dp) {
+                boxMod = boxMod.padding(padDp)
+            }
+            Column(
+                modifier = boxMod,
+                verticalArrangement = Arrangement.spacedBy(gapDp),
+                horizontalAlignment = Alignment.Start,
+            ) {
+                blocks.forEach { elem ->
+                    val child = elem as? JsonObject ?: return@forEach
+                    if (MochyExpr.evalWhen(child.str("when"), spec.settings, state)) {
+                        MochyBlockInColumn(child, spec, state, callbacks, scale)
+                    }
+                }
+            }
+        }
+
+        "shape", "pill" -> {
+            val shapeName = obj.str("shape") ?: "rect"
+            val cornerDp = ((obj.flt("corner") ?: if (type == "pill") 999f else 0f) * scale).dp
+            val shape = if (shapeName == "circle") CircleShape else RoundedCornerShape(cornerDp)
+            val color = MochyExpr.parseColor(obj.str("color"), spec.settings, Color.Transparent)
+            val strokeDp = ((obj.flt("stroke") ?: 0f) * scale).dp
+            var sMod = mod.clip(shape)
+            if (color.alpha > 0f) sMod = sMod.background(color, shape)
+            if (strokeDp > 0.dp) sMod = sMod.border(strokeDp, color, shape)
+            Box(modifier = sMod)
+        }
+
+        "blur" -> {
+            val tint = MochyExpr.parseColor(obj.str("tint"), spec.settings, Color.Transparent)
+            if (tint.alpha > 0f) {
+                Box(
+                    modifier = mod.background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, tint.copy(alpha = tint.alpha * 0.6f), tint),
+                        ),
+                    ),
+                )
+            }
+        }
+
+        "cover", "liveCover" -> {
+            val shapeName = obj.str("shape") ?: "rect"
+            val cornerDp = ((obj.flt("corner") ?: 16f) * scale).dp
+            val shape = if (shapeName == "circle") CircleShape else RoundedCornerShape(cornerDp)
+            val spin = obj.bool("spin") == true
+            val spinSpeedSec = (obj.flt("spinSpeed") ?: 18f).coerceAtLeast(2f)
+            val spinAngle = if (spin && state.isPlaying) {
+                val transition = rememberInfiniteTransition(label = "mochy_cover_spin")
+                val angle by transition.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 360f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween((spinSpeedSec * 1000f).toInt(), easing = LinearEasing),
+                        repeatMode = RepeatMode.Restart,
+                    ),
+                    label = "mochy_cover_angle",
+                )
+                angle
+            } else {
+                0f
+            }
+            val finalMod = mod
+                .then(if (spinAngle != 0f) Modifier.rotate(spinAngle) else Modifier)
+                .clip(shape)
+            if (!state.coverUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = state.coverUrl,
+                    contentDescription = state.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = finalMod,
+                )
+            } else {
+                Box(
+                    modifier = finalMod.background(MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Album,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
+        "image" -> {
+            val rawImg = MochyExpr.resolveTokens(obj.str("image").orEmpty(), spec.settings, state)
+            val fallbackRel = obj.str("fallback")
+            val file = spec.resolveFile(rawImg)
+            val fallbackFile = spec.resolveFile(fallbackRel)
+            val model: Any? = file ?: rawImg.takeIf { it.startsWith("http") } ?: fallbackFile
+            val cornerDp = ((obj.flt("corner") ?: 0f) * scale).dp
+            val fit = when (obj.str("fit")?.lowercase()) {
+                "contain", "inside" -> ContentScale.Fit
+                "fill" -> ContentScale.FillBounds
+                else -> ContentScale.Crop
+            }
+            if (model != null) {
+                AsyncImage(
+                    model = model,
+                    contentDescription = null,
+                    contentScale = fit,
+                    modifier = mod.then(if (cornerDp > 0.dp) Modifier.clip(RoundedCornerShape(cornerDp)) else Modifier),
+                )
+            }
+        }
+
+        "path" -> {
+            val d = obj.str("d").orEmpty()
+            val fill = MochyExpr.parseColor(obj.str("fill"), spec.settings, Color.White)
+            val viewBox = obj.str("viewBox")?.trim()?.split(" ")?.mapNotNull { it.toFloatOrNull() }
+            val vbW = viewBox?.getOrNull(2)?.takeIf { it > 0f } ?: 24f
+            val vbH = viewBox?.getOrNull(3)?.takeIf { it > 0f } ?: 24f
+            val parsedPath: Path? = remember(d) {
+                if (d.isBlank()) null else runCatching { PathParser().parsePathString(d).toPath() }.getOrNull()
+            }
+            if (parsedPath != null) {
+                Canvas(modifier = mod) {
+                    val sx = size.width / vbW
+                    val sy = size.height / vbH
+                    scale(scaleX = sx, scaleY = sy, pivot = Offset.Zero) {
+                        drawPath(path = parsedPath, color = fill)
+                    }
+                }
+            }
+        }
+
+        "title", "artist", "text", "heading" -> {
+            val rawText = when (type) {
+                "title" -> state.title
+                "artist" -> state.artist
+                else -> obj.str("text") ?: obj.str("label") ?: ""
+            }
+            val resolved = MochyExpr.resolveTokens(rawText, spec.settings, state)
+            val sizeSp = ((obj.flt("size") ?: if (type == "title") 20f else 14f) * scale).sp
+            val weight = parseFontWeight(obj.str("weight"))
+            val color = MochyExpr.parseColor(obj.str("color"), spec.settings, Color.White)
+            val align = when (obj.str("align")?.lowercase()) {
+                "center" -> TextAlign.Center
+                "end", "right" -> TextAlign.End
+                else -> TextAlign.Start
+            }
+            val maxLines = obj.int("lines") ?: if (obj.bool("wrap") == true) 3 else 1
+            Text(
+                text = resolved,
+                color = color,
+                fontSize = sizeSp,
+                fontWeight = weight,
+                fontFamily = spec.fontFamily,
+                textAlign = align,
+                maxLines = maxLines,
+                overflow = TextOverflow.Ellipsis,
+                modifier = mod,
+            )
+        }
+
+        "time" -> {
+            val show = obj.str("show") ?: "position"
+            val text = when (show) {
+                "duration", "total" -> MochyExpr.formatMs(state.durationMs)
+                "remaining" -> "-" + MochyExpr.formatMs((state.durationMs - state.positionMs).coerceAtLeast(0L))
+                else -> MochyExpr.formatMs(state.positionMs)
+            }
+            val sizeSp = ((obj.flt("size") ?: 12f) * scale).sp
+            val color = MochyExpr.parseColor(obj.str("color"), spec.settings, Color.White.copy(alpha = 0.8f))
+            Text(
+                text = text,
+                color = color,
+                fontSize = sizeSp,
+                fontWeight = parseFontWeight(obj.str("weight")),
+                fontFamily = spec.fontFamily,
+                maxLines = 1,
+                modifier = mod,
+            )
+        }
+
+        "progress" -> {
+            val activeColor = MochyExpr.parseColor(obj.str("color"), spec.settings, MaterialTheme.colorScheme.primary)
+            val trackColor = MochyExpr.parseColor(obj.str("track"), spec.settings, Color.White.copy(alpha = 0.25f))
+            val canSeek = obj.bool("seek") != false
+            val progress = if (state.durationMs > 0L) {
+                (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
+            } else {
+                0f
+            }
+            val barH = if (obj.str("style") == "pill") 8.dp else 4.dp
+            Box(
+                modifier = mod
+                    .then(if (widthDp == null) Modifier.fillMaxWidth() else Modifier)
+                    .height(24.dp)
+                    .then(
+                        if (canSeek && state.durationMs > 0L) {
+                            Modifier
+                                .pointerInput(state.durationMs) {
+                                    detectTapGestures { offset ->
+                                        val frac = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                        callbacks.onSeekTo((frac * state.durationMs).toLong())
+                                    }
+                                }
+                                .pointerInput(state.durationMs) {
+                                    detectHorizontalDragGestures { change, _ ->
+                                        change.consume()
+                                        val frac = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                        callbacks.onSeekTo((frac * state.durationMs).toLong())
+                                    }
+                                }
+                        } else {
+                            Modifier
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(barH)
+                        .clip(CircleShape)
+                        .background(trackColor),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(progress)
+                            .fillMaxHeight()
+                            .clip(CircleShape)
+                            .background(activeColor),
+                    )
+                }
+            }
+        }
+
+        "volume" -> {
+            val activeColor = MochyExpr.parseColor(obj.str("color"), spec.settings, MaterialTheme.colorScheme.primary)
+            val trackColor = MochyExpr.parseColor(obj.str("track"), spec.settings, Color.White.copy(alpha = 0.25f))
+            Box(
+                modifier = mod
+                    .then(if (widthDp == null) Modifier.fillMaxWidth() else Modifier)
+                    .height(22.dp)
+                    .pointerInput(Unit) {
+                        detectTapGestures { offset ->
+                            callbacks.onVolumeChange((offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f))
+                        }
+                    }
+                    .pointerInput(Unit) {
+                        detectHorizontalDragGestures { change, _ ->
+                            change.consume()
+                            callbacks.onVolumeChange((change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f))
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(5.dp)
+                        .clip(CircleShape)
+                        .background(trackColor),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(state.volume.coerceIn(0f, 1f))
+                            .fillMaxHeight()
+                            .clip(CircleShape)
+                            .background(activeColor),
+                    )
+                }
+            }
+        }
+
+        "lyrics" -> {
+            val currentColor = MochyExpr.parseColor(obj.str("current"), spec.settings, Color.White)
+            val pastColor = MochyExpr.parseColor(obj.str("past"), spec.settings, Color.White.copy(alpha = 0.45f))
+            val nextColor = MochyExpr.parseColor(obj.str("next"), spec.settings, Color.White.copy(alpha = 0.55f))
+            val sizeSp = ((obj.flt("size") ?: 17f) * scale).sp
+            val gapDp = ((obj.flt("gap") ?: 6f) * scale).dp
+            val maxLinesToShow = obj.int("lines") ?: 4
+            val lines = remember(state.lyricsLines, maxLinesToShow) {
+                val all = state.lyricsLines
+                if (all.isEmpty()) emptyList()
+                else {
+                    val curIdx = all.indexOfFirst { it.isCurrent }.takeIf { it >= 0 } ?: 0
+                    val start = max(0, curIdx - 1)
+                    val end = min(all.size, start + maxLinesToShow)
+                    all.subList(start, end)
+                }
+            }
+            Column(
+                modifier = mod.clickable { callbacks.onToggleLyrics() },
+                verticalArrangement = Arrangement.spacedBy(gapDp),
+            ) {
+                if (lines.isEmpty()) {
+                    Text(
+                        text = "Sin letras sincronizadas",
+                        color = nextColor,
+                        fontSize = sizeSp,
+                        fontFamily = spec.fontFamily,
+                    )
+                } else {
+                    lines.forEach { line ->
+                        Text(
+                            text = line.text,
+                            color = when {
+                                line.isCurrent -> currentColor
+                                line.isPast -> pastColor
+                                else -> nextColor
+                            },
+                            fontSize = sizeSp,
+                            fontWeight = if (line.isCurrent) FontWeight.Bold else FontWeight.Medium,
+                            fontFamily = spec.fontFamily,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+
+        "button" -> {
+            val act = obj.str("action").orEmpty()
+            val fill = MochyExpr.parseColor(obj.str("fill"), spec.settings, Color.Transparent)
+            val tint = MochyExpr.parseColor(obj.str("color"), spec.settings, Color.White)
+            val imgRel = if (isActionActive(act, state)) {
+                obj.str("imageOn") ?: obj.str("image")
+            } else {
+                obj.str("image")
+            }
+            val imgFile = spec.resolveFile(imgRel)
+            val btnSize = (widthDp ?: heightDp ?: (44f * scale)).dp
+            Box(
+                modifier = mod
+                    .size(btnSize)
+                    .clip(CircleShape)
+                    .then(if (fill.alpha > 0f) Modifier.background(fill, CircleShape) else Modifier)
+                    .clickable { dispatchMochyAction(act, callbacks) },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (imgFile != null) {
+                    AsyncImage(
+                        model = imgFile,
+                        contentDescription = act,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(btnSize * 0.56f),
+                    )
+                } else if (tint.alpha > 0f) {
+                    Icon(
+                        imageVector = actionIcon(act, state),
+                        contentDescription = act,
+                        tint = tint,
+                        modifier = Modifier.size(btnSize * 0.54f),
+                    )
+                }
+            }
+        }
+
+        "visualizer", "beat" -> {
+            val color = MochyExpr.parseColor(obj.str("color"), spec.settings, MaterialTheme.colorScheme.primary)
+            val count = (obj.int("count") ?: 18).coerceIn(6, 48)
+            val transition = rememberInfiniteTransition(label = "mochy_vis")
+            val phase by transition.animateFloat(
+                initialValue = 0f,
+                targetValue = 6.28318f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(1400, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart,
+                ),
+                label = "mochy_vis_phase",
+            )
+            Canvas(modifier = mod.then(if (widthDp == null) Modifier.fillMaxWidth() else Modifier)) {
+                val barW = (size.width / (count * 1.6f)).coerceAtLeast(2.dp.toPx())
+                val step = size.width / count
+                for (i in 0 until count) {
+                    val amp = if (state.isPlaying) {
+                        (0.30f + 0.65f * abs(sin(phase + i * 0.55f)))
+                    } else {
+                        0.20f
+                    }
+                    val h = (size.height * amp).coerceAtLeast(3.dp.toPx())
+                    drawRoundRect(
+                        color = color,
+                        topLeft = Offset(i * step + (step - barW) / 2f, (size.height - h) / 2f),
+                        size = Size(barW, h),
+                        cornerRadius = CornerRadius(barW / 2f, barW / 2f),
+                    )
+                }
+            }
+        }
+
+        "shader" -> {
+            val shaderRel = obj.str("shader")
+            val code = remember(shaderRel, spec.installDir) { spec.readShader(shaderRel) }
+            val uniforms = remember(obj) {
+                val u = obj["uniforms"] as? JsonObject ?: return@remember emptyMap()
+                u.mapNotNull { (k, v) ->
+                    val fl = (v as? JsonPrimitive)?.floatOrNull ?: return@mapNotNull null
+                    k to fl
+                }.toMap()
+            }
+            MochyShaderBox(
+                shaderCode = code,
+                uniforms = uniforms,
+                modifier = mod,
+                fallback = {},
+            )
+        }
+    }
+}
+
+private fun isActionActive(action: String, state: MochyRuntimeState): Boolean = when (action) {
+    "playPause" -> state.isPlaying
+    "like" -> state.isLiked
+    "shuffle" -> state.shuffleEnabled
+    "repeat" -> state.repeatMode != 0
+    "lyrics" -> state.showLyrics
+    else -> false
+}
+
+private fun actionIcon(action: String, state: MochyRuntimeState): ImageVector = when (action) {
+    "playPause" -> if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow
+    "next" -> Icons.Rounded.SkipNext
+    "previous" -> Icons.Rounded.SkipPrevious
+    "forward" -> Icons.Rounded.Forward10
+    "forward30" -> Icons.Rounded.Forward30
+    "rewind" -> Icons.Rounded.Replay10
+    "rewind30" -> Icons.Rounded.Replay30
+    "like" -> if (state.isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder
+    "shuffle" -> Icons.Rounded.Shuffle
+    "repeat" -> if (state.repeatMode == 2) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat
+    "lyrics" -> Icons.Rounded.Lyrics
+    "queue" -> Icons.Rounded.QueueMusic
+    "menu", "otherMenu" -> Icons.Rounded.MoreHoriz
+    "customise" -> Icons.Rounded.Tune
+    "share" -> Icons.Rounded.Share
+    "download" -> Icons.Rounded.Download
+    "equalizer" -> Icons.Rounded.Equalizer
+    "addToPlaylist" -> Icons.Rounded.PlaylistAdd
+    "artist" -> Icons.Rounded.Person
+    "radio" -> Icons.Rounded.Radio
+    "streamInfo" -> Icons.Rounded.VolumeUp
+    else -> Icons.Rounded.Album
+}
+
+private fun dispatchMochyAction(action: String, callbacks: MochyCallbacks) {
+    when (action) {
+        "playPause" -> callbacks.onPlayPause()
+        "next" -> callbacks.onNext()
+        "previous" -> callbacks.onPrevious()
+        "forward" -> callbacks.onSeekRelative(10_000L)
+        "forward30" -> callbacks.onSeekRelative(30_000L)
+        "rewind" -> callbacks.onSeekRelative(-10_000L)
+        "rewind30" -> callbacks.onSeekRelative(-30_000L)
+        "like" -> callbacks.onToggleLike()
+        "shuffle" -> callbacks.onToggleShuffle()
+        "repeat" -> callbacks.onToggleRepeat()
+        "lyrics" -> callbacks.onToggleLyrics()
+        "queue" -> callbacks.onOpenQueue()
+        "menu", "otherMenu", "songDetails" -> callbacks.onOpenMenu()
+        "customise" -> callbacks.onOpenCustomise()
+        "share" -> callbacks.onShare()
+        "download" -> callbacks.onDownload()
+        "equalizer" -> callbacks.onOpenEqualizer()
+        "addToPlaylist" -> callbacks.onAddToPlaylist()
+        "streamInfo" -> callbacks.onOpenStreamInfo()
+        "artist" -> callbacks.onOpenArtist()
+        "radio" -> callbacks.onOpenQueue()
+        "openPlayer" -> callbacks.onCollapse()
+    }
+}
+
+private fun parseBoxAlignment(align: String): Alignment = when (align.lowercase()) {
+    "top" -> Alignment.TopCenter
+    "bottom" -> Alignment.BottomCenter
+    "start", "left" -> Alignment.CenterStart
+    "end", "right" -> Alignment.CenterEnd
+    "topstart", "topleft" -> Alignment.TopStart
+    "topend", "topright" -> Alignment.TopEnd
+    "bottomstart", "bottomleft" -> Alignment.BottomStart
+    "bottomend", "bottomright" -> Alignment.BottomEnd
+    else -> Alignment.Center
+}
+
+private fun parseFontWeight(weight: String?): FontWeight = when (weight?.lowercase()) {
+    "black" -> FontWeight.Black
+    "extrabold" -> FontWeight.ExtraBold
+    "bold" -> FontWeight.Bold
+    "semibold" -> FontWeight.SemiBold
+    "medium" -> FontWeight.Medium
+    "light" -> FontWeight.Light
+    else -> FontWeight.Normal
+}
+
+private fun JsonObject.str(key: String): String? =
+    (this[key] as? JsonPrimitive)?.contentOrNull
+
+private fun JsonObject.flt(key: String): Float? =
+    (this[key] as? JsonPrimitive)?.floatOrNull
+
+private fun JsonObject.int(key: String): Int? =
+    (this[key] as? JsonPrimitive)?.intOrNull
+
+private fun JsonObject.bool(key: String): Boolean? =
+    (this[key] as? JsonPrimitive)?.booleanOrNull
+

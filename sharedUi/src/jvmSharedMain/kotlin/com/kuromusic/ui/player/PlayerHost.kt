@@ -574,4 +574,9 @@ data class ActiveSkinVisuals(
     val characterOpacity: Float = 0f,
     val beatRingEnabled: Boolean = false,
     val titleGlowEnabled: Boolean = false,
+    val installDir: String = "",
+    val manifestJson: String? = null,
+    val settingsValues: Map<String, String> = emptyMap(),
+    val fontRegularPath: String? = null,
+    val fontBoldPath: String? = null,
 )

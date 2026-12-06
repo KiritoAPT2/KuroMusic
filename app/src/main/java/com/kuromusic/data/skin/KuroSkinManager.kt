@@ -59,6 +59,8 @@ data class InstalledSkinPack(
     val fontBoldPath: String? = null,
     val settings: List<SkinSettingSpec> = emptyList(),
     val installDir: String = "",
+    val sourceFile: String = "",
+    val installedAtMs: Long = 0L,
 )
 
 /**
@@ -108,7 +110,7 @@ object KuroSkinManager {
         }
     }
 
-    fun installZip(context: Context, bytes: ByteArray): Result<InstalledSkinPack> = runCatching {
+    fun installZip(context: Context, bytes: ByteArray, sourceFileName: String = ""): Result<InstalledSkinPack> = runCatching {
         init(context)
         val appContext = context.applicationContext
         val tempDir = File(appContext.cacheDir, "skin_unpack_${System.currentTimeMillis()}")
@@ -146,7 +148,11 @@ object KuroSkinManager {
             targetDir.parentFile?.mkdirs()
             rootDir.copyRecursively(targetDir, overwrite = true)
 
-            val installed = parsed.copy(installDir = targetDir.absolutePath)
+            val installed = parsed.copy(
+                installDir = targetDir.absolutePath,
+                sourceFile = sourceFileName,
+                installedAtMs = System.currentTimeMillis(),
+            )
             val updated = _installedSkins.value.filterNot { it.id == installed.id } + installed
             saveInstalledSkins(updated)
             activateSkin(appContext, installed.id)
@@ -371,6 +377,12 @@ object KuroSkinManager {
             }
         }
 
+        val manifestText = File(root, "manifest.json")
+            .takeIf { it.exists() && it.isFile }
+            ?.let { runCatching { it.readText(Charsets.UTF_8) }.getOrNull() }
+        val fontRegularAbs = skin.fontRegularPath?.let { File(root, it).takeIf { f -> f.exists() }?.absolutePath }
+        val fontBoldAbs = skin.fontBoldPath?.let { File(root, it).takeIf { f -> f.exists() }?.absolutePath }
+
         return ActiveSkinVisuals(
             skinId = skin.id,
             backgroundImagePath = bgFile?.absolutePath,
@@ -378,6 +390,11 @@ object KuroSkinManager {
             characterOpacity = charOpacity,
             beatRingEnabled = beatRing,
             titleGlowEnabled = titleGlow,
+            installDir = skin.installDir,
+            manifestJson = manifestText,
+            settingsValues = values,
+            fontRegularPath = fontRegularAbs,
+            fontBoldPath = fontBoldAbs,
         )
     }
 
