@@ -104,6 +104,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val playerQuickAction get() = AppSettings.playerQuickAction
         override val playerBottomBarStyle get() = AppSettings.playerBottomBarStyle
         override val playerLayoutStyle get() = AppSettings.playerLayoutStyle
+        override val activeSkinVisuals get() = com.kuromusic.data.skin.KuroSkinManager.activeSkinVisuals
         override val coverCornerRadiusDp get() = AppSettings.coverCornerRadiusDp
         override val reduceDynamicBlur get() = AppSettings.reduceDynamicBlur
         override val disableBlendEffects get() = AppSettings.disableBlendEffects

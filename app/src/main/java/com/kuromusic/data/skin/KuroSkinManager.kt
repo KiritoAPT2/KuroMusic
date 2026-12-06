@@ -3,12 +3,15 @@ package com.kuromusic.data.skin
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Typeface
+import com.kuromusic.data.settings.AppBarStyle
 import com.kuromusic.data.settings.AppFont
 import com.kuromusic.data.settings.AppSettings
 import com.kuromusic.data.settings.CommunityThemeManager
 import com.kuromusic.data.settings.KuroTheme
+import com.kuromusic.data.settings.PlayerCoverStyle
 import com.kuromusic.data.settings.PlayerSeekBarStyle
 import com.kuromusic.data.settings.PlayerTheme
+import com.kuromusic.ui.player.ActiveSkinVisuals
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -82,6 +85,9 @@ object KuroSkinManager {
     private val _activeSkinId = MutableStateFlow<String?>(null)
     val activeSkinId: StateFlow<String?> = _activeSkinId.asStateFlow()
 
+    private val _activeSkinVisuals = MutableStateFlow<ActiveSkinVisuals?>(null)
+    val activeSkinVisuals: StateFlow<ActiveSkinVisuals?> = _activeSkinVisuals.asStateFlow()
+
     fun init(context: Context) {
         if (prefs != null) return
         val appContext = context.applicationContext
@@ -93,7 +99,13 @@ object KuroSkinManager {
                 json.decodeFromString(ListSerializer(InstalledSkinPack.serializer()), savedJson)
             }.getOrDefault(emptyList())
         }
-        _activeSkinId.value = p.getString(KEY_ACTIVE_SKIN_ID, null)
+        val activeId = p.getString(KEY_ACTIVE_SKIN_ID, null)
+        _activeSkinId.value = activeId
+        if (activeId != null) {
+            _installedSkins.value.firstOrNull { it.id == activeId }?.let { skin ->
+                _activeSkinVisuals.value = buildVisuals(skin, getSettingsValues(skin))
+            }
+        }
     }
 
     fun installZip(context: Context, bytes: ByteArray): Result<InstalledSkinPack> = runCatching {
@@ -223,6 +235,7 @@ object KuroSkinManager {
 
     fun deactivateSkin() {
         _activeSkinId.value = null
+        _activeSkinVisuals.value = null
         prefs?.edit()?.remove(KEY_ACTIVE_SKIN_ID)?.apply()
         AppSettings.setAppFont(AppFont.DEFAULT)
     }
@@ -245,11 +258,11 @@ object KuroSkinManager {
         skin: InstalledSkinPack,
         values: Map<String, String>,
     ) {
-        // 1. Apply accent & ground colors from module settings
         var accentArgb: Long? = null
         var groundArgb: Long? = null
         values.forEach { (k, v) ->
             val kl = k.lowercase()
+            val vl = v.lowercase()
             if (v.startsWith("#")) {
                 val parsed = CommunityThemeManager.parseHexArgb(v)
                 if (parsed != null) {
@@ -263,7 +276,7 @@ object KuroSkinManager {
                 }
             }
             if (kl.contains("seek")) {
-                val bar = when (v.lowercase()) {
+                val bar = when (vl) {
                     "wave", "wavy" -> PlayerSeekBarStyle.WAVE
                     "thin", "minimal" -> PlayerSeekBarStyle.THIN
                     "glow", "neon" -> PlayerSeekBarStyle.GLOW
@@ -273,13 +286,35 @@ object KuroSkinManager {
                 }
                 AppSettings.setPlayerSeekBarStyle(bar)
             }
+            if (kl.contains("dock")) {
+                val barStyle = when {
+                    vl.contains("frosted") || vl.contains("glass") && !vl.contains("liquid") -> AppBarStyle.KURO_PILL
+                    vl.contains("liquid") -> AppBarStyle.NEON_GLOW
+                    vl.contains("square") -> AppBarStyle.SQUARE_DOCK
+                    else -> AppBarStyle.MODERN_DOCK
+                }
+                AppSettings.setAppBarStyle(barStyle)
+            }
+            if (kl == "ring" || kl.contains("beatring")) {
+                if (vl == "true") AppSettings.setPlayerCoverStyle(PlayerCoverStyle.VINYL)
+            }
+            if (kl.contains("bgstyle") || kl.contains("featherbg")) {
+                when (vl) {
+                    "orbs", "glow", "true" -> {
+                        AppSettings.setPlayerTheme(PlayerTheme.DARK_GRADIENT)
+                        AppSettings.setDynamicAurora(true)
+                    }
+                    "artwork" -> AppSettings.setPlayerTheme(PlayerTheme.SIMPLE)
+                    "false" -> AppSettings.setPlayerTheme(PlayerTheme.OLED)
+                }
+            }
         }
 
         if (accentArgb != null) {
             AppSettings.setKuroTheme(KuroTheme.CUSTOM)
-            AppSettings.setCustomPrimaryColor(accentArgb!!)
+            AppSettings.setCustomPrimaryColor(accentArgb)
             if (groundArgb != null) {
-                AppSettings.setCustomSecondaryColor(groundArgb!!)
+                AppSettings.setCustomSecondaryColor(groundArgb)
             }
         }
 
@@ -288,7 +323,7 @@ object KuroSkinManager {
             0xFF06060CL, 0xFF070B18L -> AppSettings.setPlayerTheme(PlayerTheme.DARK_GRADIENT)
         }
 
-        // 2. Apply bundled .ttf font if present in the skin directory
+        // Apply bundled .ttf font if present in the skin directory
         val fontRel = skin.fontRegularPath ?: skin.fontBoldPath
         if (!fontRel.isNullOrBlank() && skin.installDir.isNotBlank()) {
             val fontFile = File(skin.installDir, fontRel)
@@ -302,6 +337,48 @@ object KuroSkinManager {
                 }
             }
         }
+
+        _activeSkinVisuals.value = buildVisuals(skin, values)
+    }
+
+    private fun buildVisuals(skin: InstalledSkinPack, values: Map<String, String>): ActiveSkinVisuals? {
+        if (skin.installDir.isBlank()) return null
+        val root = File(skin.installDir)
+        if (!root.exists()) return null
+
+        val bgFile = listOf("images/home-bg.jpg", "images/home-bg.png", "images/banner.webp", "images/banner.png")
+            .map { File(root, it) }
+            .firstOrNull { it.exists() && it.isFile }
+        val charFile = File(root, "images")
+            .takeIf { it.isDirectory }
+            ?.listFiles()
+            ?.firstOrNull { it.isFile && it.name.contains("char", ignoreCase = true) }
+
+        var charOpacity = 0f
+        var beatRing = false
+        var titleGlow = false
+        values.forEach { (k, v) ->
+            val kl = k.lowercase()
+            if (kl.contains("opacity")) {
+                val num = v.trim().removeSuffix("%").toFloatOrNull()
+                if (num != null) charOpacity = (if (num > 1f) num / 100f else num).coerceIn(0f, 1f)
+            }
+            if (kl == "ring" || kl.contains("beatring")) {
+                beatRing = v.equals("true", ignoreCase = true)
+            }
+            if (kl.contains("titleglow")) {
+                titleGlow = v.equals("true", ignoreCase = true)
+            }
+        }
+
+        return ActiveSkinVisuals(
+            skinId = skin.id,
+            backgroundImagePath = bgFile?.absolutePath,
+            characterOverlayPath = charFile?.absolutePath,
+            characterOpacity = charOpacity,
+            beatRingEnabled = beatRing,
+            titleGlowEnabled = titleGlow,
+        )
     }
 
     private fun saveInstalledSkins(list: List<InstalledSkinPack>) {

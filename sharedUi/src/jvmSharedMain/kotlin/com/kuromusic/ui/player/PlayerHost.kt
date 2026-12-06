@@ -291,6 +291,8 @@ interface PlayerSettingsSource {
         get() = MutableStateFlow(com.kuromusic.data.settings.PlayerBottomBarStyle.VOLUME)
     val playerLayoutStyle: StateFlow<com.kuromusic.data.settings.PlayerLayoutStyle>
         get() = MutableStateFlow(com.kuromusic.data.settings.PlayerLayoutStyle.CLASSIC)
+    val activeSkinVisuals: StateFlow<ActiveSkinVisuals?>
+        get() = MutableStateFlow(null)
     val lyricsBlur: StateFlow<Boolean>
     val lyricsOffsetMs: StateFlow<Int>
     val lyricsSourceOrder: StateFlow<List<LyricsSource>>
@@ -564,3 +566,12 @@ internal fun rememberRemoteArtworkUrl(song: Song?): String? =
 @Composable
 internal fun AudioPipelineDialog(hazeState: HazeState, isPlaying: Boolean, onDismiss: () -> Unit) =
     PlayerPlatform.host.AudioPipelineDialog(hazeState, isPlaying, onDismiss)
+
+data class ActiveSkinVisuals(
+    val skinId: String,
+    val backgroundImagePath: String? = null,
+    val characterOverlayPath: String? = null,
+    val characterOpacity: Float = 0f,
+    val beatRingEnabled: Boolean = false,
+    val titleGlowEnabled: Boolean = false,
+)

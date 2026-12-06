@@ -1187,6 +1187,7 @@ fun NowPlayingScreen(
     val playerQuickAction by PlayerSettings.playerQuickAction.collectAsStateWithLifecycle()
     val bottomBarStyle by PlayerSettings.playerBottomBarStyle.collectAsStateWithLifecycle()
     val playerLayoutStyle by PlayerSettings.playerLayoutStyle.collectAsStateWithLifecycle()
+    val skinVisuals by PlayerSettings.activeSkinVisuals.collectAsStateWithLifecycle()
     val coverCornerRadiusDp by PlayerSettings.coverCornerRadiusDp.collectAsStateWithLifecycle()
     var studioSize by remember { mutableStateOf(IntSize.Zero) }
     var studioRootOrigin by remember { mutableStateOf(Offset.Zero) }
@@ -2853,6 +2854,28 @@ fun NowPlayingScreen(
                 val artworkMeshBackdrop = !tabletArtworkBackdrop && playerTheme == PlayerTheme.DEFAULT
                 val oledBackdrop = !tabletArtworkBackdrop && !spotifyCanvasPresentation &&
                     playerTheme == PlayerTheme.OLED
+                skinVisuals?.let { visuals ->
+                    if (!visuals.backgroundImagePath.isNullOrBlank()) {
+                        coil3.compose.AsyncImage(
+                            model = java.io.File(visuals.backgroundImagePath),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer { alpha = 0.55f },
+                        )
+                    }
+                    if (!visuals.characterOverlayPath.isNullOrBlank() && visuals.characterOpacity > 0f) {
+                        coil3.compose.AsyncImage(
+                            model = java.io.File(visuals.characterOverlayPath),
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer { alpha = visuals.characterOpacity },
+                        )
+                    }
+                }
                 val darkGradientBackdrop = !tabletArtworkBackdrop && !spotifyCanvasPresentation &&
                     playerTheme == PlayerTheme.DARK_GRADIENT
                 val fullArtworkBackdropAlpha by animateFloatAsState(
@@ -4162,6 +4185,7 @@ fun NowPlayingScreen(
                                         AutoMixIncomingStill(incoming, pair::reveal, pair.generation)
                                     }
                                     if (!heroMode && !videoMode && playerCoverStyle == PlayerCoverStyle.VINYL && p() < 0.85f) {
+                                        val beatRingColor = MaterialTheme.colorScheme.primary
                                         androidx.compose.foundation.Canvas(
                                             modifier = Modifier
                                                 .fillMaxSize()
@@ -4176,6 +4200,14 @@ fun NowPlayingScreen(
                                                 center = center,
                                                 style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.12f),
                                             )
+                                            if (skinVisuals?.beatRingEnabled == true) {
+                                                drawCircle(
+                                                    color = beatRingColor.copy(alpha = if (isPlaying) 0.72f else 0.30f),
+                                                    radius = r * 0.98f,
+                                                    center = center,
+                                                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5.dp.toPx()),
+                                                )
+                                            }
                                             // Subtle vinyl groove rings
                                             listOf(0.86f, 0.78f, 0.70f, 0.62f).forEach { factor ->
                                                 drawCircle(
