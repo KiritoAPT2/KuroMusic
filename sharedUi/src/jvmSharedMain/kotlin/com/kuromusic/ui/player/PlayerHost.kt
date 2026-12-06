@@ -340,6 +340,8 @@ interface PlayerSettingsSource {
     fun setLyricsOffsetMs(value: Int)
     /** Whether the mix popup is up, so the host lays out [smartMixPreview] for it. */
     fun setMixViewOpen(open: Boolean)
+    fun getMediaVolume(): Float = 1f
+    fun setMediaVolume(fraction: Float) {}
 }
 
 /** The player's name for the installed host's settings, read where AppSettings used to be. */

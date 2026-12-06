@@ -131,6 +131,19 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override fun setMixViewOpen(open: Boolean) {
             AppSettings.mixViewOpen.value = open
         }
+
+        override fun getMediaVolume(): Float {
+            val am = app.getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager ?: return 1f
+            val max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            return (am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC).toFloat() / max.toFloat()).coerceIn(0f, 1f)
+        }
+
+        override fun setMediaVolume(fraction: Float) {
+            val am = app.getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager ?: return
+            val max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            val target = (fraction.coerceIn(0f, 1f) * max).toInt().coerceIn(0, max)
+            am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, target, 0)
+        }
     }
 
     override fun cachedCanvas(song: Song): CanvasArtwork? = CanvasRepository.cached(song)

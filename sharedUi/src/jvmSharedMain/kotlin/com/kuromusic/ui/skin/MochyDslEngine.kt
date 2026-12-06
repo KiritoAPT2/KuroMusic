@@ -514,7 +514,7 @@ fun MochyPlayerView(
                     .padding(
                         start = spec.playerPaddingDp.dp,
                         end = spec.playerPaddingDp.dp,
-                        top = 24.dp,
+                        top = 48.dp,
                         bottom = 16.dp,
                     ),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -607,7 +607,13 @@ private fun MochyBackgroundBlock(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxSize()
-                            .then(if (blurDp > 0f) Modifier.blur(blurDp.dp) else Modifier),
+                            .then(
+                                if (blurDp > 0f) {
+                                    Modifier.blur(blurDp.dp, edgeTreatment = androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded)
+                                } else {
+                                    Modifier
+                                },
+                            ),
                     )
                 }
                 if (dim > 0f) {
@@ -1119,7 +1125,7 @@ private fun MochyBlock(
                 textAlign = align,
                 maxLines = maxLines,
                 overflow = TextOverflow.Ellipsis,
-                modifier = mod,
+                modifier = mod.then(if (widthDp == null && obj.str("align") != null) Modifier.fillMaxWidth() else Modifier),
             )
         }
 

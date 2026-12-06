@@ -2856,6 +2856,7 @@ fun NowPlayingScreen(
                     playerTheme == PlayerTheme.OLED
                 val mochySpec = com.kuromusic.ui.skin.rememberMochySkinSpec(skinVisuals)
                 if (mochySpec?.hasPlayerBlocks == true && !lyricsOpen && !queueOpen) {
+                    var mediaVolume by remember { androidx.compose.runtime.mutableFloatStateOf(PlayerSettings.getMediaVolume()) }
                     val posMs = position.positionMs
                     val mochyLyrics = remember(lyrics, posMs) {
                         val list = lyrics.orEmpty()
@@ -2896,7 +2897,7 @@ fun NowPlayingScreen(
                         remainingColor = MaterialTheme.colorScheme.surfaceVariant,
                         positionMs = posMs,
                         durationMs = durationMs,
-                        volume = 1f,
+                        volume = mediaVolume,
                         lyricsLines = mochyLyrics,
                     )
                     val mochyCallbacks = remember(
@@ -2920,6 +2921,12 @@ fun NowPlayingScreen(
                             onOpenQueue = toggleQueue,
                             onOpenMenu = onOpenMenu,
                             onOpenCustomise = { onOpenCustomize?.invoke() ?: onOpenMenu() },
+                            onVolumeChange = { v ->
+                                mediaVolume = v
+                                PlayerSettings.setMediaVolume(v)
+                            },
+                            onOpenEqualizer = { showAudioPipeline = true },
+                            onOpenStreamInfo = { showAudioPipeline = true },
                             onShare = { onShareSong?.invoke() },
                             onDownload = { onToggleDownload?.invoke() },
                             onAddToPlaylist = { onAddToPlaylist?.invoke() },

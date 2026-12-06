@@ -14,6 +14,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -464,15 +465,36 @@ fun MiniPlayer(
                     onCollapse = onExpand,
                 )
             }
-            com.kuromusic.ui.skin.MochyMiniPlayerView(
-                spec = mochySpec,
-                state = mochyState,
-                callbacks = mochyCallbacks,
+            val showDefaultCover = mochySpec.settings["MiniFallback"]?.equals("true", ignoreCase = true) != true
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(58.dp)
-                    .padding(horizontal = 12.dp),
-            )
+                    .padding(horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (showDefaultCover) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .playerDockArt(dock, ART_CORNER)
+                            .clip(RoundedCornerShape(ART_CORNER))
+                            .thumbnailBorder(RoundedCornerShape(ART_CORNER))
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                    ) {
+                        MiniPlayerArtwork(song, autoMixArtwork)
+                    }
+                }
+                com.kuromusic.ui.skin.MochyMiniPlayerView(
+                    spec = mochySpec,
+                    state = mochyState,
+                    callbacks = mochyCallbacks,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(58.dp),
+                )
+            }
         } else {
         Row(
             modifier = Modifier
