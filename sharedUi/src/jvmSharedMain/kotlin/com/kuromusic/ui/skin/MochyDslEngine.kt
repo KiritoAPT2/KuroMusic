@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -61,9 +62,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -78,9 +82,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.input.pointer.pointerInput
@@ -446,35 +453,41 @@ fun MochyPlayerView(
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val scale = (maxWidth.value / spec.designWidth).coerceIn(0.75f, 1.45f)
-        // Background stack
-        Box(modifier = Modifier.fillMaxSize()) {
-            spec.playerBackground.forEach { elem ->
-                val obj = elem as? JsonObject ?: return@forEach
-                if (MochyExpr.evalWhen(obj.str("when"), spec.settings, state)) {
-                    MochyBackgroundBlock(obj, spec, state, scale)
+        val factor = (min(maxWidth.value, maxHeight.value) / spec.designWidth).coerceIn(0.6f, 1.8f)
+        val baseDensity = LocalDensity.current
+        CompositionLocalProvider(
+            LocalDensity provides Density(baseDensity.density * factor, baseDensity.fontScale),
+        ) {
+            val scale = 1f
+            // Background stack
+            Box(modifier = Modifier.fillMaxSize()) {
+                spec.playerBackground.forEach { elem ->
+                    val obj = elem as? JsonObject ?: return@forEach
+                    if (MochyExpr.evalWhen(obj.str("when"), spec.settings, state)) {
+                        MochyBackgroundBlock(obj, spec, state, scale)
+                    }
                 }
             }
-        }
-        // Foreground player blocks
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding((spec.playerPaddingDp * scale).dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            spec.playerBlocks.forEach { elem ->
-                val obj = elem as? JsonObject ?: return@forEach
-                if (MochyExpr.evalWhen(obj.str("when"), spec.settings, state)) {
-                    val fillSingleStack = spec.playerBlocks.size == 1 &&
-                        obj.str("type") == "stack" &&
-                        obj.flt("height") == null
-                    if (fillSingleStack) {
-                        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                            MochyBlock(obj, spec, state, callbacks, scale, Modifier.fillMaxSize())
+            // Foreground player blocks
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(spec.playerPaddingDp.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                spec.playerBlocks.forEach { elem ->
+                    val obj = elem as? JsonObject ?: return@forEach
+                    if (MochyExpr.evalWhen(obj.str("when"), spec.settings, state)) {
+                        val fillSingleStack = spec.playerBlocks.size == 1 &&
+                            obj.str("type") == "stack" &&
+                            obj.flt("height") == null
+                        if (fillSingleStack) {
+                            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                MochyBlock(obj, spec, state, callbacks, scale, Modifier.fillMaxSize())
+                            }
+                        } else {
+                            MochyBlockInColumn(obj, spec, state, callbacks, scale)
                         }
-                    } else {
-                        MochyBlockInColumn(obj, spec, state, callbacks, scale)
                     }
                 }
             }
@@ -490,20 +503,26 @@ fun MochyMiniPlayerView(
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier = modifier) {
-        val scale = (maxWidth.value / spec.designWidth).coerceIn(0.75f, 1.15f)
-        val vAlign = when (spec.miniAlign.lowercase()) {
-            "top", "start" -> Alignment.CenterVertically
-            else -> Alignment.CenterVertically
-        }
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy((8 * scale).dp),
-            verticalAlignment = vAlign,
+        val factor = (maxWidth.value / spec.designWidth).coerceIn(0.75f, 1.15f)
+        val baseDensity = LocalDensity.current
+        CompositionLocalProvider(
+            LocalDensity provides Density(baseDensity.density * factor, baseDensity.fontScale),
         ) {
-            spec.miniBlocks.forEach { elem ->
-                val obj = elem as? JsonObject ?: return@forEach
-                if (MochyExpr.evalWhen(obj.str("when"), spec.settings, state)) {
-                    MochyBlockInRow(obj, spec, state, callbacks, scale)
+            val scale = 1f
+            val vAlign = when (spec.miniAlign.lowercase()) {
+                "top", "start" -> Alignment.CenterVertically
+                else -> Alignment.CenterVertically
+            }
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = vAlign,
+            ) {
+                spec.miniBlocks.forEach { elem ->
+                    val obj = elem as? JsonObject ?: return@forEach
+                    if (MochyExpr.evalWhen(obj.str("when"), spec.settings, state)) {
+                        MochyBlockInRow(obj, spec, state, callbacks, scale)
+                    }
                 }
             }
         }
@@ -602,10 +621,17 @@ private fun MochyBackgroundBlock(
                     k to fl
                 }.toMap()
             }
+            val prog = if (state.durationMs > 0L) (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
             val fallbackObj = obj["fallback"] as? JsonObject
             MochyShaderBox(
                 shaderCode = code,
                 uniforms = uniforms,
+                progress = prog,
+                isPlaying = state.isPlaying,
+                coverColorArgb = state.coverColor.toArgb(),
+                playedColorArgb = state.playedColor.toArgb(),
+                remainingColorArgb = state.remainingColor.toArgb(),
+                accentColorArgb = (MochyExpr.parseColorOrNull("\$Accent|#FF5A1F", spec.settings, state) ?: state.coverColor).toArgb(),
                 modifier = Modifier.fillMaxSize(),
                 fallback = {
                     if (fallbackObj != null) {
@@ -699,35 +725,43 @@ private fun MochyBlock(
     baseModifier: Modifier,
 ) {
     val type = obj.str("type") ?: return
-    val xDp = (obj.flt("x") ?: 0f) * scale
-    val yDp = (obj.flt("y") ?: 0f) * scale
+    val xDp = ((obj.flt("x") ?: 0f).coerceIn(-400f, 400f)) * scale
+    val yDp = ((obj.flt("y") ?: 0f).coerceIn(-400f, 400f)) * scale
     val sizeIsFontSize = type in setOf("title", "artist", "text", "heading", "time", "lyrics")
-    val rawSize = if (sizeIsFontSize) null else obj.flt("size")
-    val normalizedSize = if (type == "cover" && rawSize != null && rawSize <= 1.5f) {
-        rawSize * spec.designWidth
-    } else {
-        rawSize
-    }
-    val widthDp = (obj.flt("width") ?: normalizedSize)?.let { (it * scale).coerceAtLeast(0f) }
-    val heightDp = (obj.flt("height") ?: normalizedSize)?.let { (it * scale).coerceAtLeast(0f) }
+    val isCover = type == "cover" || type == "liveCover"
+    val rawSize = if (sizeIsFontSize || isCover) null else obj.flt("size")
+    val widthDp = (obj.flt("width") ?: rawSize)?.let { (it * scale).coerceAtLeast(0f) }
+    val heightDp = (obj.flt("height") ?: rawSize)?.let { (it * scale).coerceAtLeast(0f) }
     val alpha = (obj.flt("opacity") ?: obj.flt("alpha") ?: 1f).coerceIn(0f, 1f)
     val rotateDeg = obj.flt("rotate") ?: 0f
     val scaleFactor = obj.flt("scale") ?: 1f
+    val blurDp = if (type != "blur" && type != "lyrics") (obj.flt("blur") ?: 0f).coerceAtLeast(0f) else 0f
 
     var mod = baseModifier
-    if (xDp != 0f || yDp != 0f) {
-        mod = mod.offset { IntOffset(xDp.dp.roundToPx(), yDp.dp.roundToPx()) }
+    if (!isCover) {
+        if (widthDp != null && heightDp != null) {
+            mod = mod.size(widthDp.dp, heightDp.dp)
+        } else if (widthDp != null) {
+            mod = mod.width(widthDp.dp)
+        } else if (heightDp != null) {
+            mod = mod.height(heightDp.dp)
+        }
     }
-    if (widthDp != null && heightDp != null) {
-        mod = mod.size(widthDp.dp, heightDp.dp)
-    } else if (widthDp != null) {
-        mod = mod.width(widthDp.dp)
-    } else if (heightDp != null) {
-        mod = mod.height(heightDp.dp)
+    if (xDp != 0f || yDp != 0f || alpha < 1f || rotateDeg != 0f || scaleFactor != 1f) {
+        mod = mod.graphicsLayer {
+            if (xDp != 0f) translationX = xDp.dp.toPx()
+            if (yDp != 0f) translationY = yDp.dp.toPx()
+            this.alpha = alpha
+            if (rotateDeg != 0f) rotationZ = rotateDeg
+            if (scaleFactor != 1f) {
+                scaleX = scaleFactor
+                scaleY = scaleFactor
+            }
+        }
     }
-    if (alpha < 1f) mod = mod.alpha(alpha)
-    if (rotateDeg != 0f) mod = mod.rotate(rotateDeg)
-    if (scaleFactor != 1f) mod = mod.scale(scaleFactor)
+    if (blurDp > 0.5f) {
+        mod = mod.mochyBlurEffect(blurDp * scale)
+    }
 
     val actionName = obj.str("action")
     if (!actionName.isNullOrBlank()) {
@@ -790,17 +824,18 @@ private fun MochyBlock(
         }
 
         "box", "card" -> {
-            val cornerDp = ((obj.flt("corner") ?: 0f) * scale).dp
+            val cornerDp = ((obj.flt("corner") ?: 22f).coerceAtLeast(0f) * scale).dp
             val shape: Shape = if (cornerDp >= 90.dp) CircleShape else RoundedCornerShape(cornerDp)
-            val fill = MochyExpr.parseColorOrNull(obj.str("fill") ?: obj.str("color"), spec.settings)
+            val fill = MochyExpr.parseColorOrNull(obj.str("fill") ?: obj.str("color"), spec.settings, state)
             val gradColors = (obj["colors"] as? JsonArray)
                 ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
-                ?.map { MochyExpr.parseColor(it, spec.settings, Color.Transparent) }
-            val strokeDp = ((obj.flt("stroke") ?: 0f) * scale).dp
-            val strokeColor = MochyExpr.parseColor(obj.str("strokeColor"), spec.settings, Color.Transparent)
-            val padDp = ((obj.flt("padding") ?: 0f) * scale).dp
-            val gapDp = ((obj.flt("gap") ?: 0f) * scale).dp
+                ?.mapNotNull { MochyExpr.parseColorOrNull(it, spec.settings, state) }
+            val strokeDp = ((obj.flt("stroke") ?: 0f).coerceAtLeast(0f) * scale).dp
+            val strokeColor = MochyExpr.parseColorOrNull(obj.str("strokeColor"), spec.settings, state) ?: Color.White.copy(alpha = 0.18f)
+            val padDp = ((obj.flt("padding") ?: 16f).coerceAtLeast(0f) * scale).dp
+            val gapDp = ((obj.flt("gap") ?: 8f).coerceAtLeast(0f) * scale).dp
             val blocks = (obj["blocks"] as? JsonArray) ?: JsonArray(emptyList())
+            val isRowDir = obj.str("direction").equals("row", ignoreCase = true)
 
             var boxMod = mod.clip(shape)
             if (gradColors != null && gradColors.size >= 2) {
@@ -814,30 +849,59 @@ private fun MochyBlock(
             if (padDp > 0.dp) {
                 boxMod = boxMod.padding(padDp)
             }
-            val centerSingle = padDp == 0.dp && blocks.size == 1 && heightDp != null
-            Column(
-                modifier = boxMod,
-                verticalArrangement = if (centerSingle) Arrangement.Center else Arrangement.spacedBy(gapDp),
-                horizontalAlignment = if (centerSingle) Alignment.CenterHorizontally else Alignment.Start,
-            ) {
-                blocks.forEach { elem ->
-                    val child = elem as? JsonObject ?: return@forEach
-                    if (MochyExpr.evalWhen(child.str("when"), spec.settings, state)) {
-                        MochyBlockInColumn(child, spec, state, callbacks, scale)
+            if (isRowDir) {
+                Row(
+                    modifier = boxMod,
+                    horizontalArrangement = Arrangement.spacedBy(gapDp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    blocks.forEach { elem ->
+                        val child = elem as? JsonObject ?: return@forEach
+                        if (MochyExpr.evalWhen(child.str("when"), spec.settings, state)) {
+                            MochyBlockInRow(child, spec, state, callbacks, scale)
+                        }
+                    }
+                }
+            } else {
+                val centerSingle = padDp == 0.dp && blocks.size == 1 && heightDp != null
+                Column(
+                    modifier = boxMod,
+                    verticalArrangement = if (centerSingle) Arrangement.Center else Arrangement.spacedBy(gapDp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    blocks.forEach { elem ->
+                        val child = elem as? JsonObject ?: return@forEach
+                        if (MochyExpr.evalWhen(child.str("when"), spec.settings, state)) {
+                            MochyBlockInColumn(child, spec, state, callbacks, scale)
+                        }
                     }
                 }
             }
         }
 
         "shape", "pill" -> {
-            val shapeName = obj.str("shape") ?: "rect"
-            val cornerDp = ((obj.flt("corner") ?: if (type == "pill") 999f else 0f) * scale).dp
-            val shape = if (shapeName == "circle") CircleShape else RoundedCornerShape(cornerDp)
-            val color = MochyExpr.parseColor(obj.str("color"), spec.settings, Color.Transparent)
-            val strokeDp = ((obj.flt("stroke") ?: 0f) * scale).dp
-            var sMod = mod.clip(shape)
-            if (color.alpha > 0f) sMod = sMod.background(color, shape)
-            if (strokeDp > 0.dp) sMod = sMod.border(strokeDp, color, shape)
+            val shapeName = (obj.str("shape") ?: if (type == "pill") "pill" else "rect").lowercase()
+            val cornerDp = ((obj.flt("corner") ?: 0f).coerceAtLeast(0f) * scale).dp
+            val shape: Shape = when (shapeName) {
+                "circle" -> CircleShape
+                "pill", "line" -> RoundedCornerShape(percent = 50)
+                else -> if (cornerDp > 0.dp) RoundedCornerShape(cornerDp) else RectangleShape
+            }
+            val color = MochyExpr.parseColorOrNull(obj.str("color") ?: obj.str("fill"), spec.settings, state) ?: Color.Transparent
+            val strokeDp = ((obj.flt("stroke") ?: 0f).coerceAtLeast(0f) * scale).dp
+            var sMod = mod
+            if (shapeName != "circle") {
+                if (widthDp == null) sMod = sMod.fillMaxWidth()
+                if (heightDp == null) sMod = sMod.height((2f * scale).dp)
+            } else if (widthDp == null && heightDp == null) {
+                sMod = sMod.size((24f * scale).dp)
+            }
+            sMod = sMod.clip(shape)
+            if (strokeDp > 0.dp) {
+                sMod = sMod.border(strokeDp, color, shape)
+            } else if (color.alpha > 0f) {
+                sMod = sMod.background(color, shape)
+            }
             Box(modifier = sMod)
         }
 
@@ -855,9 +919,22 @@ private fun MochyBlock(
         }
 
         "cover", "liveCover" -> {
-            val shapeName = obj.str("shape") ?: "rect"
-            val cornerDp = ((obj.flt("corner") ?: 16f) * scale).dp
-            val shape = if (shapeName == "circle") CircleShape else RoundedCornerShape(cornerDp)
+            val shapeName = (obj.str("shape") ?: "rounded").lowercase()
+            val cornerDp = ((obj.flt("corner") ?: 18f).coerceAtLeast(0f) * scale).dp
+            val shape: Shape = when (shapeName) {
+                "circle" -> CircleShape
+                "square" -> RectangleShape
+                else -> RoundedCornerShape(cornerDp)
+            }
+            val w = obj.flt("width")?.let { (it * scale).coerceAtLeast(16f) }
+            val h = obj.flt("height")?.let { (it * scale).coerceAtLeast(16f) }
+            val coverFrac = (obj.flt("size") ?: 0.8f).coerceIn(0.1f, 1f)
+            val sizeMod = when {
+                w != null && h != null -> mod.size(w.dp, h.dp)
+                w != null -> mod.width(w.dp).aspectRatio(1f)
+                h != null -> mod.height(h.dp).aspectRatio(1f, matchHeightConstraintsFirst = true)
+                else -> mod.fillMaxWidth(coverFrac).aspectRatio(1f)
+            }
             val spin = obj.bool("spin") == true
             val spinSpeedSec = (obj.flt("spinSpeed") ?: 18f).coerceAtLeast(2f)
             val spinAngle = if (spin && state.isPlaying) {
@@ -875,7 +952,7 @@ private fun MochyBlock(
             } else {
                 0f
             }
-            val finalMod = mod
+            val finalMod = sizeMod
                 .then(if (spinAngle != 0f) Modifier.rotate(spinAngle) else Modifier)
                 .clip(shape)
             if (!state.coverUrl.isNullOrBlank()) {
@@ -1241,9 +1318,16 @@ private fun MochyBlock(
                     k to fl
                 }.toMap()
             }
+            val prog = if (state.durationMs > 0L) (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
             MochyShaderBox(
                 shaderCode = code,
                 uniforms = uniforms,
+                progress = prog,
+                isPlaying = state.isPlaying,
+                coverColorArgb = state.coverColor.toArgb(),
+                playedColorArgb = state.playedColor.toArgb(),
+                remainingColorArgb = state.remainingColor.toArgb(),
+                accentColorArgb = (MochyExpr.parseColorOrNull("\$Accent|#FF5A1F", spec.settings, state) ?: state.coverColor).toArgb(),
                 modifier = mod,
                 fallback = {},
             )

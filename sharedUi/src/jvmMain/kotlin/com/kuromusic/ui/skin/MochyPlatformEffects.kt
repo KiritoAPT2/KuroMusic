@@ -7,9 +7,16 @@ import androidx.compose.ui.Modifier
 actual fun MochyShaderBox(
     shaderCode: String?,
     uniforms: Map<String, Float>,
+    progress: Float,
+    isPlaying: Boolean,
+    coverColorArgb: Int,
+    playedColorArgb: Int,
+    remainingColorArgb: Int,
+    accentColorArgb: Int,
     modifier: Modifier,
     fallback: @Composable () -> Unit,
 ) {
     fallback()
 }
 
+actual fun Modifier.mochyBlurEffect(blurDp: Float): Modifier = this

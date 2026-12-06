@@ -11,7 +11,17 @@ import androidx.compose.ui.Modifier
 expect fun MochyShaderBox(
     shaderCode: String?,
     uniforms: Map<String, Float>,
+    progress: Float = 0f,
+    isPlaying: Boolean = false,
+    coverColorArgb: Int = 0xFF8B5CF6.toInt(),
+    playedColorArgb: Int = 0xFF6366F1.toInt(),
+    remainingColorArgb: Int = 0xFF334155.toInt(),
+    accentColorArgb: Int = 0xFFFF5A1F.toInt(),
     modifier: Modifier,
     fallback: @Composable () -> Unit,
 )
 
+/**
+ * Applies a RenderEffect blur on platforms that support it (Android 12+), no-op otherwise.
+ */
+expect fun Modifier.mochyBlurEffect(blurDp: Float): Modifier
