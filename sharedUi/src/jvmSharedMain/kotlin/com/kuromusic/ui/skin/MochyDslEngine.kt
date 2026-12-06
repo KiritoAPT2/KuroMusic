@@ -79,6 +79,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
@@ -208,6 +209,7 @@ data class MochySkinSpec(
     val designWidth: Float,
     val playerPaddingDp: Float,
     val playerBackground: JsonArray,
+    val playerHeader: JsonArray = JsonArray(emptyList()),
     val playerBlocks: JsonArray,
     val miniAlign: String,
     val miniBlocks: JsonArray,
@@ -262,6 +264,7 @@ data class MochySkinSpec(
                 else -> JsonArray(emptyList())
             }
             val blocks = (playerObj?.get("blocks") as? JsonArray) ?: JsonArray(emptyList())
+            val header = (playerObj?.get("header") as? JsonArray) ?: JsonArray(emptyList())
 
             val miniObj = root["mini"] as? JsonObject
             val miniAlign = miniObj?.str("align") ?: "center"
@@ -318,6 +321,7 @@ data class MochySkinSpec(
                 designWidth = if (designWidth > 0f) designWidth else 392f,
                 playerPaddingDp = padding,
                 playerBackground = bg,
+                playerHeader = header,
                 playerBlocks = blocks,
                 miniAlign = miniAlign,
                 miniBlocks = miniBlocks,
@@ -476,11 +480,28 @@ fun MochyPlayerView(
         ) {
             val scale = 1f
             // Background stack
-            Box(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.fillMaxSize().background(Color.Black).clipToBounds()) {
                 spec.playerBackground.forEach { elem ->
                     val obj = elem as? JsonObject ?: return@forEach
                     if (MochyExpr.evalWhen(obj.str("when"), spec.settings, state)) {
                         MochyBackgroundBlock(obj, spec, state, scale)
+                    }
+                }
+            }
+            // Optional player.header overlay (e.g. Stash Orbit top bar)
+            if (spec.playerHeader.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(top = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    spec.playerHeader.forEach { elem ->
+                        val obj = elem as? JsonObject ?: return@forEach
+                        if (MochyExpr.evalWhen(obj.str("when"), spec.settings, state)) {
+                            MochyBlockInRow(obj, spec, state, callbacks, scale)
+                        }
                     }
                 }
             }
@@ -1345,14 +1366,14 @@ private fun MochyBlock(
                     val step = size.width / count
                     for (i in 0 until count) {
                         val amp = if (state.isPlaying) {
-                            (0.30f + 0.65f * abs(sin(phase + i * 0.55f)))
+                            (0.28f + 0.68f * abs(sin(phase + i * 0.55f)))
                         } else {
-                            0.20f
+                            0.06f
                         }
-                        val h = (size.height * amp).coerceAtLeast(3.dp.toPx())
+                        val h = (size.height * amp).coerceAtLeast(barW)
                         drawRoundRect(
                             color = color,
-                            topLeft = Offset(i * step + (step - barW) / 2f, (size.height - h) / 2f),
+                            topLeft = Offset(i * step + (step - barW) / 2f, size.height - h),
                             size = Size(barW, h),
                             cornerRadius = CornerRadius(barW / 2f, barW / 2f),
                         )
