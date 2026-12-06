@@ -1673,4 +1673,21 @@
     <string name="kuro_atomic_queue_save_sub">Commits queue snapshots safely to prevent corruption</string>
     <string name="kuro_screen_off_power_save">Screen-off power saver</string>
     <string name="kuro_screen_off_power_save_sub">Pauses lyric ticks and Discord retries while screen is off</string>
+    <string name="kuro_player_quick_action">Player quick button</string>
+    <string name="kuro_player_quick_action_footer">Choose which action appears on the circular button next to the song title.</string>
+    <string name="kuro_qa_download">Download</string>
+    <string name="kuro_qa_download_sub">Save track for offline playback</string>
+    <string name="kuro_qa_playlist">Add to playlist</string>
+    <string name="kuro_qa_playlist_sub">Open the playlist picker directly</string>
+    <string name="kuro_qa_share">Share</string>
+    <string name="kuro_qa_share_sub">Share a link to the playing track</string>
+    <string name="kuro_qa_lyrics">Lyrics</string>
+    <string name="kuro_qa_lyrics_sub">Toggle the synced lyrics panel</string>
+    <string name="kuro_qa_sleep_timer">Sleep timer</string>
+    <string name="kuro_qa_sleep_timer_sub">Open player menu for sleep timer</string>
+    <string name="kuro_qa_none">Hidden</string>
+    <string name="kuro_qa_none_sub">Only keep Like and Menu buttons</string>
+    <string name="kuro_cover_corner_radius">Cover corner radius</string>
+    <string name="kuro_cover_corner_radius_sub">Adjusts corner roundness in Classic cover style</string>
+    <string name="kuro_community_paste_mochy_hint">Supports KuroMusic JSON and Mochy skin/theme JSON</string>
 </resources>
