@@ -4366,14 +4366,14 @@ fun SettingsChoicePage(
                     ActivityResultContracts.OpenDocument(),
                 ) { uri ->
                     if (uri == null) return@rememberLauncherForActivityResult
-                    val text = runCatching {
-                        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    val bytes = runCatching {
+                        context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                     }.getOrNull()
-                    if (text == null) {
+                    if (bytes == null) {
                         Toast.makeText(context, readErrorText, Toast.LENGTH_SHORT).show()
                         return@rememberLauncherForActivityResult
                     }
-                    CommunityThemeManager.parseTheme(text).onSuccess { parsed ->
+                    CommunityThemeManager.parseThemeFromBytes(bytes).onSuccess { parsed ->
                         CommunityThemeManager.applyTheme(parsed)
                         Toast.makeText(
                             context,
@@ -4391,7 +4391,7 @@ fun SettingsChoicePage(
                         icon = Icons.Rounded.FileUpload,
                         title = stringResource(R.string.kuro_community_import_file),
                         subtitle = stringResource(R.string.kuro_community_import_file_sub),
-                        onClick = { jsonFilePicker.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                        onClick = { jsonFilePicker.launch(arrayOf("*/*")) },
                     )
                     RowDivider()
                     SettingsRow(

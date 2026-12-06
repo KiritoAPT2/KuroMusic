@@ -1571,8 +1571,8 @@
     <string name="kuro_community_themes">Temas de la comunidad</string>
     <string name="kuro_community_themes_sub">Importar, exportar y compartir diseños en JSON</string>
     <string name="kuro_community_import_header">Importar tema</string>
-    <string name="kuro_community_import_file">Importar archivo .json</string>
-    <string name="kuro_community_import_file_sub">Carga un tema creado por la comunidad</string>
+    <string name="kuro_community_import_file">Importar archivo .json o .zip</string>
+    <string name="kuro_community_import_file_sub">Carga un tema o paquete de skin (.json / .zip)</string>
     <string name="kuro_community_paste_json">Pegar código JSON</string>
     <string name="kuro_community_paste_json_sub">Aplica un tema compartido desde Discord o la web</string>
     <string name="kuro_community_paste_placeholder">Pega aquí el JSON del tema…</string>

@@ -2,11 +2,14 @@ package com.kuromusic.data.settings
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
+import java.io.ByteArrayInputStream
+import java.util.zip.ZipInputStream
 
 /**
  * Portable JSON theme pack that anyone in the community can create, export,
@@ -56,6 +59,37 @@ object CommunityThemeManager {
         return json.encodeToString(KuroCommunityTheme.serializer(), theme)
     }
 
+    fun parseThemeFromBytes(bytes: ByteArray): Result<KuroCommunityTheme> = runCatching {
+        val isZip = bytes.size >= 2 && bytes[0] == 0x50.toByte() && bytes[1] == 0x4B.toByte()
+        val jsonText = if (isZip) {
+            extractManifestJsonFromZip(bytes)
+                ?: error("El archivo .zip no contiene manifest.json ni un tema JSON válido")
+        } else {
+            bytes.toString(Charsets.UTF_8)
+        }
+        parseTheme(jsonText).getOrThrow()
+    }
+
+    private fun extractManifestJsonFromZip(bytes: ByteArray): String? {
+        var fallbackJson: String? = null
+        ZipInputStream(ByteArrayInputStream(bytes)).use { zis ->
+            var entry = zis.nextEntry
+            while (entry != null) {
+                if (!entry.isDirectory) {
+                    val lower = entry.name.lowercase()
+                    if (lower == "manifest.json" || lower.endsWith("/manifest.json")) {
+                        return zis.readBytes().toString(Charsets.UTF_8)
+                    }
+                    if (fallbackJson == null && (lower.endsWith("theme.json") || lower.endsWith(".json"))) {
+                        fallbackJson = zis.readBytes().toString(Charsets.UTF_8)
+                    }
+                }
+                entry = zis.nextEntry
+            }
+        }
+        return fallbackJson
+    }
+
     fun parseTheme(rawJson: String): Result<KuroCommunityTheme> = runCatching {
         val trimmed = rawJson.trim()
         val element = json.parseToJsonElement(trimmed)
@@ -77,24 +111,57 @@ object CommunityThemeManager {
     private fun parseMochyTheme(root: JsonObject): KuroCommunityTheme? {
         val themeObj = (root["theme"] as? JsonObject) ?: root
         val colorsObj = (themeObj["colors"] as? JsonObject) ?: (root["colors"] as? JsonObject)
+        val settingsArray = root["settings"] as? JsonArray
+        val isModuleManifest = "player" in root || settingsArray != null || "id" in root
+
+        var moduleAccentHex: String? = null
+        var moduleSecondaryHex: String? = null
+        var moduleSeekBar: PlayerSeekBarStyle? = null
+
+        settingsArray?.forEach { elem ->
+            val obj = elem as? JsonObject ?: return@forEach
+            val key = obj.firstString("key").orEmpty().lowercase()
+            val defVal = obj.firstString("default").orEmpty()
+            if (defVal.startsWith("#") && parseHexArgb(defVal) != null) {
+                when {
+                    key.contains("accent") || key.contains("primary") || key.contains("tint") || key.contains("fuse") ->
+                        if (moduleAccentHex == null) moduleAccentHex = defVal
+                    key.contains("ground") || key.contains("bg") || key.contains("background") || key.contains("surface") ->
+                        if (moduleSecondaryHex == null) moduleSecondaryHex = defVal
+                    else -> if (moduleAccentHex == null) moduleAccentHex = defVal
+                }
+            }
+            if (key.contains("seek")) {
+                moduleSeekBar = when (defVal.lowercase()) {
+                    "wave", "wavy" -> PlayerSeekBarStyle.WAVE
+                    "thin", "minimal" -> PlayerSeekBarStyle.THIN
+                    "glow", "neon" -> PlayerSeekBarStyle.GLOW
+                    "pill", "capsule" -> PlayerSeekBarStyle.SPOTIFY_PILL
+                    "dot" -> PlayerSeekBarStyle.YOUTUBE_DOT
+                    else -> PlayerSeekBarStyle.CLASSIC
+                }
+            }
+        }
 
         val primaryRaw = colorsObj?.firstString("accent", "primary", "seekbar", "highlight", "tint")
             ?: themeObj.firstString("accentColor", "primaryColor", "accent", "primary")
             ?: root.firstString("accentColor", "primaryColor", "accent", "primary")
-            ?: return null
+            ?: moduleAccentHex
+            ?: if (isModuleManifest && root.firstString("name", "title") != null) "#FF2D55" else return null
 
         val primaryArgb = parseHexArgb(primaryRaw) ?: return null
         val secondaryRaw = colorsObj?.firstString("secondary", "surface", "background", "card", "outline")
             ?: themeObj.firstString("secondaryColor", "backgroundColor", "secondary")
             ?: root.firstString("secondaryColor", "backgroundColor", "secondary")
+            ?: moduleSecondaryHex
         val secondaryArgb = secondaryRaw?.let(::parseHexArgb) ?: darkenArgb(primaryArgb, 0.45f)
 
         val name = root.firstString("name", "title")
             ?: themeObj.firstString("name", "title")
-            ?: "Tema Mochy"
+            ?: "Tema externo"
         val author = root.firstString("author", "creator")
             ?: themeObj.firstString("author", "creator")
-            ?: "Mochy"
+            ?: ""
 
         val corners = themeObj.firstString("corners")?.lowercase()
         val barCorner = when (corners) {
@@ -106,7 +173,7 @@ object CommunityThemeManager {
 
         val dynamicAurora = themeObj.firstBool("coverTint", "tint", "dynamicColor", "dynamicAurora")
             ?: root.firstBool("dynamicColor", "dynamicAurora")
-            ?: false
+            ?: (isModuleManifest && moduleAccentHex == null)
 
         val fontName = when ((themeObj.firstString("font") ?: root.firstString("font"))?.lowercase()) {
             "serif" -> AppFont.SERIF.name
@@ -117,12 +184,13 @@ object CommunityThemeManager {
         }
 
         return KuroCommunityTheme(
-            name = name.ifBlank { "Tema Mochy" },
+            name = name.ifBlank { "Tema externo" },
             author = author,
             primaryColorHex = formatHex(primaryArgb),
             secondaryColorHex = formatHex(secondaryArgb),
             dynamicAurora = dynamicAurora,
             appBarCornerStyle = barCorner,
+            playerSeekBarStyle = (moduleSeekBar ?: PlayerSeekBarStyle.CLASSIC).name,
             appFont = fontName,
         )
     }
@@ -140,6 +208,10 @@ object CommunityThemeManager {
         enumValueOrNull<PlayerSeekBarStyle>(theme.playerSeekBarStyle)?.let(AppSettings::setPlayerSeekBarStyle)
         enumValueOrNull<PlayerControlsStyle>(theme.playerControlsStyle)?.let(AppSettings::setPlayerControlsStyle)
         enumValueOrNull<AppFont>(theme.appFont)?.let(AppSettings::setAppFont)
+        when (theme.secondaryColorHex.uppercase()) {
+            "#000000" -> AppSettings.setPlayerTheme(PlayerTheme.OLED)
+            "#06060C", "#070B18" -> AppSettings.setPlayerTheme(PlayerTheme.DARK_GRADIENT)
+        }
         return true
     }
 

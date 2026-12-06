@@ -59,5 +59,36 @@ class CommunityThemeTest {
         assertEquals(AppBarCornerStyle.DOCK.name, theme.appBarCornerStyle)
         assertEquals(AppFont.MONO.name, theme.appFont)
     }
+
+    @Test
+    fun `parses Mochy module manifest zip format with settings array`() {
+        val moduleManifestJson = """
+            {
+              "id": "rezchy_evo",
+              "name": "REZCHY EVOLUTION",
+              "author": "daybroken",
+              "settings": [
+                {
+                  "key": "Accent",
+                  "type": "select",
+                  "default": "#FF5A1F"
+                },
+                {
+                  "key": "seekStyle",
+                  "type": "select",
+                  "default": "wave"
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val result = CommunityThemeManager.parseTheme(moduleManifestJson)
+        assertTrue(result.isSuccess)
+        val theme = result.getOrThrow()
+        assertEquals("REZCHY EVOLUTION", theme.name)
+        assertEquals("daybroken", theme.author)
+        assertEquals("#FF5A1F", theme.primaryColorHex)
+        assertEquals("WAVE", theme.playerSeekBarStyle)
+    }
 }
 
