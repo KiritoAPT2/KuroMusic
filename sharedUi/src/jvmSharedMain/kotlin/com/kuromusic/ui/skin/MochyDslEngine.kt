@@ -131,8 +131,17 @@ data class MochyRuntimeState(
     val artist: String = "",
     val album: String = "",
     val coverUrl: String? = null,
-    val formatLabel: String = "AAC",
-    val bitrateLabel: String = "",
+    val formatLabel: String = "OPUS",
+    val bitrateLabel: String = "160",
+    val codec: String = "OPUS",
+    val kbps: String = "160",
+    val bits: String = "24",
+    val khz: String = "48",
+    val nextSongTitle: String = "",
+    val currentLyricLine: String = "",
+    val coverColor: Color = Color(0xFF8B5CF6),
+    val playedColor: Color = Color(0xFF6366F1),
+    val remainingColor: Color = Color(0xFF334155),
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val volume: Float = 1f,
@@ -369,6 +378,12 @@ object MochyExpr {
                 .replace("{cover}", state.coverUrl.orEmpty())
                 .replace("{format}", state.formatLabel)
                 .replace("{bitrate}", state.bitrateLabel)
+                .replace("{codec}", state.codec)
+                .replace("{kbps}", state.kbps)
+                .replace("{bits}", state.bits)
+                .replace("{khz}", state.khz)
+                .replace("{next}", state.nextSongTitle.ifBlank { "—" })
+                .replace("{line}", state.currentLyricLine)
                 .replace("{position}", formatMs(state.positionMs))
                 .replace("{duration}", formatMs(state.durationMs))
                 .replace("{remaining}", "-" + formatMs((state.durationMs - state.positionMs).coerceAtLeast(0L)))
@@ -379,6 +394,7 @@ object MochyExpr {
     fun parseColorOrNull(
         raw: String?,
         settings: Map<String, String>,
+        state: MochyRuntimeState? = null,
     ): Color? {
         if (raw.isNullOrBlank()) return null
         val resolved = if (raw.startsWith("$")) {
@@ -390,6 +406,12 @@ object MochyExpr {
         } else {
             raw
         }.trim()
+        when (resolved.lowercase()) {
+            "cover", "accent" -> return state?.coverColor ?: Color(0xFF8B5CF6)
+            "played" -> return state?.playedColor ?: Color(0xFF6366F1)
+            "remaining" -> return state?.remainingColor ?: Color(0xFF334155)
+            "ground" -> return Color(0xFF06060C)
+        }
         if (!resolved.startsWith("#")) return null
         val hex = resolved.removePrefix("#")
         return runCatching {
@@ -614,8 +636,9 @@ private fun ColumnScope.MochyBlockInColumn(
     scale: Float,
 ) {
     if (obj.str("type") == "space") {
-        val grow = obj.bool("grow") == true
-        val sizeDp = (obj.flt("size") ?: 0f) * scale
+        val rawSize = obj.flt("size")
+        val grow = obj.bool("grow") == true || (rawSize == null && obj.bool("grow") != false)
+        val sizeDp = (rawSize ?: 0f) * scale
         if (grow) {
             Spacer(Modifier.weight(1f))
         } else if (sizeDp > 0f) {
@@ -635,8 +658,9 @@ private fun RowScope.MochyBlockInRow(
     scale: Float,
 ) {
     if (obj.str("type") == "space") {
-        val grow = obj.bool("grow") == true
-        val sizeDp = (obj.flt("size") ?: 0f) * scale
+        val rawSize = obj.flt("size")
+        val grow = obj.bool("grow") == true || (rawSize == null && obj.bool("grow") != false)
+        val sizeDp = (rawSize ?: 0f) * scale
         if (grow) {
             Spacer(Modifier.weight(1f))
         } else if (sizeDp > 0f) {
@@ -678,8 +702,14 @@ private fun MochyBlock(
     val xDp = (obj.flt("x") ?: 0f) * scale
     val yDp = (obj.flt("y") ?: 0f) * scale
     val sizeIsFontSize = type in setOf("title", "artist", "text", "heading", "time", "lyrics")
-    val widthDp = (obj.flt("width") ?: if (sizeIsFontSize) null else obj.flt("size"))?.let { (it * scale).coerceAtLeast(0f) }
-    val heightDp = (obj.flt("height") ?: if (sizeIsFontSize) null else obj.flt("size"))?.let { (it * scale).coerceAtLeast(0f) }
+    val rawSize = if (sizeIsFontSize) null else obj.flt("size")
+    val normalizedSize = if (type == "cover" && rawSize != null && rawSize <= 1.5f) {
+        rawSize * spec.designWidth
+    } else {
+        rawSize
+    }
+    val widthDp = (obj.flt("width") ?: normalizedSize)?.let { (it * scale).coerceAtLeast(0f) }
+    val heightDp = (obj.flt("height") ?: normalizedSize)?.let { (it * scale).coerceAtLeast(0f) }
     val alpha = (obj.flt("opacity") ?: obj.flt("alpha") ?: 1f).coerceIn(0f, 1f)
     val rotateDeg = obj.flt("rotate") ?: 0f
     val scaleFactor = obj.flt("scale") ?: 1f
@@ -943,7 +973,7 @@ private fun MochyBlock(
         }
 
         "time" -> {
-            val show = obj.str("show") ?: "position"
+            val show = obj.str("show") ?: if (obj.str("align").equals("end", ignoreCase = true)) "duration" else "position"
             val text = when (show) {
                 "duration", "total" -> MochyExpr.formatMs(state.durationMs)
                 "remaining" -> "-" + MochyExpr.formatMs((state.durationMs - state.positionMs).coerceAtLeast(0L))

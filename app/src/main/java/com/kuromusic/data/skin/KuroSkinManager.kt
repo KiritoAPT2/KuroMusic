@@ -234,6 +234,8 @@ object KuroSkinManager {
     fun activateSkin(context: Context, skinId: String) {
         init(context)
         val skin = _installedSkins.value.firstOrNull { it.id == skinId } ?: return
+        snapshotUserSettingsIfNeeded()
+        restoreUserSettings(clearSnapshot = false)
         _activeSkinId.value = skinId
         prefs?.edit()?.putString(KEY_ACTIVE_SKIN_ID, skinId)?.apply()
         applySkinEffects(context.applicationContext, skin, getSettingsValues(skin))
@@ -243,7 +245,50 @@ object KuroSkinManager {
         _activeSkinId.value = null
         _activeSkinVisuals.value = null
         prefs?.edit()?.remove(KEY_ACTIVE_SKIN_ID)?.apply()
-        AppSettings.setAppFont(AppFont.DEFAULT)
+        restoreUserSettings(clearSnapshot = true)
+    }
+
+    private fun snapshotUserSettingsIfNeeded() {
+        val p = prefs ?: return
+        if (p.getBoolean("pre_skin_saved", false)) return
+        p.edit()
+            .putBoolean("pre_skin_saved", true)
+            .putString("pre_skin_theme", AppSettings.kuroTheme.value.name)
+            .putString("pre_skin_font", AppSettings.appFont.value.name)
+            .putString("pre_skin_bar_style", AppSettings.appBarStyle.value.name)
+            .putString("pre_skin_player_theme", AppSettings.playerTheme.value.name)
+            .putString("pre_skin_cover_style", AppSettings.playerCoverStyle.value.name)
+            .putString("pre_skin_seek_style", AppSettings.playerSeekBarStyle.value.name)
+            .apply()
+    }
+
+    private fun restoreUserSettings(clearSnapshot: Boolean) {
+        val p = prefs ?: return
+        if (!p.getBoolean("pre_skin_saved", false)) {
+            AppSettings.setAppFont(AppFont.DEFAULT)
+            return
+        }
+        p.getString("pre_skin_theme", null)?.let { name ->
+            runCatching { KuroTheme.valueOf(name) }.getOrNull()?.let { AppSettings.setKuroTheme(it) }
+        }
+        p.getString("pre_skin_font", null)?.let { name ->
+            runCatching { AppFont.valueOf(name) }.getOrNull()?.let { AppSettings.setAppFont(it) }
+        } ?: AppSettings.setAppFont(AppFont.DEFAULT)
+        p.getString("pre_skin_bar_style", null)?.let { name ->
+            runCatching { AppBarStyle.valueOf(name) }.getOrNull()?.let { AppSettings.setAppBarStyle(it) }
+        }
+        p.getString("pre_skin_player_theme", null)?.let { name ->
+            runCatching { PlayerTheme.valueOf(name) }.getOrNull()?.let { AppSettings.setPlayerTheme(it) }
+        }
+        p.getString("pre_skin_cover_style", null)?.let { name ->
+            runCatching { PlayerCoverStyle.valueOf(name) }.getOrNull()?.let { AppSettings.setPlayerCoverStyle(it) }
+        }
+        p.getString("pre_skin_seek_style", null)?.let { name ->
+            runCatching { PlayerSeekBarStyle.valueOf(name) }.getOrNull()?.let { AppSettings.setPlayerSeekBarStyle(it) }
+        }
+        if (clearSnapshot) {
+            p.edit().putBoolean("pre_skin_saved", false).apply()
+        }
     }
 
     fun deleteSkin(context: Context, skinId: String) {
