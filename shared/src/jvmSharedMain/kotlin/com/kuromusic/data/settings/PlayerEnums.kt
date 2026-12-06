@@ -88,6 +88,7 @@ enum class PlayerControlsStyle(val label: String, val description: String) {
 enum class HomeHeaderStyle {
     AURORA,
     TOP_GLOW_CAROUSEL,
+    HERO_AURORA,
 }
 
 /** Action assigned to the customizable quick glass button in the expanded player. */

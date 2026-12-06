@@ -3685,7 +3685,7 @@ private fun BitChordApp(
                         } else when ((destination as? AppDestination.Tab)?.index ?: selectedTab) {
                             TAB_HOME -> {
                                 com.kuromusic.ui.components.AuroraBackground(
-                                    isVisible = true,
+                                    isVisible = homeHeaderStyle != com.kuromusic.data.settings.HomeHeaderStyle.TOP_GLOW_CAROUSEL,
                                     color = auroraColor,
                                     scrollOffsetProvider = {
                                         if (homeListState.firstVisibleItemIndex > 0) 1000f
@@ -3734,7 +3734,10 @@ private fun BitChordApp(
                                     listenerName = account?.name,
                                     onTopPickClick = null,
                                     onMoodClick = playMood.takeUnless { hideHomeMoods },
-                                    showFeaturedCarousel = homeHeaderStyle == com.kuromusic.data.settings.HomeHeaderStyle.TOP_GLOW_CAROUSEL,
+                                    showFeaturedCarousel = homeHeaderStyle != com.kuromusic.data.settings.HomeHeaderStyle.AURORA,
+                                    heroAuroraColor = auroraColor.takeIf {
+                                        homeHeaderStyle == com.kuromusic.data.settings.HomeHeaderStyle.HERO_AURORA
+                                    },
                                     onMoodsShowAll = { navigator.push(AppRoute.Moods) },
                                     artworkMotion = artworkMotion,
                                     replayYear = replayYearBadge,

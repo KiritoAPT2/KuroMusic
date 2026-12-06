@@ -29,7 +29,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.lazy.LazyColumn
@@ -162,6 +164,8 @@ fun HomeScreen(
     replayYear: ReplayYearBadge? = null,
     /** When true, renders the featured hero carousel at the top of Home. */
     showFeaturedCarousel: Boolean = false,
+    /** Non-null when Hero + Aurora mode is active, tinting the hero transition with Aurora glow. */
+    heroAuroraColor: Color? = null,
 ) {
     // Top Picks' pictures and motion wait for the feed — see LocalArtworkImages.
     val feedReady = state !is UiState.Loading
@@ -184,16 +188,35 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize(),
             // The heading sits higher than the other tabs' first row: pull the
             // whole feed up by [HOME_TITLE_LIFT] with it.
-            contentPadding = if (title != null) {
-                PaddingValues(
+            contentPadding = when {
+                showFeaturedCarousel -> PaddingValues(
+                    top = 0.dp,
+                    bottom = contentPadding.calculateBottomPadding(),
+                )
+                title != null -> PaddingValues(
                     top = (contentPadding.calculateTopPadding() - HOME_TITLE_LIFT).coerceAtLeast(0.dp),
                     bottom = contentPadding.calculateBottomPadding(),
                 )
-            } else {
-                contentPadding
+                else -> contentPadding
             },
         ) {
-            if (title != null) {
+            if (showFeaturedCarousel && state is UiState.Success) {
+                val featuredShelf = state.data.firstOrNull { it.items.isNotEmpty() }
+                val featuredItems = featuredShelf?.items?.take(5).orEmpty()
+                if (featuredItems.isNotEmpty()) {
+                    item(key = "featured-carousel") {
+                        HomeFeaturedCarousel(
+                            items = featuredItems,
+                            shelfTitle = featuredShelf?.title.orEmpty(),
+                            topBarClearance = contentPadding.calculateTopPadding(),
+                            replayYear = replayYear,
+                            auroraColor = heroAuroraColor,
+                            onItemClick = onItemClick,
+                            onItemLongPress = onItemLongPress,
+                        )
+                    }
+                }
+            } else if (title != null) {
                 item { HomeTitle(title, replayYear) }
             }
             if (!signedIn && onSignIn != null) {
@@ -231,25 +254,19 @@ fun HomeScreen(
                     MessageState(state.message, actionLabel = stringResource(Res.string.retry), onAction = onRetry)
                 }
                 is UiState.Success -> {
-                    if (showFeaturedCarousel) {
-                        val featuredShelf = state.data.firstOrNull { it.items.isNotEmpty() }
-                        val featuredItems = featuredShelf?.items?.take(5).orEmpty()
-                        if (featuredItems.isNotEmpty()) {
-                            item(key = "featured-carousel") {
-                                HomeFeaturedCarousel(
-                                    items = featuredItems,
-                                    shelfTitle = featuredShelf?.title.orEmpty(),
-                                    onItemClick = onItemClick,
-                                    onItemLongPress = onItemLongPress,
-                                )
-                            }
-                        }
+                    val featuredShelf = if (showFeaturedCarousel) {
+                        state.data.firstOrNull { it.items.isNotEmpty() }
+                    } else null
+                    val remainingShelves = if (featuredShelf != null) {
+                        state.data.filterNot { it === featuredShelf }
+                    } else {
+                        state.data
                     }
                     if (recentlyPlayedLoading) {
                         recentlyPlayedSkeleton()
                     }
                     itemsIndexedShelves(
-                        shelves = state.data,
+                        shelves = remainingShelves,
                         onMoodClick = onMoodClick,
                         onMoodsShowAll = onMoodsShowAll,
                         onItemClick = onItemClick,
@@ -290,29 +307,29 @@ fun HomeScreen(
 private fun HomeFeaturedCarousel(
     items: List<ShelfItem>,
     shelfTitle: String,
+    topBarClearance: Dp,
+    replayYear: ReplayYearBadge? = null,
+    auroraColor: Color? = null,
     onItemClick: (ShelfItem, String) -> Unit,
     onItemLongPress: ((ShelfItem) -> Unit)?,
 ) {
     val pagerState = rememberPagerState(pageCount = { items.size })
-    Column(
+    val heroHeight = 360.dp + topBarClearance
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 6.dp, bottom = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(bottom = 8.dp),
     ) {
         HorizontalPager(
             state = pagerState,
-            contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-            pageSpacing = 12.dp,
+            pageSpacing = 0.dp,
             modifier = Modifier.fillMaxWidth(),
         ) { page ->
             val item = items[page]
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(1.06f)
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .height(heroHeight)
                     .longPressMenuClickable(
                         onClick = { onItemClick(item, shelfTitle) },
                         onLongClick = onItemLongPress?.let { { it(item) } },
@@ -323,104 +340,139 @@ private fun HomeFeaturedCarousel(
                     model = item.thumbnailUrl?.artworkAt(CARD_ART_PX),
                     contentDescription = item.title,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                        }
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    colorStops = arrayOf(
+                                        0f to Color.Black,
+                                        0.52f to Color.Black,
+                                        0.86f to Color.Black.copy(alpha = 0.25f),
+                                        1f to Color.Transparent,
+                                    ),
+                                ),
+                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                            )
+                        },
                 )
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(
                             Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.Black.copy(alpha = 0.04f),
-                                    Color.Black.copy(alpha = 0.28f),
-                                    Color.Black.copy(alpha = 0.88f),
+                                colorStops = arrayOf(
+                                    0f to Color.Black.copy(alpha = 0.45f),
+                                    0.28f to Color.Transparent,
+                                    0.55f to Color.Black.copy(alpha = 0.22f),
+                                    1f to Color.Transparent,
                                 ),
                             ),
                         ),
                 )
-                Row(
+                if (auroraColor != null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    colorStops = arrayOf(
+                                        0f to auroraColor.copy(alpha = 0.22f),
+                                        0.38f to Color.Transparent,
+                                        0.72f to auroraColor.copy(alpha = 0.38f),
+                                        1f to Color.Transparent,
+                                    ),
+                                ),
+                            ),
+                    )
+                }
+                Column(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        .padding(horizontal = 20.dp, vertical = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        if (shelfTitle.isNotBlank()) {
-                            Text(
-                                text = shelfTitle.uppercase(),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.8.sp,
-                                ),
-                                color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = item.title,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 19.sp,
+                            text = if (shelfTitle.equals("Recientes", ignoreCase = true) ||
+                                shelfTitle.equals("Recently played", ignoreCase = true)
+                            ) "Continuar" else shelfTitle.ifBlank { "Continuar" },
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 13.sp,
                             ),
-                            color = Color.White,
+                            color = Color.White.copy(alpha = 0.85f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        item.subtitle?.takeIf { it.isNotBlank() }?.let { sub ->
-                            Text(
-                                text = sub,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.80f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                        val headline = item.subtitle?.takeIf { it.isNotBlank() }?.let { sub ->
+                            "${item.title} - $sub"
+                        } ?: item.title
+                        Text(
+                            text = headline,
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 24.sp,
+                                lineHeight = 29.sp,
+                            ),
+                            color = Color.White,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
-                    Box(
+                    Row(
                         modifier = Modifier
-                            .size(44.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary)
-                            .clickable { onItemClick(item, shelfTitle) },
-                        contentAlignment = Alignment.Center,
+                            .background(Color.White.copy(alpha = 0.68f))
+                            .clickable { onItemClick(item, shelfTitle) }
+                            .padding(horizontal = 18.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Icon(
                             imageVector = BitChordIcons.Play,
-                            contentDescription = item.title,
+                            contentDescription = null,
                             tint = Color.Black,
-                            modifier = Modifier.size(22.dp),
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = stringResource(Res.string.play),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            color = Color.Black,
                         )
                     }
                 }
             }
         }
-        if (items.size > 1) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                repeat(items.size) { idx ->
-                    val selected = pagerState.currentPage == idx
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = 3.dp)
-                            .height(5.dp)
-                            .width(if (selected) 16.dp else 5.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (selected) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
-                            ),
-                    )
-                }
+        // Floating KuroMusic logo + Replay pill at top-left over the hero
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(start = 18.dp, top = (topBarClearance - 42.dp).coerceAtLeast(16.dp)),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                painter = painterResource(Res.drawable.ic_logo),
+                contentDescription = "KuroMusic",
+                tint = Color.White,
+                modifier = Modifier.size(26.dp),
+            )
+            Text(
+                text = "KuroMusic",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+            )
+            if (replayYear != null) {
+                Spacer(Modifier.width(4.dp))
+                ReplayYearButton(replayYear, height = 22.dp)
             }
         }
     }

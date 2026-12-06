@@ -2700,20 +2700,18 @@ private fun PlayerQuickAction.localizedDescription(): String = stringResource(
 )
 
 @Composable
-private fun HomeHeaderStyle.localizedLabel(): String = stringResource(
-    when (this) {
-        HomeHeaderStyle.AURORA -> R.string.kuro_home_aurora
-        HomeHeaderStyle.TOP_GLOW_CAROUSEL -> R.string.kuro_home_top_glow
-    },
-)
+private fun HomeHeaderStyle.localizedLabel(): String = when (this) {
+    HomeHeaderStyle.AURORA -> stringResource(R.string.kuro_home_aurora)
+    HomeHeaderStyle.TOP_GLOW_CAROUSEL -> "Hero inmersivo (sin Aurora)"
+    HomeHeaderStyle.HERO_AURORA -> "Hero inmersivo + Aurora"
+}
 
 @Composable
-private fun HomeHeaderStyle.localizedDescription(): String = stringResource(
-    when (this) {
-        HomeHeaderStyle.AURORA -> R.string.kuro_home_aurora_sub
-        HomeHeaderStyle.TOP_GLOW_CAROUSEL -> R.string.kuro_home_top_glow_sub
-    },
-)
+private fun HomeHeaderStyle.localizedDescription(): String = when (this) {
+    HomeHeaderStyle.AURORA -> stringResource(R.string.kuro_home_aurora_sub)
+    HomeHeaderStyle.TOP_GLOW_CAROUSEL -> "Portada a pantalla completa con degradado limpio"
+    HomeHeaderStyle.HERO_AURORA -> "Portada a pantalla completa combinada con brillo Aurora"
+}
 
 @Composable
 private fun SongMenuStyle.localizedLabel(): String = stringResource(
