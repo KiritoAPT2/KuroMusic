@@ -208,13 +208,34 @@ fun SourcesScreen(
     // invisible to it.
     val anyLosslessSource = configs.any { it.enabled && it.isComplete && it.kind.canServeLossless }
 
+    var configuringSkin by remember { mutableStateOf<com.kuromusic.data.skin.InstalledSkinPack?>(null) }
+    val activeSkinId by com.kuromusic.data.skin.KuroSkinManager.activeSkinId.collectAsStateWithLifecycle()
+    androidx.activity.compose.BackHandler(enabled = configuringSkin != null) {
+        configuringSkin = null
+    }
+
     Column(
         modifier = modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(contentPadding),
     ) {
+        if (configuringSkin != null) {
+            SkinModuleDetailView(
+                skin = configuringSkin!!,
+                activeSkinId = activeSkinId,
+                onBack = { configuringSkin = null },
+                backTitle = "Volver a Addons y Módulos",
+            )
+            return
+        }
         SettingsPageTitle(stringResource(R.string.source))
+
+        AppearanceModulesHub(
+            onOpenSkin = { skin -> configuringSkin = skin },
+        )
+
+        Spacer(Modifier.height(8.dp))
 
         SettingsGroup(
             header = stringResource(R.string.sources_order_header),
