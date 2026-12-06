@@ -4518,7 +4518,7 @@ private fun BitChordApp(
                 }
 
                 val miniArtwork = rememberMiniAutoMixArtwork(player.song, player.queue, player.queueIndex)
-                if (glassActive) Column(
+                if (glassActive && !rememberSkinHasMiniOrBar()) Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .widthIn(max = FLOATING_BAR_MAX_WIDTH)
@@ -6945,4 +6945,17 @@ private fun AlbumPlaylistPickerHost(
             )
         },
     )
+}
+
+@Composable
+private fun rememberSkinHasMiniOrBar(): Boolean {
+    val activeSkinVisuals by com.kuromusic.data.skin.KuroSkinManager.activeSkinVisuals.collectAsStateWithLifecycle()
+    return remember(activeSkinVisuals?.manifestJson, activeSkinVisuals?.installDir, activeSkinVisuals?.settingsValues) {
+        val s = com.kuromusic.ui.skin.MochySkinSpec.parse(
+            manifestJson = activeSkinVisuals?.manifestJson,
+            installDir = activeSkinVisuals?.installDir.orEmpty(),
+            settings = activeSkinVisuals?.settingsValues.orEmpty(),
+        )
+        s != null && (s.hasMiniBlocks || s.barStyle != null)
+    }
 }

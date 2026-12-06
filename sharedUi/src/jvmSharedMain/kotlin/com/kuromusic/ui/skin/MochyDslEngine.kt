@@ -736,7 +736,7 @@ private fun MochyBlock(
     val type = obj.str("type") ?: return
     val xDp = ((obj.flt("x") ?: 0f).coerceIn(-400f, 400f)) * scale
     val yDp = ((obj.flt("y") ?: 0f).coerceIn(-400f, 400f)) * scale
-    val sizeIsFontSize = type in setOf("title", "artist", "text", "heading", "time", "lyrics")
+    val sizeIsFontSize = type in setOf("title", "artist", "album", "text", "heading", "time", "lyrics")
     val isCover = type == "cover" || type == "liveCover"
     val rawSize = if (sizeIsFontSize || isCover) null else obj.flt("size")
     val widthDp = (obj.flt("width") ?: rawSize)?.let { (it * scale).coerceAtLeast(0f) }
@@ -1013,28 +1013,56 @@ private fun MochyBlock(
 
         "path" -> {
             val d = obj.str("d").orEmpty()
-            val fill = MochyExpr.parseColor(obj.str("fill"), spec.settings, Color.White)
-            val viewBox = obj.str("viewBox")?.trim()?.split(" ")?.mapNotNull { it.toFloatOrNull() }
-            val vbW = viewBox?.getOrNull(2)?.takeIf { it > 0f } ?: 24f
-            val vbH = viewBox?.getOrNull(3)?.takeIf { it > 0f } ?: 24f
+            val strokeDp = (obj.flt("stroke") ?: 0f).coerceAtLeast(0f)
+            val strokeColor = MochyExpr.parseColorOrNull(obj.str("strokeColor"), spec.settings, state)
+            val rawFill = obj.str("fill")
+            val fillColor = when {
+                rawFill.equals("none", ignoreCase = true) -> null
+                rawFill != null -> MochyExpr.parseColorOrNull(rawFill, spec.settings, state)
+                strokeDp > 0f -> null
+                else -> Color.White
+            }
+            val viewBox = obj.str("viewBox")?.trim()?.split(' ', ',')?.mapNotNull { it.trim().toFloatOrNull() }
+            val vbW = viewBox?.getOrNull((viewBox.size - 2).coerceAtLeast(0))?.takeIf { it > 0f } ?: 24f
+            val vbH = viewBox?.lastOrNull()?.takeIf { it > 0f && viewBox.size >= 2 } ?: vbW
             val parsedPath: Path? = remember(d) {
                 if (d.isBlank()) null else runCatching { PathParser().parsePathString(d).toPath() }.getOrNull()
             }
             if (parsedPath != null) {
-                Canvas(modifier = mod) {
+                val pMod = if (widthDp == null && heightDp != null) {
+                    mod.width((heightDp * (vbW / vbH)).dp)
+                } else if (widthDp == null && heightDp == null) {
+                    mod.size((24f * scale).dp)
+                } else {
+                    mod
+                }
+                Canvas(modifier = pMod) {
                     val sx = size.width / vbW
                     val sy = size.height / vbH
                     scale(scaleX = sx, scaleY = sy, pivot = Offset.Zero) {
-                        drawPath(path = parsedPath, color = fill)
+                        fillColor?.let { drawPath(path = parsedPath, color = it) }
+                        if (strokeColor != null && strokeDp > 0f) {
+                            val sw = strokeDp.dp.toPx() / min(sx, sy).coerceAtLeast(0.001f)
+                            drawPath(
+                                path = parsedPath,
+                                color = strokeColor,
+                                style = Stroke(
+                                    width = sw,
+                                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                                    join = androidx.compose.ui.graphics.StrokeJoin.Round,
+                                ),
+                            )
+                        }
                     }
                 }
             }
         }
 
-        "title", "artist", "text", "heading" -> {
+        "title", "artist", "album", "text", "heading" -> {
             val rawText = when (type) {
                 "title" -> state.title
                 "artist" -> state.artist
+                "album" -> state.album
                 else -> obj.str("text") ?: obj.str("label") ?: ""
             }
             val resolved = MochyExpr.resolveTokens(rawText, spec.settings, state)
@@ -1342,6 +1370,84 @@ private fun MochyBlock(
                 modifier = mod,
                 fallback = {},
             )
+        }
+
+        "controls" -> {
+            val iconColor = MochyExpr.parseColorOrNull(obj.str("color"), spec.settings, state) ?: Color.White
+            val btnSize = ((obj.flt("size") ?: 48f) * scale).dp
+            Row(
+                modifier = mod.then(if (widthDp == null) Modifier.fillMaxWidth() else Modifier),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Shuffle,
+                    contentDescription = "Shuffle",
+                    tint = if (state.shuffleEnabled) state.coverColor else iconColor.copy(alpha = 0.7f),
+                    modifier = Modifier.size(btnSize * 0.55f).clickable { callbacks.onToggleShuffle() },
+                )
+                Icon(
+                    imageVector = Icons.Rounded.SkipPrevious,
+                    contentDescription = "Previous",
+                    tint = iconColor,
+                    modifier = Modifier.size(btnSize * 0.7f).clickable { callbacks.onPrevious() },
+                )
+                Box(
+                    modifier = Modifier
+                        .size(btnSize * 1.15f)
+                        .clip(CircleShape)
+                        .background(iconColor)
+                        .clickable { callbacks.onPlayPause() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        contentDescription = "Play/Pause",
+                        tint = Color.Black,
+                        modifier = Modifier.size(btnSize * 0.65f),
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Rounded.SkipNext,
+                    contentDescription = "Next",
+                    tint = iconColor,
+                    modifier = Modifier.size(btnSize * 0.7f).clickable { callbacks.onNext() },
+                )
+                Icon(
+                    imageVector = if (state.repeatMode == 2) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                    contentDescription = "Repeat",
+                    tint = if (state.repeatMode != 0) state.coverColor else iconColor.copy(alpha = 0.7f),
+                    modifier = Modifier.size(btnSize * 0.55f).clickable { callbacks.onToggleRepeat() },
+                )
+            }
+        }
+
+        "bottomBar" -> {
+            val tint = MochyExpr.parseColorOrNull(obj.str("color"), spec.settings, state) ?: Color.White.copy(alpha = 0.85f)
+            Row(
+                modifier = mod.then(if (widthDp == null) Modifier.fillMaxWidth() else Modifier).height(48.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Lyrics,
+                    contentDescription = "Lyrics",
+                    tint = tint,
+                    modifier = Modifier.size(22.dp).clickable { callbacks.onToggleLyrics() },
+                )
+                Icon(
+                    imageVector = Icons.Rounded.QueueMusic,
+                    contentDescription = "Queue",
+                    tint = tint,
+                    modifier = Modifier.size(22.dp).clickable { callbacks.onOpenQueue() },
+                )
+                Icon(
+                    imageVector = Icons.Rounded.MoreHoriz,
+                    contentDescription = "Menu",
+                    tint = tint,
+                    modifier = Modifier.size(22.dp).clickable { callbacks.onOpenMenu() },
+                )
+            }
         }
     }
 }
