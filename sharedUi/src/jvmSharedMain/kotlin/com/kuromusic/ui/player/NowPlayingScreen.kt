@@ -2830,30 +2830,8 @@ fun NowPlayingScreen(
                         if (onOpenCustomize != null && !lyricsOpen && !queueOpen) {
                             detectTapGestures(onLongPress = { onOpenCustomize() })
                         }
-                    }
-                    .background(Color.Black),
+                    },
             ) {
-                // Three themes, one rule between them: a full-screen Spotify Canvas
-                // is its own backdrop until a panel opens.
-                //
-                // Simple: the blurred still cover the lyrics and queue use, under the
-                // main player as well — square or portrait clip, or still art. The
-                // banner and the clip each feather their own bottom edge into it.
-                // It is one image blurred once per song off the main thread, so
-                // nothing here is re-blurred while the player opens, closes or
-                // collapses, or while a clip plays over it.
-                //
-                // Legacy mesh is the whole backdrop on every page, so the lyrics and
-                // queue panels must not crossfade the blurred artwork over it.
-                //
-                // Default: the artwork's own mesh under the main player, with the
-                // blurred cover fading in over it for the lyrics and queue, which
-                // have no sleeve for a mesh to carry on from.
-                val legacyMeshBackdrop = !tabletArtworkBackdrop && !spotifyCanvasPresentation &&
-                    playerTheme == PlayerTheme.LEGACY
-                val artworkMeshBackdrop = !tabletArtworkBackdrop && playerTheme == PlayerTheme.DEFAULT
-                val oledBackdrop = !tabletArtworkBackdrop && !spotifyCanvasPresentation &&
-                    playerTheme == PlayerTheme.OLED
                 val mochySpec = com.kuromusic.ui.skin.rememberMochySkinSpec(skinVisuals)
                 if (mochySpec?.hasPlayerBlocks == true && !lyricsOpen && !queueOpen) {
                     var mediaVolume by remember { androidx.compose.runtime.mutableFloatStateOf(PlayerSettings.getMediaVolume()) }
@@ -2935,7 +2913,18 @@ fun NowPlayingScreen(
                             },
                         )
                     }
-                    Box(modifier = Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                val prog = p().coerceIn(0f, 1f)
+                                alpha = (1f - prog * 0.9f).coerceIn(0f, 1f)
+                                if (prog > 0.005f) {
+                                    shape = RoundedCornerShape((prog * 28f).coerceIn(0f, 28f).dp)
+                                    clip = true
+                                }
+                            },
+                    ) {
                         com.kuromusic.ui.skin.MochyPlayerView(
                             spec = mochySpec,
                             state = mochyState,
@@ -2952,6 +2941,12 @@ fun NowPlayingScreen(
                         )
                     }
                 } else {
+                val legacyMeshBackdrop = !tabletArtworkBackdrop && !spotifyCanvasPresentation &&
+                    playerTheme == PlayerTheme.LEGACY
+                val artworkMeshBackdrop = !tabletArtworkBackdrop && playerTheme == PlayerTheme.DEFAULT
+                val oledBackdrop = !tabletArtworkBackdrop && !spotifyCanvasPresentation &&
+                    playerTheme == PlayerTheme.OLED
+                Box(Modifier.fillMaxSize().background(Color.Black)) {
                 skinVisuals?.let { visuals ->
                     if (!visuals.backgroundImagePath.isNullOrBlank()) {
                         coil3.compose.AsyncImage(
@@ -5173,6 +5168,7 @@ fun NowPlayingScreen(
                     }
                     }
                     }
+                }
                 }
                 }
             }

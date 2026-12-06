@@ -514,9 +514,10 @@ fun MochyPlayerView(
                     .padding(
                         start = spec.playerPaddingDp.dp,
                         end = spec.playerPaddingDp.dp,
-                        top = 48.dp,
+                        top = 32.dp,
                         bottom = 16.dp,
                     ),
+                verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 spec.playerBlocks.forEach { elem ->
