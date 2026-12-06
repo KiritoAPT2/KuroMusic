@@ -14,6 +14,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.platform.LocalDensity
+
+private data class AgslUniformDecl(val type: String, val name: String)
+
+private val UNIFORM_REGEX = Regex("""uniform\s+(float[234]?|int[234]?|half[234]?|shader)\s+([A-Za-z_][A-Za-z0-9_]*)\s*;""")
 
 @Composable
 actual fun MochyShaderBox(
@@ -26,6 +31,16 @@ actual fun MochyShaderBox(
         fallback()
         return
     }
+    // Shaders that sample an input `uniform shader content` cannot be drawn standalone via ShaderBrush.
+    val decls = remember(shaderCode) {
+        UNIFORM_REGEX.findAll(shaderCode).map { m ->
+            AgslUniformDecl(m.groupValues[1], m.groupValues[2])
+        }.toList()
+    }
+    if (decls.any { it.type == "shader" }) {
+        fallback()
+        return
+    }
     val compiled = remember(shaderCode) {
         runCatching { RuntimeShader(shaderCode) }.getOrNull()
     }
@@ -33,6 +48,7 @@ actual fun MochyShaderBox(
         fallback()
         return
     }
+    val densityPx = LocalDensity.current.density
     val transition = rememberInfiniteTransition(label = "mochy_agsl_time")
     val timeSec by transition.animateFloat(
         initialValue = 0f,
@@ -44,21 +60,36 @@ actual fun MochyShaderBox(
         label = "mochy_agsl_u_time",
     )
     Canvas(modifier = modifier) {
-        val ok = runCatching {
-            runCatching { compiled.setFloatUniform("resolution", size.width, size.height) }
-            runCatching { compiled.setFloatUniform("iResolution", size.width, size.height) }
-            runCatching { compiled.setFloatUniform("uResolution", size.width, size.height) }
-            runCatching { compiled.setFloatUniform("time", timeSec) }
-            runCatching { compiled.setFloatUniform("iTime", timeSec) }
-            runCatching { compiled.setFloatUniform("uTime", timeSec) }
-            uniforms.forEach { (k, v) ->
-                runCatching { compiled.setFloatUniform(k, v) }
+        if (size.width <= 1f || size.height <= 1f) return@Canvas
+        val ready = runCatching {
+            decls.forEach { d ->
+                when (d.type) {
+                    "float", "half" -> {
+                        val v = uniforms[d.name] ?: when (d.name) {
+                            "time", "iTime", "uTime" -> timeSec
+                            "density" -> densityPx
+                            "playing", "intensity", "zoom" -> 1f
+                            "bass", "mid", "treble", "level" -> 0.35f
+                            else -> 0f
+                        }
+                        compiled.setFloatUniform(d.name, v)
+                    }
+                    "float2", "half2" -> {
+                        when (d.name) {
+                            "size", "resolution", "iResolution", "uResolution" ->
+                                compiled.setFloatUniform(d.name, size.width, size.height)
+                            else -> compiled.setFloatUniform(d.name, 0f, 0f)
+                        }
+                    }
+                    "float3", "half3" -> compiled.setFloatUniform(d.name, 0f, 0f, 0f)
+                    "float4", "half4" -> compiled.setFloatUniform(d.name, 1f, 0.35f, 0.12f, 0.35f)
+                    "int" -> compiled.setIntUniform(d.name, uniforms[d.name]?.toInt() ?: 0)
+                }
             }
-            drawRect(brush = ShaderBrush(compiled))
-        }.isSuccess
-        if (!ok) {
-            // If a uniform mismatch happens at draw time, avoid crashing the frame.
+            ShaderBrush(compiled)
+        }.getOrNull() ?: return@Canvas
+        runCatching {
+            drawRect(brush = ready)
         }
     }
 }
-

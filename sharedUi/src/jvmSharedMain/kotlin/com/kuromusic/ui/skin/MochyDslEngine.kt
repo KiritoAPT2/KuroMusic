@@ -76,6 +76,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -189,6 +190,8 @@ data class MochySkinSpec(
     val miniBlocks: JsonArray,
     val barStyle: MochyBarStyle?,
     val fontFamily: FontFamily?,
+    val homeBackgroundImagePath: String? = null,
+    val homeBackgroundDim: Float = 0.45f,
 ) {
     val hasPlayerBlocks: Boolean get() = playerBlocks.isNotEmpty()
     val hasMiniBlocks: Boolean get() = miniBlocks.isNotEmpty()
@@ -254,6 +257,24 @@ data class MochySkinSpec(
                 null
             }
 
+            val homePage = (root["pages"] as? JsonArray)
+                ?.mapNotNull { it as? JsonObject }
+                ?.firstOrNull { pageObj ->
+                    val replaces = (pageObj["replaces"] as? JsonArray)
+                        ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                        .orEmpty()
+                    replaces.any { it.equals("home", ignoreCase = true) } &&
+                        MochyExpr.evalWhen(pageObj.str("when"), settings, MochyRuntimeState())
+                }
+            val homeBgObj = homePage?.get("background") as? JsonObject
+            val homeBgRel = homeBgObj?.str("image")
+            val homeBgAbs = if (!homeBgRel.isNullOrBlank() && installDir.isNotBlank()) {
+                File(installDir, homeBgRel.trimStart('/', '\\')).takeIf { it.exists() && it.isFile }?.absolutePath
+            } else {
+                null
+            }
+            val homeBgDim = (homeBgObj?.flt("dim") ?: 0.45f).coerceIn(0f, 1f)
+
             return MochySkinSpec(
                 id = id,
                 name = name,
@@ -267,6 +288,8 @@ data class MochySkinSpec(
                 miniBlocks = miniBlocks,
                 barStyle = barStyle,
                 fontFamily = fontFamily,
+                homeBackgroundImagePath = homeBgAbs,
+                homeBackgroundDim = homeBgDim,
             )
         }
     }
@@ -437,6 +460,7 @@ fun MochyMiniPlayerView(
         }
         Row(
             modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy((8 * scale).dp),
             verticalAlignment = vAlign,
         ) {
             spec.miniBlocks.forEach { elem ->
@@ -607,7 +631,7 @@ private fun RowScope.MochyBlockInRow(
     }
     val w = obj.flt("width")
     val mod = if (w == null && (obj.str("type") == "stack" || obj.str("type") == "column")) {
-        Modifier.weight(1f)
+        Modifier.weight(1f).fillMaxHeight()
     } else {
         Modifier
     }
@@ -638,8 +662,8 @@ private fun MochyBlock(
     val type = obj.str("type") ?: return
     val xDp = (obj.flt("x") ?: 0f) * scale
     val yDp = (obj.flt("y") ?: 0f) * scale
-    val widthDp = (obj.flt("width") ?: obj.flt("size"))?.let { it * scale }
-    val heightDp = (obj.flt("height") ?: obj.flt("size"))?.let { it * scale }
+    val widthDp = (obj.flt("width") ?: obj.flt("size"))?.let { (it * scale).coerceAtLeast(0f) }
+    val heightDp = (obj.flt("height") ?: obj.flt("size"))?.let { (it * scale).coerceAtLeast(0f) }
     val alpha = (obj.flt("opacity") ?: obj.flt("alpha") ?: 1f).coerceIn(0f, 1f)
     val rotateDeg = obj.flt("rotate") ?: 0f
     val scaleFactor = obj.flt("scale") ?: 1f
@@ -834,17 +858,19 @@ private fun MochyBlock(
             val file = spec.resolveFile(rawImg)
             val fallbackFile = spec.resolveFile(fallbackRel)
             val model: Any? = file ?: rawImg.takeIf { it.startsWith("http") } ?: fallbackFile
-            val cornerDp = ((obj.flt("corner") ?: 0f) * scale).dp
+            val cornerDp = ((obj.flt("corner") ?: 0f).coerceAtLeast(0f) * scale).dp
             val fit = when (obj.str("fit")?.lowercase()) {
-                "contain", "inside" -> ContentScale.Fit
+                "contain", "inside", "fit" -> ContentScale.Fit
                 "fill" -> ContentScale.FillBounds
                 else -> ContentScale.Crop
             }
+            val tintColor = MochyExpr.parseColorOrNull(obj.str("tint"), spec.settings)
             if (model != null) {
                 AsyncImage(
                     model = model,
                     contentDescription = null,
                     contentScale = fit,
+                    colorFilter = tintColor?.let { ColorFilter.tint(it) },
                     modifier = mod.then(if (cornerDp > 0.dp) Modifier.clip(RoundedCornerShape(cornerDp)) else Modifier),
                 )
             }
