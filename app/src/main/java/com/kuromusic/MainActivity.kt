@@ -5141,6 +5141,13 @@ private fun BitChordApp(
                 // keys reach it rather than the activity.
                 DacVolumeKeys()
                 DisposableEffect(sheetWindow, reducePlayerMotion) {
+                    sheetWindow?.let { w ->
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            w.isNavigationBarContrastEnforced = false
+                        }
+                        @Suppress("DEPRECATION")
+                        w.navigationBarColor = android.graphics.Color.TRANSPARENT
+                    }
                     if (!reducePlayerMotion) playerSheetMotion.attachWindow(sheetWindow)
                     onDispose { }
                 }
