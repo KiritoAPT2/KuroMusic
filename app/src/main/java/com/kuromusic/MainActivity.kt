@@ -258,6 +258,7 @@ import com.kuromusic.ui.components.ConfirmationAlert
 import com.kuromusic.ui.components.InfoAlert
 import com.kuromusic.ui.components.DownloadManagerPage
 import com.kuromusic.ui.components.PlaylistPickerSheet
+import com.kuromusic.ui.components.PlayerCustomizeOverlay
 import com.kuromusic.ui.components.QueuePlaylistPicker
 import com.kuromusic.ui.components.ReorderPlaylistPage
 import com.kuromusic.ui.components.LongPressOrigin
@@ -761,6 +762,10 @@ private fun BitChordApp(
      * question has to be answered by whoever opened the menu.
      */
     var menuFromPlayer by remember { mutableStateOf(false) }
+    /** Whether the player's track menu should jump straight into the sleep timer picker. */
+    var menuStartOnSleepTimer by remember { mutableStateOf(false) }
+    /** Live in-player customization section opened by long-pressing the player. */
+    var playerEditSection by remember { mutableStateOf(com.kuromusic.data.settings.PlayerEditSection.NONE) }
     /** Whether the track menu was opened from a row in the player's queue. */
     var menuFromQueue by remember { mutableStateOf(false) }
     /** Whether the track menu was opened from the History screen. */
@@ -2820,6 +2825,41 @@ private fun BitChordApp(
             onToggleDownload = {
                 toggleSongDownload(context, scope, song, savedDownloads, startDownload)
             },
+            onAddToPlaylist = {
+                if (song.localUri != null && (song.videoId.startsWith("content://") || song.videoId.startsWith("file://"))) {
+                    offlinePlaylistTarget = song
+                } else {
+                    viewModel.loadPlaylists()
+                    playlistTarget = song
+                }
+            },
+            onShareSong = if (song.videoId.isNotBlank() && song.localUri == null) {
+                {
+                    val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(
+                            android.content.Intent.EXTRA_TEXT,
+                            "${song.title} — ${song.artist}\nhttps://music.youtube.com/watch?v=${song.videoId}",
+                        )
+                    }
+                    context.startActivity(android.content.Intent.createChooser(shareIntent, null))
+                }
+            } else {
+                null
+            },
+            onOpenSleepTimer = {
+                menuFromQueue = false
+                menuFromPlayer = true
+                menuStartOnSleepTimer = true
+                songMenuOrigin = null
+                songMenuAnchor = MenuAnchor.consume()
+                songActions = song
+                if (!AppSettings.reduceDynamicBlur.value && !playerLiveCanvas) playerBackdrop.capture()
+            },
+            onOpenCustomize = {
+                playerEditSection = com.kuromusic.data.settings.PlayerEditSection.SKINS
+            },
+            editSection = playerEditSection,
             // The service owns both the queue and the Shuffle state. Keeping
             // the toggle on that side prevents the UI from changing the icon
             // before its asynchronous reorder command has actually landed.
@@ -4985,6 +5025,8 @@ private fun BitChordApp(
                 } else {
                     null
                 },
+                initialSleepTimer = fromPlayer && !fromQueue && menuStartOnSleepTimer,
+                onDismissSleepTimer = { songActions = null },
             )
         }
         // ---- Now Playing ----
@@ -5069,7 +5111,28 @@ private fun BitChordApp(
                 // Keeps a sheet still "settling" after a lyrics or queue
                 // scroll from taking the next touch meant for that list.
                 // See [PlayerSheetMotion.attachWindow].
-                val sheetWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+                val sheetView = LocalView.current
+                val sheetWindow = (sheetView.parent as? DialogWindowProvider)?.window
+                // Hide the status bar (clock, WiFi, battery) while the expanded
+                // player is open for an immersive edge-to-edge presentation.
+                DisposableEffect(sheetWindow, sheetView, playerShowing) {
+                    if (sheetWindow != null) {
+                        val insetsController = androidx.core.view.WindowCompat.getInsetsController(sheetWindow, sheetView)
+                        if (playerShowing) {
+                            insetsController.systemBarsBehavior =
+                                androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                            insetsController.hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+                        } else {
+                            insetsController.show(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+                        }
+                    }
+                    onDispose {
+                        if (sheetWindow != null) {
+                            androidx.core.view.WindowCompat.getInsetsController(sheetWindow, sheetView)
+                                .show(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+                        }
+                    }
+                }
                 // The player's window holds focus while it is up, so the volume
                 // keys reach it rather than the activity.
                 DacVolumeKeys()
@@ -5164,6 +5227,11 @@ private fun BitChordApp(
                     ) { song ->
                         songMenuBody(song)
                     }
+                    PlayerCustomizeOverlay(
+                        selectedSection = playerEditSection,
+                        onSelectSection = { playerEditSection = it },
+                        onDismiss = { playerEditSection = com.kuromusic.data.settings.PlayerEditSection.NONE },
+                    )
                 }
             }
         }
@@ -5272,6 +5340,7 @@ private fun BitChordApp(
                     songMenuAnchor = null
                     menuFromQueue = false
                     menuFromHistory = false
+                    menuStartOnSleepTimer = false
                 }
             }
         }
@@ -5336,31 +5405,14 @@ private fun BitChordApp(
         }
 
         albumPlaylistTarget?.let { target ->
-            PlaylistPickerSheet(
+            AlbumPlaylistPickerHost(
+                title = target.title,
+                songs = target.songs,
                 playlists = playlists,
                 loading = playlistsLoading,
-                song = target.songs.firstOrNull(),
-                headerTitle = target.title,
+                viewModel = viewModel,
                 onDismiss = { albumPlaylistTarget = null },
-                onAdd = { picked ->
-                    viewModel.addSongsToPlaylists(picked, target.songs) { added, alreadyThere, failed ->
-                        showQueueNotice(
-                            when {
-                                added > 0 -> context.getString(R.string.song_added_to_playlist)
-                                alreadyThere > 0 && failed == 0 -> context.getString(R.string.song_already_in_playlist)
-                                else -> context.getString(R.string.failed)
-                            },
-                        )
-                    }
-                },
-                onCreate = { title, privacy ->
-                    viewModel.createPlaylistWithVideoIds(
-                        title = title,
-                        privacy = privacy,
-                        videoIds = target.songs.map { it.videoId },
-                        songs = target.songs,
-                    )
-                },
+                onNotice = showQueueNotice,
             )
         }
 
@@ -6850,4 +6902,43 @@ private fun ScrobbleLoginOverlays(
             onDismiss = { if (!lastfmLoading) onDismissLastfm() },
         )
     }
+}
+
+@Composable
+private fun AlbumPlaylistPickerHost(
+    title: String,
+    songs: List<Song>,
+    playlists: List<UserPlaylist>,
+    loading: Boolean,
+    viewModel: MainViewModel,
+    onDismiss: () -> Unit,
+    onNotice: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    PlaylistPickerSheet(
+        playlists = playlists,
+        loading = loading,
+        song = songs.firstOrNull(),
+        headerTitle = title,
+        onDismiss = onDismiss,
+        onAdd = { picked ->
+            viewModel.addSongsToPlaylists(picked, songs) { added, alreadyThere, failed ->
+                onNotice(
+                    when {
+                        added > 0 -> context.getString(R.string.song_added_to_playlist)
+                        alreadyThere > 0 && failed == 0 -> context.getString(R.string.song_already_in_playlist)
+                        else -> context.getString(R.string.failed)
+                    },
+                )
+            }
+        },
+        onCreate = { playlistTitle, privacy ->
+            viewModel.createPlaylistWithVideoIds(
+                title = playlistTitle,
+                privacy = privacy,
+                videoIds = songs.map { it.videoId },
+                songs = songs,
+            )
+        },
+    )
 }
