@@ -105,6 +105,7 @@ import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.intOrNull
 import java.io.File
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -228,7 +229,12 @@ data class MochySkinSpec(
             val playerObj = root["player"] as? JsonObject
             val designWidth = playerObj?.flt("designWidth") ?: 392f
             val padding = playerObj?.flt("padding") ?: 0f
-            val bg = (playerObj?.get("background") as? JsonArray) ?: JsonArray(emptyList())
+            val bgElem = playerObj?.get("background")
+            val bg = when (bgElem) {
+                is JsonArray -> bgElem
+                is JsonObject -> JsonArray(listOf(bgElem))
+                else -> JsonArray(emptyList())
+            }
             val blocks = (playerObj?.get("blocks") as? JsonArray) ?: JsonArray(emptyList())
 
             val miniObj = root["mini"] as? JsonObject
@@ -438,7 +444,16 @@ fun MochyPlayerView(
             spec.playerBlocks.forEach { elem ->
                 val obj = elem as? JsonObject ?: return@forEach
                 if (MochyExpr.evalWhen(obj.str("when"), spec.settings, state)) {
-                    MochyBlockInColumn(obj, spec, state, callbacks, scale)
+                    val fillSingleStack = spec.playerBlocks.size == 1 &&
+                        obj.str("type") == "stack" &&
+                        obj.flt("height") == null
+                    if (fillSingleStack) {
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                            MochyBlock(obj, spec, state, callbacks, scale, Modifier.fillMaxSize())
+                        }
+                    } else {
+                        MochyBlockInColumn(obj, spec, state, callbacks, scale)
+                    }
                 }
             }
         }
@@ -662,8 +677,9 @@ private fun MochyBlock(
     val type = obj.str("type") ?: return
     val xDp = (obj.flt("x") ?: 0f) * scale
     val yDp = (obj.flt("y") ?: 0f) * scale
-    val widthDp = (obj.flt("width") ?: obj.flt("size"))?.let { (it * scale).coerceAtLeast(0f) }
-    val heightDp = (obj.flt("height") ?: obj.flt("size"))?.let { (it * scale).coerceAtLeast(0f) }
+    val sizeIsFontSize = type in setOf("title", "artist", "text", "heading", "time", "lyrics")
+    val widthDp = (obj.flt("width") ?: if (sizeIsFontSize) null else obj.flt("size"))?.let { (it * scale).coerceAtLeast(0f) }
+    val heightDp = (obj.flt("height") ?: if (sizeIsFontSize) null else obj.flt("size"))?.let { (it * scale).coerceAtLeast(0f) }
     val alpha = (obj.flt("opacity") ?: obj.flt("alpha") ?: 1f).coerceIn(0f, 1f)
     val rotateDeg = obj.flt("rotate") ?: 0f
     val scaleFactor = obj.flt("scale") ?: 1f
@@ -768,10 +784,11 @@ private fun MochyBlock(
             if (padDp > 0.dp) {
                 boxMod = boxMod.padding(padDp)
             }
+            val centerSingle = padDp == 0.dp && blocks.size == 1 && heightDp != null
             Column(
                 modifier = boxMod,
-                verticalArrangement = Arrangement.spacedBy(gapDp),
-                horizontalAlignment = Alignment.Start,
+                verticalArrangement = if (centerSingle) Arrangement.Center else Arrangement.spacedBy(gapDp),
+                horizontalAlignment = if (centerSingle) Alignment.CenterHorizontally else Alignment.Start,
             ) {
                 blocks.forEach { elem ->
                     val child = elem as? JsonObject ?: return@forEach
@@ -1055,7 +1072,10 @@ private fun MochyBlock(
                 }
             }
             Column(
-                modifier = mod.clickable { callbacks.onToggleLyrics() },
+                modifier = mod
+                    .then(if (widthDp == null) Modifier.fillMaxWidth() else Modifier)
+                    .padding(horizontal = (16 * scale).dp, vertical = (12 * scale).dp)
+                    .clickable { callbacks.onToggleLyrics() },
                 verticalArrangement = Arrangement.spacedBy(gapDp),
             ) {
                 if (lines.isEmpty()) {
@@ -1125,6 +1145,7 @@ private fun MochyBlock(
         "visualizer", "beat" -> {
             val color = MochyExpr.parseColor(obj.str("color"), spec.settings, MaterialTheme.colorScheme.primary)
             val count = (obj.int("count") ?: 18).coerceIn(6, 48)
+            val isRing = obj.str("style").equals("ring", ignoreCase = true)
             val transition = rememberInfiniteTransition(label = "mochy_vis")
             val phase by transition.animateFloat(
                 initialValue = 0f,
@@ -1136,21 +1157,46 @@ private fun MochyBlock(
                 label = "mochy_vis_phase",
             )
             Canvas(modifier = mod.then(if (widthDp == null) Modifier.fillMaxWidth() else Modifier)) {
-                val barW = (size.width / (count * 1.6f)).coerceAtLeast(2.dp.toPx())
-                val step = size.width / count
-                for (i in 0 until count) {
-                    val amp = if (state.isPlaying) {
-                        (0.30f + 0.65f * abs(sin(phase + i * 0.55f)))
-                    } else {
-                        0.20f
+                if (isRing) {
+                    val cx = size.width / 2f
+                    val cy = size.height / 2f
+                    val baseR = (min(size.width, size.height) / 2f) * 0.72f
+                    val strokeW = 3.dp.toPx()
+                    for (i in 0 until count) {
+                        val angle = (i.toFloat() / count.toFloat()) * 6.2831853f
+                        val amp = if (state.isPlaying) {
+                            (0.35f + 0.65f * abs(sin(phase + i * 0.55f)))
+                        } else {
+                            0.30f
+                        }
+                        val len = (10.dp.toPx() * amp).coerceAtLeast(3.dp.toPx())
+                        val cosA = cos(angle)
+                        val sinA = sin(angle)
+                        drawLine(
+                            color = color,
+                            start = Offset(cx + baseR * cosA, cy + baseR * sinA),
+                            end = Offset(cx + (baseR + len) * cosA, cy + (baseR + len) * sinA),
+                            strokeWidth = strokeW,
+                            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                        )
                     }
-                    val h = (size.height * amp).coerceAtLeast(3.dp.toPx())
-                    drawRoundRect(
-                        color = color,
-                        topLeft = Offset(i * step + (step - barW) / 2f, (size.height - h) / 2f),
-                        size = Size(barW, h),
-                        cornerRadius = CornerRadius(barW / 2f, barW / 2f),
-                    )
+                } else {
+                    val barW = (size.width / (count * 1.6f)).coerceAtLeast(2.dp.toPx())
+                    val step = size.width / count
+                    for (i in 0 until count) {
+                        val amp = if (state.isPlaying) {
+                            (0.30f + 0.65f * abs(sin(phase + i * 0.55f)))
+                        } else {
+                            0.20f
+                        }
+                        val h = (size.height * amp).coerceAtLeast(3.dp.toPx())
+                        drawRoundRect(
+                            color = color,
+                            topLeft = Offset(i * step + (step - barW) / 2f, (size.height - h) / 2f),
+                            size = Size(barW, h),
+                            cornerRadius = CornerRadius(barW / 2f, barW / 2f),
+                        )
+                    }
                 }
             }
         }
