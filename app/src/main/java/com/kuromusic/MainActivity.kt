@@ -6950,12 +6950,6 @@ private fun AlbumPlaylistPickerHost(
 @Composable
 private fun rememberSkinHasMiniOrBar(): Boolean {
     val activeSkinVisuals by com.kuromusic.data.skin.KuroSkinManager.activeSkinVisuals.collectAsStateWithLifecycle()
-    return remember(activeSkinVisuals?.manifestJson, activeSkinVisuals?.installDir, activeSkinVisuals?.settingsValues) {
-        val s = com.kuromusic.ui.skin.MochySkinSpec.parse(
-            manifestJson = activeSkinVisuals?.manifestJson,
-            installDir = activeSkinVisuals?.installDir.orEmpty(),
-            settings = activeSkinVisuals?.settingsValues.orEmpty(),
-        )
-        s != null && (s.hasMiniBlocks || s.barStyle != null)
-    }
+    val s = com.kuromusic.ui.skin.rememberMochySkinSpec(activeSkinVisuals)
+    return s != null && (s.hasMiniBlocks || s.barStyle != null)
 }

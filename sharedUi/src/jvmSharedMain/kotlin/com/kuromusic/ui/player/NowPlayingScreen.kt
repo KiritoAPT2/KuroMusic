@@ -2854,13 +2854,7 @@ fun NowPlayingScreen(
                 val artworkMeshBackdrop = !tabletArtworkBackdrop && playerTheme == PlayerTheme.DEFAULT
                 val oledBackdrop = !tabletArtworkBackdrop && !spotifyCanvasPresentation &&
                     playerTheme == PlayerTheme.OLED
-                val mochySpec = remember(skinVisuals?.manifestJson, skinVisuals?.installDir, skinVisuals?.settingsValues) {
-                    com.kuromusic.ui.skin.MochySkinSpec.parse(
-                        manifestJson = skinVisuals?.manifestJson,
-                        installDir = skinVisuals?.installDir.orEmpty(),
-                        settings = skinVisuals?.settingsValues.orEmpty(),
-                    )
-                }
+                val mochySpec = com.kuromusic.ui.skin.rememberMochySkinSpec(skinVisuals)
                 if (mochySpec?.hasPlayerBlocks == true && !lyricsOpen && !queueOpen) {
                     val posMs = position.positionMs
                     val mochyLyrics = remember(lyrics, posMs) {

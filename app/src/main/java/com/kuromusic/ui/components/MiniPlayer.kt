@@ -389,13 +389,7 @@ fun MiniPlayer(
     val haptics = rememberHaptics()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val skinVisuals by com.kuromusic.data.skin.KuroSkinManager.activeSkinVisuals.collectAsStateWithLifecycle()
-    val mochySpec = remember(skinVisuals?.manifestJson, skinVisuals?.installDir, skinVisuals?.settingsValues) {
-        com.kuromusic.ui.skin.MochySkinSpec.parse(
-            manifestJson = skinVisuals?.manifestJson,
-            installDir = skinVisuals?.installDir.orEmpty(),
-            settings = skinVisuals?.settingsValues.orEmpty(),
-        )
-    }
+    val mochySpec = com.kuromusic.ui.skin.rememberMochySkinSpec(skinVisuals)
     val mochyBar = mochySpec?.barStyle
     val nextMotion = rememberPlayerSkipMotion(active = animationsActive, reduceMotion = reduceAnimation)
     val playPauseMotion = rememberPlayerPlayPauseMotion(
