@@ -188,9 +188,13 @@ fun SongActionsMenu(
     resolvingLinks: Boolean = false,
     /** Queue rows already belong to the queue, so hide its insertion actions. */
     fromQueue: Boolean = false,
+    /** Open directly on the Sleep Timer picker instead of the main action menu. */
+    initialSleepTimer: Boolean = false,
+    /** Called when backing out from [initialSleepTimer] to close the popover directly. */
+    onDismissSleepTimer: (() -> Unit)? = null,
 ) {
     var showingSongInfo by remember(song.videoId) { mutableStateOf(false) }
-    var pickingSleepTimer by remember { mutableStateOf(false) }
+    var pickingSleepTimer by remember(initialSleepTimer) { mutableStateOf(initialSleepTimer) }
     // A menu has no pages to swap, so Song Info opens as a dialog.
     if (showingSongInfo) SongInfoDialog(song) { showingSongInfo = false }
     // Neutral rather than the sleeve's colours: the panel floats over the page
@@ -431,7 +435,16 @@ fun SongActionsMenu(
             // The player's menu has the sleep timer, and swaps its rows for
             // the picker in place.
             if (pickingSleepTimer) {
-                SleepTimerPicker(palette = palette, onBack = { pickingSleepTimer = false })
+                SleepTimerPicker(
+                    palette = palette,
+                    onBack = {
+                        if (initialSleepTimer && onDismissSleepTimer != null) {
+                            onDismissSleepTimer()
+                        } else {
+                            pickingSleepTimer = false
+                        }
+                    },
+                )
             } else if (menuStyle == SongMenuStyle.GRID) {
                 SongActionsGridMenu(
                     song = song,

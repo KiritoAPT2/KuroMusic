@@ -39,6 +39,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -64,12 +65,20 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.IosShare
+import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -169,7 +178,11 @@ import com.kuromusic.data.canvas.CanvasSource
 import com.kuromusic.data.lyrics.LyricLine
 import com.kuromusic.data.lyrics.LyricsSource
 import com.kuromusic.data.settings.LastPlayerScreen
+import com.kuromusic.data.settings.PlayerBottomBarStyle
 import com.kuromusic.data.settings.PlayerCoverStyle
+import com.kuromusic.data.settings.PlayerEditSection
+import com.kuromusic.data.settings.PlayerLayoutStyle
+import com.kuromusic.data.settings.PlayerQuickAction
 import com.kuromusic.data.settings.PlayerTheme
 import kotlinx.coroutines.isActive
 import com.kuromusic.data.model.LikeStatus
@@ -888,6 +901,11 @@ fun NowPlayingScreen(
     showDownloadButton: Boolean = false,
     isDownloaded: Boolean = false,
     onToggleDownload: (() -> Unit)? = null,
+    onAddToPlaylist: (() -> Unit)? = null,
+    onShareSong: (() -> Unit)? = null,
+    onOpenSleepTimer: (() -> Unit)? = null,
+    onOpenCustomize: (() -> Unit)? = null,
+    editSection: PlayerEditSection = PlayerEditSection.NONE,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
@@ -1166,6 +1184,56 @@ fun NowPlayingScreen(
     // What the main player stands on — see [PlayerTheme].
     val playerTheme by PlayerSettings.playerTheme.collectAsStateWithLifecycle()
     val playerCoverStyle by PlayerSettings.playerCoverStyle.collectAsStateWithLifecycle()
+    val playerQuickAction by PlayerSettings.playerQuickAction.collectAsStateWithLifecycle()
+    val bottomBarStyle by PlayerSettings.playerBottomBarStyle.collectAsStateWithLifecycle()
+    val playerLayoutStyle by PlayerSettings.playerLayoutStyle.collectAsStateWithLifecycle()
+    val coverCornerRadiusDp by PlayerSettings.coverCornerRadiusDp.collectAsStateWithLifecycle()
+    var studioSize by remember { mutableStateOf(IntSize.Zero) }
+    var studioRootOrigin by remember { mutableStateOf(Offset.Zero) }
+    var studioCoverCenter by remember { mutableStateOf<Offset?>(null) }
+    var studioSeekBarCenter by remember { mutableStateOf<Offset?>(null) }
+    var studioControlsCenter by remember { mutableStateOf<Offset?>(null) }
+    var studioBottomBarCenter by remember { mutableStateOf<Offset?>(null) }
+    var studioQuickActionCenter by remember { mutableStateOf<Offset?>(null) }
+    val studioTargetZoom = when (editSection) {
+        PlayerEditSection.NONE -> 1f
+        PlayerEditSection.SKINS, PlayerEditSection.BACKGROUND -> 0.64f
+        PlayerEditSection.COVER -> 0.94f
+        PlayerEditSection.SEEKBAR -> 1.45f
+        PlayerEditSection.CONTROLS -> 1.42f
+        PlayerEditSection.BOTTOM_BAR -> 1.38f
+        PlayerEditSection.QUICK_ACTION -> 1.55f
+    }
+    val studioW = studioSize.width.toFloat().coerceAtLeast(1f)
+    val studioH = studioSize.height.toFloat().coerceAtLeast(1f)
+    val studioAnchor = when (editSection) {
+        PlayerEditSection.COVER -> studioCoverCenter ?: Offset(studioW * 0.5f, studioH * 0.34f)
+        PlayerEditSection.SEEKBAR -> studioSeekBarCenter ?: Offset(studioW * 0.5f, studioH * 0.67f)
+        PlayerEditSection.CONTROLS -> studioControlsCenter ?: Offset(studioW * 0.5f, studioH * 0.77f)
+        PlayerEditSection.BOTTOM_BAR -> studioBottomBarCenter ?: Offset(studioW * 0.5f, studioH * 0.88f)
+        PlayerEditSection.QUICK_ACTION -> studioQuickActionCenter ?: Offset(studioW * 0.80f, studioH * 0.58f)
+        else -> Offset(studioW * 0.5f, studioH * 0.50f)
+    }
+    val studioViewportTarget = when (editSection) {
+        PlayerEditSection.NONE -> Offset(studioW * 0.5f, studioH * 0.50f)
+        PlayerEditSection.SKINS, PlayerEditSection.BACKGROUND -> Offset(studioW * 0.5f, studioH * 0.45f)
+        else -> Offset(studioW * 0.5f, studioH * 0.34f)
+    }
+    val studioCamScale by animateFloatAsState(
+        targetValue = studioTargetZoom,
+        animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
+        label = "studioCamScale",
+    )
+    val studioCamTx by animateFloatAsState(
+        targetValue = if (editSection == PlayerEditSection.NONE) 0f else studioViewportTarget.x - studioAnchor.x * studioTargetZoom,
+        animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
+        label = "studioCamTx",
+    )
+    val studioCamTy by animateFloatAsState(
+        targetValue = if (editSection == PlayerEditSection.NONE) 0f else studioViewportTarget.y - studioAnchor.y * studioTargetZoom,
+        animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
+        label = "studioCamTy",
+    )
     val vinylRotation = remember(song.videoId) { Animatable(0f) }
     LaunchedEffect(song.videoId, isPlaying, playerCoverStyle) {
         if (playerCoverStyle == PlayerCoverStyle.VINYL && isPlaying) {
@@ -1609,7 +1677,9 @@ fun NowPlayingScreen(
     // A music video sits in the card's place at its own 16:9, never full bleed.
     val heroMode = !videoMode && (
         spotifyCanvasOnPhone ||
-            (fullBleedArt && playerCoverStyle == PlayerCoverStyle.CLASSIC && playerFillsWindow(windowWidth))
+            ((fullBleedArt || playerCoverStyle == PlayerCoverStyle.EDGE_TO_EDGE) &&
+                playerCoverStyle != PlayerCoverStyle.VINYL &&
+                playerFillsWindow(windowWidth))
         )
 
     // Whether there's a still image to blow out — a placeholder tile is a card
@@ -2732,8 +2802,34 @@ fun NowPlayingScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .onSizeChanged { playerBounds = it }
+                    .onSizeChanged {
+                        playerBounds = it
+                        studioSize = it
+                    }
+                    .onGloballyPositioned { coords ->
+                        if (editSection == PlayerEditSection.NONE) {
+                            studioRootOrigin = coords.boundsInRoot().topLeft
+                        }
+                    }
                     .then(dockHost)
+                    .graphicsLayer {
+                        if (studioCamScale != 1f || studioCamTx != 0f || studioCamTy != 0f) {
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                            scaleX = studioCamScale
+                            scaleY = studioCamScale
+                            translationX = studioCamTx
+                            translationY = studioCamTy
+                            if (studioCamScale < 0.98f) {
+                                shape = RoundedCornerShape(28.dp)
+                                clip = true
+                            }
+                        }
+                    }
+                    .pointerInput(onOpenCustomize, lyricsOpen, queueOpen) {
+                        if (onOpenCustomize != null && !lyricsOpen && !queueOpen) {
+                            detectTapGestures(onLongPress = { onOpenCustomize() })
+                        }
+                    }
                     .background(Color.Black),
             ) {
                 // Three themes, one rule between them: a full-screen Spotify Canvas
@@ -3698,7 +3794,12 @@ fun NowPlayingScreen(
                         // it docks.
                         fun sleeveShown(): Float = bannerShown() * dockT()
                         fun sleeveCorner(): Dp {
-                            val corner = 8.dp * (1f - sleeveShown())
+                            val baseCorner = if (!heroMode && !videoMode && playerCoverStyle == PlayerCoverStyle.CLASSIC) {
+                                coverCornerRadiusDp.dp
+                            } else {
+                                8.dp
+                            }
+                            val corner = baseCorner * (1f - sleeveShown())
                             val t = dockT()
                             return if (dock == null || t >= 1f) corner else lerp(dock.miniArtCorner(), corner, t)
                         }
@@ -3801,7 +3902,7 @@ fun NowPlayingScreen(
                                             RoundedCornerShape(percent = pct)
                                         }
                                         !heroMode && !videoMode && playerCoverStyle == PlayerCoverStyle.EDGE_TO_EDGE -> {
-                                            RoundedCornerShape(lerp(4.dp, 8.dp, collapse))
+                                            RoundedCornerShape(0.dp)
                                         }
                                         else -> dockFrame.cornerShape(sleeveCorner())
                                     }
@@ -3831,14 +3932,14 @@ fun NowPlayingScreen(
                                             RoundedCornerShape(percent = pct)
                                         }
                                         !heroMode && !videoMode && playerCoverStyle == PlayerCoverStyle.EDGE_TO_EDGE -> {
-                                            RoundedCornerShape(lerp(4.dp, 8.dp, collapse))
+                                            RoundedCornerShape(0.dp)
                                         }
                                         else -> dockFrame.cornerShape(sleeveCorner())
                                     }
                                     if (!heroMode && !videoMode && playerCoverStyle == PlayerCoverStyle.VINYL) {
                                         rotationZ = vinylRotation.value * (1f - collapse)
                                     } else if (!heroMode && !videoMode && playerCoverStyle == PlayerCoverStyle.EDGE_TO_EDGE) {
-                                        val edgeBoost = 1f + 0.06f * (1f - collapse) * dockT()
+                                        val edgeBoost = 1f + 0.14f * (1f - collapse) * dockT()
                                         scaleX = edgeBoost
                                         scaleY = edgeBoost
                                     }
@@ -4060,6 +4161,50 @@ fun NowPlayingScreen(
                                     if (gesturePair == null && incoming != null && pair?.liveOutgoing == true && !pair.liveIncoming) {
                                         AutoMixIncomingStill(incoming, pair::reveal, pair.generation)
                                     }
+                                    if (!heroMode && !videoMode && playerCoverStyle == PlayerCoverStyle.VINYL && p() < 0.85f) {
+                                        androidx.compose.foundation.Canvas(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .graphicsLayer { alpha = (1f - p() * 1.4f).coerceIn(0f, 1f) },
+                                        ) {
+                                            val r = size.minDimension / 2f
+                                            val center = Offset(size.width / 2f, size.height / 2f)
+                                            // Outer dark vinyl disc border
+                                            drawCircle(
+                                                color = Color(0xFF0B0B0E),
+                                                radius = r * 0.94f,
+                                                center = center,
+                                                style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.12f),
+                                            )
+                                            // Subtle vinyl groove rings
+                                            listOf(0.86f, 0.78f, 0.70f, 0.62f).forEach { factor ->
+                                                drawCircle(
+                                                    color = Color.White.copy(alpha = 0.09f),
+                                                    radius = r * factor,
+                                                    center = center,
+                                                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+                                                )
+                                            }
+                                            // Center label ring & spindle hole
+                                            drawCircle(
+                                                color = Color.Black.copy(alpha = 0.45f),
+                                                radius = r * 0.20f,
+                                                center = center,
+                                                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()),
+                                            )
+                                            drawCircle(
+                                                color = Color(0xFF121216),
+                                                radius = r * 0.075f,
+                                                center = center,
+                                            )
+                                            drawCircle(
+                                                color = Color.White.copy(alpha = 0.35f),
+                                                radius = r * 0.075f,
+                                                center = center,
+                                                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -4092,7 +4237,13 @@ fun NowPlayingScreen(
                                 // still the artwork as far as a finger is concerned, and
                                 // a band that breathed with the shrink would hand it
                                 // back and forth on every play and pause.
-                                .onGloballyPositioned { dismissBandTop = it.boundsInRoot().top }
+                                .onGloballyPositioned { coords ->
+                                    val bounds = coords.boundsInRoot()
+                                    dismissBandTop = bounds.top
+                                    if (editSection == PlayerEditSection.NONE) {
+                                        studioCoverCenter = bounds.center - studioRootOrigin
+                                    }
+                                }
                                 .graphicsLayer {
                                     // The paused shrink and the swipe nudge only make
                                     // sense on the full sleeve.
@@ -4337,18 +4488,73 @@ fun NowPlayingScreen(
                             // local file or a finished download, whose star is the
                             // device's own Liked playlist and needs no account.
                             // One frost behind both discs — see [GlassDiscPair].
-                            if (showDownloadButton && !song.videoId.startsWith("local:") && onToggleDownload != null) {
-                                GlassDiscPair(
-                                    hazeState = playerHaze,
-                                    overlayOpen = { overlayOpen.value },
-                                ) {
-                                    CircleGlyph(
-                                        icon = if (isDownloaded) Icons.Rounded.DownloadDone else Icons.Rounded.Download,
-                                        contentDescription = if (isDownloaded) "Descargada" else "Descargar",
-                                        onClick = onToggleDownload,
-                                        active = isDownloaded,
-                                        haptic = if (isDownloaded) Haptic.ToggleOff else Haptic.ToggleOn,
+                            val quickActionSpec: Triple<androidx.compose.ui.graphics.vector.ImageVector, String, (() -> Unit)>? =
+                                when (playerQuickAction) {
+                                    PlayerQuickAction.DOWNLOAD ->
+                                        if (!song.videoId.startsWith("local:") && onToggleDownload != null) {
+                                            Triple(
+                                                if (isDownloaded) Icons.Rounded.DownloadDone else Icons.Rounded.Download,
+                                                if (isDownloaded) "Descargada" else "Descargar",
+                                                onToggleDownload,
+                                            )
+                                        } else {
+                                            null
+                                        }
+                                    PlayerQuickAction.ADD_TO_PLAYLIST ->
+                                        if (onAddToPlaylist != null) {
+                                            Triple(
+                                                Icons.AutoMirrored.Rounded.PlaylistAdd,
+                                                "Add to playlist",
+                                                onAddToPlaylist,
+                                            )
+                                        } else {
+                                            null
+                                        }
+                                    PlayerQuickAction.SHARE ->
+                                        if (!song.videoId.startsWith("local:") && onShareSong != null) {
+                                            Triple(
+                                                Icons.Rounded.IosShare,
+                                                stringResource(Res.string.share),
+                                                onShareSong,
+                                            )
+                                        } else {
+                                            null
+                                        }
+                                    PlayerQuickAction.LYRICS -> Triple(
+                                        Icons.Rounded.Lyrics,
+                                        "Lyrics",
+                                        { openLyrics() },
                                     )
+                                    PlayerQuickAction.SLEEP_TIMER -> Triple(
+                                        Icons.Rounded.Bedtime,
+                                        "Sleep timer",
+                                        onOpenSleepTimer ?: onOpenMenu,
+                                    )
+                                    PlayerQuickAction.NONE -> null
+                                }
+                            if (quickActionSpec != null) {
+                                val (qaIcon, qaDesc, qaClick) = quickActionSpec
+                                val qaActive = playerQuickAction == PlayerQuickAction.DOWNLOAD && isDownloaded ||
+                                    playerQuickAction == PlayerQuickAction.LYRICS && lyricsOpen
+                                Box(
+                                    modifier = Modifier.onGloballyPositioned { coords ->
+                                        if (editSection == PlayerEditSection.NONE) {
+                                            studioQuickActionCenter = coords.boundsInRoot().center - studioRootOrigin
+                                        }
+                                    },
+                                ) {
+                                    GlassDiscPair(
+                                        hazeState = playerHaze,
+                                        overlayOpen = { overlayOpen.value },
+                                    ) {
+                                        CircleGlyph(
+                                            icon = qaIcon,
+                                            contentDescription = qaDesc,
+                                            onClick = qaClick,
+                                            active = qaActive,
+                                            haptic = if (qaActive) Haptic.ToggleOff else Haptic.ToggleOn,
+                                        )
+                                    }
                                 }
                                 Spacer(Modifier.width(8.dp))
                             }
@@ -4709,47 +4915,67 @@ fun NowPlayingScreen(
                     }
                     }
                     val transitionWindow by PlayerSettings.smartTransitionWindow.collectAsStateWithLifecycle()
-                    PlayerScrubber(
-                        shown = shown,
-                        durationMs = durationMs,
-                        loading = versionSwitching,
-                        mixing = mixing && !scrub.scrubbing,
-                        // Hidden while scrubbing: the planner is still describing
-                        // where the transition *would* be, and a marker sitting under
-                        // a finger that is moving the playhead invites reading it as
-                        // a drag target.
-                        transitionWindow = transitionWindow
-                            ?.takeIf { !scrub.scrubbing && it.end > it.start }
-                            ?.let { it.start..it.end },
-                        onScrub = onScrub,
-                        onScrubFinished = onScrubFinished,
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onGloballyPositioned { coords ->
+                                if (editSection == PlayerEditSection.NONE) {
+                                    studioSeekBarCenter = coords.boundsInRoot().center - studioRootOrigin
+                                }
+                            },
                     ) {
-                        PlaybackQualityLabel(
-                            song = song,
-                            isLoading = isLoading,
-                            modifier = Modifier
-                                .align(Alignment.Center)
-                                .padding(horizontal = 8.dp),
-                        )
+                        PlayerScrubber(
+                            shown = shown,
+                            durationMs = durationMs,
+                            loading = versionSwitching,
+                            mixing = mixing && !scrub.scrubbing,
+                            // Hidden while scrubbing: the planner is still describing
+                            // where the transition *would* be, and a marker sitting under
+                            // a finger that is moving the playhead invites reading it as
+                            // a drag target.
+                            transitionWindow = transitionWindow
+                                ?.takeIf { !scrub.scrubbing && it.end > it.start }
+                                ?.let { it.start..it.end },
+                            onScrub = onScrub,
+                            onScrubFinished = onScrubFinished,
+                        ) {
+                            PlaybackQualityLabel(
+                                song = song,
+                                isLoading = isLoading,
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .padding(horizontal = 8.dp),
+                            )
+                        }
                     }
 
                     val transport: @Composable () -> Unit = {
-                        TransportRow(
-                            isPlaying = isPlaying,
-                            isLoading = isLoading || audioVersionSwitching,
-                            previousEnabled = !controlsLocked &&
-                                (hasPrevious || pastRestartPoint),
-                            nextEnabled = !controlsLocked && hasNext,
-                            onPrevious = onPrevious,
-                            onPlayPause = onPlayPause,
-                            onNext = onNext,
-                            animationsActive = !lyricPicker.picking &&
-                                (!lyricsOpen || lyricsControlsOpen) &&
-                                (!queueOpen || queueControlsOpen) &&
-                                (!spotifyCanvasPresentation || spotifyCanvasControlsOpen || mixing),
-                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onGloballyPositioned { coords ->
+                                    if (editSection == PlayerEditSection.NONE) {
+                                        studioControlsCenter = coords.boundsInRoot().center - studioRootOrigin
+                                    }
+                                },
+                        ) {
+                            TransportRow(
+                                isPlaying = isPlaying,
+                                isLoading = isLoading || audioVersionSwitching,
+                                previousEnabled = !controlsLocked &&
+                                    (hasPrevious || pastRestartPoint),
+                                nextEnabled = !controlsLocked && hasNext,
+                                onPrevious = onPrevious,
+                                onPlayPause = onPlayPause,
+                                onNext = onNext,
+                                animationsActive = !lyricPicker.picking &&
+                                    (!lyricsOpen || lyricsControlsOpen) &&
+                                    (!queueOpen || queueControlsOpen) &&
+                                    (!spotifyCanvasPresentation || spotifyCanvasControlsOpen || mixing),
+                            )
+                        }
                     }
-                    if (!hideVolumeBar) {
+                    if (!hideVolumeBar && bottomBarStyle == PlayerBottomBarStyle.VOLUME) {
                         // The transport rides midway between the two blocks it
                         // separates: the scrubber above it, and the volume bar and
                         // toggle row below, which sit close enough together to read
@@ -4782,7 +5008,35 @@ fun NowPlayingScreen(
                         Spacer(Modifier.height(run / 2 + lift))
                     }
 
-                    playerActions()
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onGloballyPositioned { coords ->
+                                if (editSection == PlayerEditSection.NONE) {
+                                    studioBottomBarCenter = coords.boundsInRoot().center - studioRootOrigin
+                                }
+                            },
+                    ) {
+                        when {
+                            bottomBarStyle == PlayerBottomBarStyle.UP_NEXT_STACK -> {
+                                PlayerUpNextDeck(
+                                    nextSong = queue.getOrNull(queueIndex + 1),
+                                    onOpenQueue = toggleQueue,
+                                    onOpenLyrics = openLyrics,
+                                )
+                            }
+                            playerLayoutStyle == PlayerLayoutStyle.STUDIO -> {
+                                StudioBottomPillsBar(
+                                    onOpenOutput = openAudioOutput,
+                                    onOpenLyrics = openLyrics,
+                                    onOpenQueue = toggleQueue,
+                                )
+                            }
+                            else -> {
+                                playerActions()
+                            }
+                        }
+                    }
                     Spacer(Modifier.height(18.dp))
                     }
                     }
@@ -4790,6 +5044,193 @@ fun NowPlayingScreen(
                     }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StudioBottomPillsBar(
+    onOpenOutput: () -> Unit,
+    onOpenLyrics: () -> Unit,
+    onOpenQueue: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .background(Color.White.copy(alpha = 0.14f))
+                .clickable(onClick = onOpenOutput)
+                .padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Headphones,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.9f),
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = "Altavoz interno",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Medium,
+                color = Color.White.copy(alpha = 0.9f),
+                maxLines = 1,
+            )
+        }
+        Row(
+            modifier = Modifier
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .background(Color.White.copy(alpha = 0.14f))
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .clickable(onClick = onOpenLyrics)
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Lyrics,
+                    contentDescription = "Letras",
+                    tint = Color.White.copy(alpha = 0.9f),
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .width(0.75.dp)
+                    .height(14.dp)
+                    .background(Color.White.copy(alpha = 0.25f)),
+            )
+            Box(
+                modifier = Modifier
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .clickable(onClick = onOpenQueue)
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = BitChordIcons.Queue,
+                    contentDescription = "Cola",
+                    tint = Color.White.copy(alpha = 0.9f),
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerUpNextDeck(
+    nextSong: Song?,
+    onOpenQueue: () -> Unit,
+    onOpenLyrics: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .height(48.dp)
+                .offset(y = (-7).dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(Color.White.copy(alpha = 0.08f))
+                .then(Modifier.clickable(onClick = onOpenLyrics)),
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(Color.White.copy(alpha = 0.16f))
+                .clickable(onClick = onOpenQueue)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+        ) {
+            if (nextSong != null && !nextSong.thumbnailUrl.isNullOrBlank()) {
+                coil3.compose.AsyncImage(
+                    model = nextSong.thumbnailUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.White.copy(alpha = 0.12f)),
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.White.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = BitChordIcons.MusicNote,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Siguiente",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.68f),
+                    maxLines = 1,
+                )
+                Text(
+                    text = if (nextSong != null) "${nextSong.title} · ${nextSong.artist}" else "Cola de reproducción",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .clickable(onClick = onOpenLyrics),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Lyrics,
+                    contentDescription = "Letras",
+                    tint = Color.White.copy(alpha = 0.88f),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .clickable(onClick = onOpenQueue),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.MoreHoriz,
+                    contentDescription = "Cola",
+                    tint = Color.White.copy(alpha = 0.88f),
+                    modifier = Modifier.size(20.dp),
+                )
             }
         }
     }
