@@ -89,3 +89,37 @@ enum class HomeHeaderStyle {
     AURORA,
     TOP_GLOW_CAROUSEL,
 }
+
+/** Action assigned to the customizable quick glass button in the expanded player. */
+enum class PlayerQuickAction {
+    DOWNLOAD,
+    ADD_TO_PLAYLIST,
+    SHARE,
+    LYRICS,
+    SLEEP_TIMER,
+    NONE,
+}
+
+/** Active focus region when editing the player via long-press studio mode. */
+enum class PlayerEditSection {
+    NONE,
+    SKINS,
+    BACKGROUND,
+    COVER,
+    SEEKBAR,
+    CONTROLS,
+    BOTTOM_BAR,
+    QUICK_ACTION,
+}
+
+/** Bottom area layout in the expanded player: Volume + Actions or Up Next card stack. */
+enum class PlayerBottomBarStyle {
+    VOLUME,
+    UP_NEXT_STACK,
+}
+
+/** Overall expanded player layout skin: Classic (original) or Studio (compact pills). */
+enum class PlayerLayoutStyle(val label: String, val subtitle: String) {
+    CLASSIC("Kuro Clásico", "El reproductor original de KuroMusic"),
+    STUDIO("Kuro Estudio", "Carátula amplia, barra compacta y píldoras inferiores"),
+}

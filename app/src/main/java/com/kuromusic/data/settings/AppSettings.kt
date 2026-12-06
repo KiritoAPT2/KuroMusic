@@ -754,6 +754,10 @@ object AppSettings {
      */
     val playerTheme = MutableStateFlow(PlayerTheme.DEFAULT)
     val playerCoverStyle = MutableStateFlow(PlayerCoverStyle.CLASSIC)
+    val playerQuickAction = MutableStateFlow(PlayerQuickAction.DOWNLOAD)
+    val playerBottomBarStyle = MutableStateFlow(PlayerBottomBarStyle.VOLUME)
+    val playerLayoutStyle = MutableStateFlow(PlayerLayoutStyle.CLASSIC)
+    val coverCornerRadiusDp = MutableStateFlow(12)
     val songMenuStyle = MutableStateFlow(SongMenuStyle.LIST)
     val fastScrollbarEnabled = MutableStateFlow(true)
     val homeHeaderStyle = MutableStateFlow(HomeHeaderStyle.AURORA)
@@ -1356,6 +1360,18 @@ object AppSettings {
         playerCoverStyle.value = runCatching {
             PlayerCoverStyle.valueOf(prefs.getString(KEY_PLAYER_COVER_STYLE, null).orEmpty())
         }.getOrDefault(PlayerCoverStyle.CLASSIC)
+        playerQuickAction.value = runCatching {
+            PlayerQuickAction.valueOf(prefs.getString(KEY_PLAYER_QUICK_ACTION, null).orEmpty())
+        }.getOrElse {
+            if (showPlayerDownloadButton.value) PlayerQuickAction.DOWNLOAD else PlayerQuickAction.NONE
+        }
+        playerBottomBarStyle.value = runCatching {
+            PlayerBottomBarStyle.valueOf(prefs.getString(KEY_PLAYER_BOTTOM_BAR_STYLE, null).orEmpty())
+        }.getOrDefault(PlayerBottomBarStyle.VOLUME)
+        playerLayoutStyle.value = runCatching {
+            PlayerLayoutStyle.valueOf(prefs.getString(KEY_PLAYER_LAYOUT_STYLE, null).orEmpty())
+        }.getOrDefault(PlayerLayoutStyle.CLASSIC)
+        coverCornerRadiusDp.value = prefs.getInt(KEY_COVER_CORNER_RADIUS_DP, 12).coerceIn(0, 28)
         songMenuStyle.value = runCatching {
             SongMenuStyle.valueOf(prefs.getString(KEY_SONG_MENU_STYLE, null).orEmpty())
         }.getOrDefault(SongMenuStyle.LIST)
@@ -2197,6 +2213,31 @@ object AppSettings {
         prefs.edit().putString(KEY_PLAYER_COVER_STYLE, value.name).apply()
     }
 
+    fun setPlayerQuickAction(value: PlayerQuickAction) {
+        playerQuickAction.value = value
+        prefs.edit().putString(KEY_PLAYER_QUICK_ACTION, value.name).apply()
+        val downloadOn = value == PlayerQuickAction.DOWNLOAD
+        if (showPlayerDownloadButton.value != downloadOn) {
+            setShowPlayerDownloadButton(downloadOn)
+        }
+    }
+
+    fun setPlayerBottomBarStyle(value: PlayerBottomBarStyle) {
+        playerBottomBarStyle.value = value
+        prefs.edit().putString(KEY_PLAYER_BOTTOM_BAR_STYLE, value.name).apply()
+    }
+
+    fun setPlayerLayoutStyle(value: PlayerLayoutStyle) {
+        playerLayoutStyle.value = value
+        prefs.edit().putString(KEY_PLAYER_LAYOUT_STYLE, value.name).apply()
+    }
+
+    fun setCoverCornerRadiusDp(value: Int) {
+        val clamped = value.coerceIn(0, 28)
+        coverCornerRadiusDp.value = clamped
+        prefs.edit().putInt(KEY_COVER_CORNER_RADIUS_DP, clamped).apply()
+    }
+
     fun setSongMenuStyle(value: SongMenuStyle) {
         songMenuStyle.value = value
         prefs.edit().putString(KEY_SONG_MENU_STYLE, value.name).apply()
@@ -2926,6 +2967,10 @@ object AppSettings {
     private const val KEY_LAST_VERSION_CODE = "last_version_code"
     private const val KEY_APP_BAR_SIZE = "app_bar_size"
     private const val KEY_PLAYER_COVER_STYLE = "player_cover_style"
+    private const val KEY_PLAYER_QUICK_ACTION = "player_quick_action"
+    private const val KEY_PLAYER_BOTTOM_BAR_STYLE = "player_bottom_bar_style"
+    private const val KEY_PLAYER_LAYOUT_STYLE = "player_layout_style"
+    private const val KEY_COVER_CORNER_RADIUS_DP = "cover_corner_radius_dp"
     private const val KEY_SONG_MENU_STYLE = "song_menu_style"
     private const val KEY_FAST_SCROLLBAR_ENABLED = "fast_scrollbar_enabled"
     private const val KEY_HOME_HEADER_STYLE = "home_header_style"

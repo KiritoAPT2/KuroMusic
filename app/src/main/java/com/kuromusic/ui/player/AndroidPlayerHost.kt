@@ -101,6 +101,10 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val prioritizeSpotifyCanvas get() = AppSettings.effectivePrioritizeSpotifyCanvas
         override val reduceAnimation get() = AppSettings.reduceAnimation
         override val playerCoverStyle get() = AppSettings.playerCoverStyle
+        override val playerQuickAction get() = AppSettings.playerQuickAction
+        override val playerBottomBarStyle get() = AppSettings.playerBottomBarStyle
+        override val playerLayoutStyle get() = AppSettings.playerLayoutStyle
+        override val coverCornerRadiusDp get() = AppSettings.coverCornerRadiusDp
         override val reduceDynamicBlur get() = AppSettings.reduceDynamicBlur
         override val disableBlendEffects get() = AppSettings.disableBlendEffects
         override val showNerdStats get() = AppSettings.showNerdStats
