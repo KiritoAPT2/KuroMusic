@@ -314,7 +314,9 @@ private fun HomeFeaturedCarousel(
     onItemLongPress: ((ShelfItem) -> Unit)?,
 ) {
     val pagerState = rememberPagerState(pageCount = { items.size })
-    val heroHeight = 360.dp + topBarClearance
+    val isHeroAurora = auroraColor != null
+    val topInset = if (isHeroAurora) topBarClearance + 2.dp else 0.dp
+    val heroHeight = if (isHeroAurora) 340.dp else 360.dp + topBarClearance
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -323,7 +325,9 @@ private fun HomeFeaturedCarousel(
         HorizontalPager(
             state = pagerState,
             pageSpacing = 0.dp,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = topInset),
         ) { page ->
             val item = items[page]
             Box(
@@ -349,12 +353,22 @@ private fun HomeFeaturedCarousel(
                             drawContent()
                             drawRect(
                                 brush = Brush.verticalGradient(
-                                    colorStops = arrayOf(
-                                        0f to Color.Black,
-                                        0.52f to Color.Black,
-                                        0.86f to Color.Black.copy(alpha = 0.25f),
-                                        1f to Color.Transparent,
-                                    ),
+                                    colorStops = if (isHeroAurora) {
+                                        arrayOf(
+                                            0f to Color.Transparent,
+                                            0.24f to Color.Black,
+                                            0.58f to Color.Black,
+                                            0.88f to Color.Black.copy(alpha = 0.22f),
+                                            1f to Color.Transparent,
+                                        )
+                                    } else {
+                                        arrayOf(
+                                            0f to Color.Black,
+                                            0.52f to Color.Black,
+                                            0.86f to Color.Black.copy(alpha = 0.25f),
+                                            1f to Color.Transparent,
+                                        )
+                                    },
                                 ),
                                 blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
                             )
@@ -366,7 +380,7 @@ private fun HomeFeaturedCarousel(
                         .background(
                             Brush.verticalGradient(
                                 colorStops = arrayOf(
-                                    0f to Color.Black.copy(alpha = 0.45f),
+                                    0f to if (isHeroAurora) Color.Transparent else Color.Black.copy(alpha = 0.45f),
                                     0.28f to Color.Transparent,
                                     0.55f to Color.Black.copy(alpha = 0.22f),
                                     1f to Color.Transparent,
@@ -374,22 +388,6 @@ private fun HomeFeaturedCarousel(
                             ),
                         ),
                 )
-                if (auroraColor != null) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    colorStops = arrayOf(
-                                        0f to auroraColor.copy(alpha = 0.22f),
-                                        0.38f to Color.Transparent,
-                                        0.72f to auroraColor.copy(alpha = 0.38f),
-                                        1f to Color.Transparent,
-                                    ),
-                                ),
-                            ),
-                    )
-                }
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
