@@ -177,12 +177,37 @@ fun HomeScreen(
     // LocalArtworkScrolling for why that is asked rather than provided.
     PausedWhileScrolling(listState) {
 
+    val skinVisuals by com.kuromusic.ui.player.PlayerSettings.activeSkinVisuals.collectAsStateWithLifecycle()
+    val mochySpec = remember(skinVisuals?.manifestJson, skinVisuals?.installDir, skinVisuals?.settingsValues) {
+        com.kuromusic.ui.skin.MochySkinSpec.parse(
+            manifestJson = skinVisuals?.manifestJson,
+            installDir = skinVisuals?.installDir.orEmpty(),
+            settings = skinVisuals?.settingsValues.orEmpty(),
+        )
+    }
+
     PullToRefresh(
         refreshing = refreshing,
         onRefresh = onRefresh,
         state = pullState,
         modifier = modifier,
     ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            mochySpec?.homeBackgroundImagePath?.let { bgPath ->
+                AsyncImage(
+                    model = java.io.File(bgPath),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                if (mochySpec.homeBackgroundDim > 0f) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = mochySpec.homeBackgroundDim)),
+                    )
+                }
+            }
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -277,6 +302,7 @@ fun HomeScreen(
                     if (loadingMore) feedMoreSkeleton()
                 }
             }
+        }
         }
     }
 
