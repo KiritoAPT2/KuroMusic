@@ -5140,13 +5140,25 @@ private fun BitChordApp(
                 // The player's window holds focus while it is up, so the volume
                 // keys reach it rather than the activity.
                 DacVolumeKeys()
-                DisposableEffect(sheetWindow, reducePlayerMotion) {
+                DisposableEffect(sheetWindow, sheetView, reducePlayerMotion) {
                     sheetWindow?.let { w ->
+                        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(w, false)
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            w.attributes = w.attributes.apply {
+                                fitInsetsTypes = 0
+                                layoutInDisplayCutoutMode =
+                                    android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                            }
+                        }
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                             w.isNavigationBarContrastEnforced = false
+                            w.isStatusBarContrastEnforced = false
                         }
                         @Suppress("DEPRECATION")
                         w.navigationBarColor = android.graphics.Color.TRANSPARENT
+                        @Suppress("DEPRECATION")
+                        w.statusBarColor = android.graphics.Color.TRANSPARENT
+                        sheetView.requestApplyInsets()
                     }
                     if (!reducePlayerMotion) playerSheetMotion.attachWindow(sheetWindow)
                     onDispose { }
