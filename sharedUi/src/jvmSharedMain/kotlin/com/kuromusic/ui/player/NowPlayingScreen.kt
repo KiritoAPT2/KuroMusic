@@ -2854,6 +2854,13 @@ fun NowPlayingScreen(
                 val artworkMeshBackdrop = !tabletArtworkBackdrop && playerTheme == PlayerTheme.DEFAULT
                 val oledBackdrop = !tabletArtworkBackdrop && !spotifyCanvasPresentation &&
                     playerTheme == PlayerTheme.OLED
+                val mochySpec = remember(skinVisuals?.manifestJson, skinVisuals?.installDir, skinVisuals?.settingsValues) {
+                    com.kuromusic.ui.skin.MochySkinSpec.parse(
+                        manifestJson = skinVisuals?.manifestJson,
+                        installDir = skinVisuals?.installDir.orEmpty(),
+                        settings = skinVisuals?.settingsValues.orEmpty(),
+                    )
+                }
                 skinVisuals?.let { visuals ->
                     if (!visuals.backgroundImagePath.isNullOrBlank()) {
                         coil3.compose.AsyncImage(
@@ -5074,6 +5081,87 @@ fun NowPlayingScreen(
                     }
                     }
                     }
+                    }
+                }
+                if (mochySpec?.hasPlayerBlocks == true && !lyricsOpen && !queueOpen) {
+                    val posMs = position.positionMs
+                    val mochyLyrics = remember(lyrics, posMs) {
+                        val list = lyrics.orEmpty()
+                        if (list.isEmpty()) emptyList()
+                        else {
+                            val activeIdx = list.indexOfLast { it.timeMs <= posMs }.coerceAtLeast(0)
+                            list.mapIndexed { idx, line ->
+                                com.kuromusic.ui.skin.MochyLyricLine(
+                                    text = line.text,
+                                    isCurrent = idx == activeIdx,
+                                    isPast = idx < activeIdx,
+                                )
+                            }
+                        }
+                    }
+                    val mochyState = com.kuromusic.ui.skin.MochyRuntimeState(
+                        isPlaying = isPlaying,
+                        isLiked = likeStatus == LikeStatus.LIKE,
+                        shuffleEnabled = shuffleEnabled,
+                        repeatMode = repeatMode,
+                        isLossless = false,
+                        isLandscape = false,
+                        showLyrics = lyricsOpen,
+                        title = song.title,
+                        artist = song.artist,
+                        album = "",
+                        coverUrl = remoteArt ?: song.thumbnailUrl,
+                        formatLabel = "OPUS",
+                        bitrateLabel = "",
+                        positionMs = posMs,
+                        durationMs = durationMs,
+                        volume = 1f,
+                        lyricsLines = mochyLyrics,
+                    )
+                    val mochyCallbacks = remember(
+                        onPlayPause, onNext, onPrevious, onSeek, onToggleLike,
+                        onToggleShuffle, onCycleRepeat, openLyrics, toggleQueue,
+                        onOpenMenu, onOpenCustomize, onShareSong, onToggleDownload,
+                        onAddToPlaylist, song,
+                    ) {
+                        com.kuromusic.ui.skin.MochyCallbacks(
+                            onPlayPause = onPlayPause,
+                            onNext = onNext,
+                            onPrevious = onPrevious,
+                            onSeekTo = onSeek,
+                            onSeekRelative = { delta ->
+                                onSeek((position.positionMs + delta).coerceIn(0L, durationMs.coerceAtLeast(0L)))
+                            },
+                            onToggleLike = onToggleLike,
+                            onToggleShuffle = onToggleShuffle,
+                            onToggleRepeat = onCycleRepeat,
+                            onToggleLyrics = openLyrics,
+                            onOpenQueue = toggleQueue,
+                            onOpenMenu = onOpenMenu,
+                            onOpenCustomise = { onOpenCustomize?.invoke() ?: onOpenMenu() },
+                            onShare = { onShareSong?.invoke() },
+                            onDownload = { onToggleDownload?.invoke() },
+                            onAddToPlaylist = { onAddToPlaylist?.invoke() },
+                            onOpenArtist = {
+                                onOpenArtist(song.artistId, song.artist)
+                            },
+                        )
+                    }
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        com.kuromusic.ui.skin.MochyPlayerView(
+                            spec = mochySpec,
+                            state = mochyState,
+                            callbacks = mochyCallbacks,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = 12.dp)
+                                .size(width = 36.dp, height = 4.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(Color.White.copy(alpha = 0.38f)),
+                        )
                     }
                 }
             }

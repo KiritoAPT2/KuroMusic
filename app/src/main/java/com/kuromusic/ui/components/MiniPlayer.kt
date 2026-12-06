@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -387,6 +388,15 @@ fun MiniPlayer(
     val showQuickBtn by AppSettings.showMiniPlayerQuickButton.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val skinVisuals by com.kuromusic.data.skin.KuroSkinManager.activeSkinVisuals.collectAsStateWithLifecycle()
+    val mochySpec = remember(skinVisuals?.manifestJson, skinVisuals?.installDir, skinVisuals?.settingsValues) {
+        com.kuromusic.ui.skin.MochySkinSpec.parse(
+            manifestJson = skinVisuals?.manifestJson,
+            installDir = skinVisuals?.installDir.orEmpty(),
+            settings = skinVisuals?.settingsValues.orEmpty(),
+        )
+    }
+    val mochyBar = mochySpec?.barStyle
     val nextMotion = rememberPlayerSkipMotion(active = animationsActive, reduceMotion = reduceAnimation)
     val playPauseMotion = rememberPlayerPlayPauseMotion(
         isPlaying = isPlaying,
@@ -397,7 +407,8 @@ fun MiniPlayer(
     // height if the row's contents ever change it — which is what keeps a pill
     // a pill instead of a rounded rectangle. Same idiom as [FloatingBottomBar]
     // directly below it, so the two shapes are the same family.
-    val shape = RoundedCornerShape(percent = 50)
+    val shape = mochyBar?.glassCornerDp?.let { RoundedCornerShape(it.dp) } ?: RoundedCornerShape(percent = 50)
+    val mochyGlassTint = mochyBar?.glassTint
     Box(
         modifier = modifier
             .padding(horizontal = BAR_GUTTER)
@@ -417,7 +428,9 @@ fun MiniPlayer(
             )
             .clip(shape)
             .then(
-                if (reduceDynamicBlur) {
+                if (mochyGlassTint != null) {
+                    Modifier.background(mochyGlassTint)
+                } else if (reduceDynamicBlur) {
                     Modifier.background(MaterialTheme.colorScheme.surface)
                 } else {
                     Modifier.optimizedHazeEffect(
@@ -426,12 +439,47 @@ fun MiniPlayer(
                     )
                 },
             )
-            .border(0.5.dp, Color.White.copy(alpha = 0.10f), shape)
+            .border(
+                0.75.dp,
+                mochyBar?.glassRim ?: Color.White.copy(alpha = 0.10f),
+                shape,
+            )
             // Deliberately silent: the whole bar is the target, so it catches
             // stray taps meant for the page behind it, and the sheet rising is
             // its own confirmation. The glyphs on it still buzz.
             .clickable(onClick = onExpand),
     ) {
+        if (mochySpec?.hasMiniBlocks == true) {
+            val coverModel = rememberRemoteArtworkUrl(song)?.artworkAt(ROW_ART_PX)
+            val mochyState = com.kuromusic.ui.skin.MochyRuntimeState(
+                isPlaying = isPlaying,
+                shuffleEnabled = shuffleEnabled,
+                repeatMode = repeatMode,
+                title = song.title,
+                artist = song.artist,
+                album = "",
+                coverUrl = coverModel,
+            )
+            val mochyCallbacks = remember(onPlayPause, onNext, onPrevious, onExpand, onToggleShuffle, onCycleRepeat) {
+                com.kuromusic.ui.skin.MochyCallbacks(
+                    onPlayPause = onPlayPause,
+                    onNext = onNext,
+                    onPrevious = onPrevious,
+                    onToggleShuffle = { onToggleShuffle?.invoke() },
+                    onToggleRepeat = { onCycleRepeat?.invoke() },
+                    onCollapse = onExpand,
+                )
+            }
+            com.kuromusic.ui.skin.MochyMiniPlayerView(
+                spec = mochySpec,
+                state = mochyState,
+                callbacks = mochyCallbacks,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(58.dp)
+                    .padding(horizontal = 12.dp),
+            )
+        } else {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -601,6 +649,7 @@ fun MiniPlayer(
                         .copy(alpha = if (controlsLocked) 0.3f else 1f),
                 )
             }
+        }
         }
     }
 }

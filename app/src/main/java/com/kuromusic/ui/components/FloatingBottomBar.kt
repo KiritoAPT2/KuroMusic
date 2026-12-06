@@ -196,8 +196,18 @@ fun FloatingBottomBar(
     val barSize by AppSettings.appBarSize.collectAsStateWithLifecycle()
     val barCorner by AppSettings.appBarCornerStyle.collectAsStateWithLifecycle()
     val barLabelMode by AppSettings.appBarLabelMode.collectAsStateWithLifecycle()
+    val skinVisuals by com.kuromusic.data.skin.KuroSkinManager.activeSkinVisuals.collectAsStateWithLifecycle()
+    val mochySpec = remember(skinVisuals?.manifestJson, skinVisuals?.installDir, skinVisuals?.settingsValues) {
+        com.kuromusic.ui.skin.MochySkinSpec.parse(
+            manifestJson = skinVisuals?.manifestJson,
+            installDir = skinVisuals?.installDir.orEmpty(),
+            settings = skinVisuals?.settingsValues.orEmpty(),
+        )
+    }
+    val mochyBar = mochySpec?.barStyle
     val isFullWidth = barStyle == AppBarStyle.FULL_BAR || barStyle == AppBarStyle.FULL_ROUNDED
     val dockShape = when {
+        mochyBar != null && !isFullWidth -> RoundedCornerShape(mochyBar.glassCornerDp.dp)
         barStyle == AppBarStyle.FULL_BAR -> RoundedCornerShape(0.dp)
         barStyle == AppBarStyle.FULL_ROUNDED -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
         barCorner == AppBarCornerStyle.PILL -> RoundedCornerShape(50)
@@ -215,6 +225,7 @@ fun FloatingBottomBar(
         }
     }
     val itemPillShape = when {
+        mochyBar != null -> RoundedCornerShape(mochyBar.indicatorCornerDp.dp)
         barCorner == AppBarCornerStyle.PILL -> RoundedCornerShape(50)
         barCorner == AppBarCornerStyle.SOFT -> RoundedCornerShape(16.dp)
         barCorner == AppBarCornerStyle.DOCK -> RoundedCornerShape(6.dp)
@@ -239,7 +250,7 @@ fun FloatingBottomBar(
         AppBarSize.NORMAL -> 56.dp
         AppBarSize.LARGE -> 62.dp
     }
-    val container = MaterialTheme.colorScheme.surface
+    val container = mochyBar?.glassTint ?: MaterialTheme.colorScheme.surface
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
@@ -303,14 +314,17 @@ fun FloatingBottomBar(
     }
 
     val glassTint = glassContentColor()
-    val selectedThemeTint = MaterialTheme.colorScheme.primary
-    val unselectedThemeTint = if (useGlass) glassTint.copy(alpha = 0.68f) else null
+    val selectedThemeTint = mochyBar?.activeColor ?: MaterialTheme.colorScheme.primary
+    val unselectedThemeTint = mochyBar?.inactiveColor ?: if (useGlass) glassTint.copy(alpha = 0.68f) else null
 
     val dockChrome: @Composable (androidx.compose.foundation.shape.CornerBasedShape) -> Modifier = { shape ->
+        val mochyGlassTint = mochyBar?.glassTint
         Modifier
             .clip(shape)
             .then(
-                if (reduceDynamicBlur) {
+                if (mochyGlassTint != null) {
+                    Modifier.background(mochyGlassTint)
+                } else if (reduceDynamicBlur) {
                     Modifier.background(container)
                 } else if (useGlass) {
                     Modifier.liquidGlass(shape = shape)
@@ -321,7 +335,11 @@ fun FloatingBottomBar(
                     )
                 },
             )
-            .border(0.75.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f), shape)
+            .border(
+                0.75.dp,
+                mochyBar?.glassRim ?: MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                shape,
+            )
     }
 
     if (barStyle == AppBarStyle.SPLIT_DOCK && tabs.size >= 2) {
@@ -358,6 +376,7 @@ fun FloatingBottomBar(
                             glassSpec = glassSpec,
                             selectedTint = selectedThemeTint,
                             unselectedTint = unselectedThemeTint,
+                            mochyIndicatorColor = mochyBar?.indicatorColor,
                             onClick = { onTabSelected(index) },
                             onActiveTabTap = onActiveTabTap,
                             modifier = Modifier.weight(1f),
@@ -422,6 +441,7 @@ fun FloatingBottomBar(
                         glassSpec = glassSpec,
                         selectedTint = selectedThemeTint,
                         unselectedTint = unselectedThemeTint,
+                        mochyIndicatorColor = mochyBar?.indicatorColor,
                         onClick = { onTabSelected(index) },
                         onActiveTabTap = onActiveTabTap,
                         modifier = Modifier.weight(1f),
@@ -494,6 +514,7 @@ fun FloatingBottomBar(
                         glassSpec = glassSpec,
                         selectedTint = selectedThemeTint,
                         unselectedTint = unselectedThemeTint,
+                        mochyIndicatorColor = mochyBar?.indicatorColor,
                         onClick = { onTabSelected(index) },
                         onActiveTabTap = onActiveTabTap,
                         modifier = Modifier.weight(
@@ -519,6 +540,7 @@ private fun BottomBarItem(
     /** Overrides the theme's primary/onSurfaceVariant tint — see the glass branch above. */
     selectedTint: Color? = null,
     unselectedTint: Color? = null,
+    mochyIndicatorColor: Color? = null,
 ) {
     val scale by animateFloatAsState(
         targetValue = if (selected) 1.05f else 1f,
@@ -540,6 +562,7 @@ private fun BottomBarItem(
 
     val itemBgModifier = when {
         !selected -> Modifier
+        mochyIndicatorColor != null -> Modifier.background(mochyIndicatorColor, pillShape)
         barStyle == AppBarStyle.KURO_PILL -> Modifier
             .background(
                 Brush.horizontalGradient(
