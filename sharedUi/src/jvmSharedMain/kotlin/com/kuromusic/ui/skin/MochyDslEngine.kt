@@ -28,7 +28,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -472,7 +474,14 @@ fun MochyPlayerView(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(spec.playerPaddingDp.dp),
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(
+                        start = spec.playerPaddingDp.dp,
+                        end = spec.playerPaddingDp.dp,
+                        top = 24.dp,
+                        bottom = 16.dp,
+                    ),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 spec.playerBlocks.forEach { elem ->
@@ -837,7 +846,9 @@ private fun MochyBlock(
             val blocks = (obj["blocks"] as? JsonArray) ?: JsonArray(emptyList())
             val isRowDir = obj.str("direction").equals("row", ignoreCase = true)
 
-            var boxMod = mod.clip(shape)
+            var boxMod = mod
+                .then(if (widthDp == null) Modifier.fillMaxWidth() else Modifier)
+                .clip(shape)
             if (gradColors != null && gradColors.size >= 2) {
                 boxMod = boxMod.background(Brush.verticalGradient(gradColors), shape)
             } else if (fill != null && fill.alpha > 0f) {
