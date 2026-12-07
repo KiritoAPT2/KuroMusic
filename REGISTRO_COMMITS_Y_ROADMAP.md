@@ -27,7 +27,7 @@ Rama: `feat/mochy-theme-compat-and-player-customization`
   - Artista.
 - La selección de página se prueba por ruta y condición `when` en `KuroSkinManifestTest`.
 - Search usa takeover hibrido: cubre la pagina solo en movil, con consulta vacia y sin resultados; al escribir vuelve a la UI nativa. `search_input` enfoca el campo y las rutas abren historial, descargas y Library.
-- Settings sigue usando la pantalla nativa; el renderer ya tiene el fallback `mochy_settings` para cuando se conecte.
+- Settings usa takeover con hero y el bloque `mochy_settings` abre la pantalla nativa (fallback explícito); las secciones siguen nativas.
 - `BitChordApp` se dividio en `BitChordApp` + `BitChordUi` para no superar el limite JVM de 64 KB tras el wiring de Search.
 
 ## Validación del hito
@@ -50,7 +50,7 @@ app\build\outputs\apk\dev\debug\KuroMusic-Dev-Debug.apk
 
 1. Probar el skin `journey.zip` en dispositivo: tabs de Library, grids de playlists/álbumes/artistas, detalle de álbum/playlist y página de artista.
 2. Takeover de Search: hecho en modo hibrido (movil, consulta vacia) con rutas y vuelta a la UI nativa al buscar.
-3. Implementar el takeover de Settings incrustando las filas nativas o definiendo un fallback explícito.
+3. Takeover de Settings: hecho con hero de Mochy y botón "Open settings" hacia la pantalla nativa; incrustar las filas nativas queda como mejora.
 4. Validar la variante `foss` y los escáneres de IzzyOnDroid/F-Droid antes de afirmar compatibilidad.
 5. Generar un release actualizado y verificar firma, R8 y APK final.
 6. Revisar el trabajo pendiente del mini-player y las animaciones de colapso antes de mezclarlo con este hito.

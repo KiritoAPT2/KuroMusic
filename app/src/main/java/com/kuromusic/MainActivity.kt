@@ -3431,37 +3431,61 @@ private fun BitChordApp(
                         } else if (pageRoute == AppRoute.Settings || pageRoute is AppRoute.SettingsSection) {
                             // The main page and every category's page are the
                             // one screen, each showing its own share of the rows.
-                            SettingsScreen(
-                                section = (pageRoute as? AppRoute.SettingsSection)?.category,
-                                onOpenSection = { navigator.push(AppRoute.SettingsSection(it)) },
-                                onOpenChoice = { navigator.push(AppRoute.SettingsChoice(it)) },
-                                windowWidth = windowWidth,
-                                signedIn = signedIn,
-                                account = account,
-                                onSignIn = {
-                                    navigator.clear()
-                                    webSession = WebSessionMode.SIGN_IN
-                                },
-                                onSignOut = { viewModel.signOut() },
-                                onAccountScrobbling = { navigator.push(AppRoute.AccountScrobbling) },
-                                onEqualizer = { navigator.push(AppRoute.Equalizer) },
-                                onOpenReplay = {
-                                    replayLandingPage = ReplayStoryPage.INTRO
-                                    navigator.push(AppRoute.Replay)
-                                },
-                                onDriveBackup = { navigator.push(AppRoute.DriveBackup) },
-                                onLyricsSources = { showLyricsSources = true },
-                                onTranslationLanguage = { showTranslationLanguage = true },
-                                onSources = { navigator.push(AppRoute.Sources) },
-                                onListenTogether = { navigator.push(AppRoute.ListenTogether) },
-                                onWearOs = { navigator.push(AppRoute.WearOs) },
-                                onSpotifyCanvasAuth = { showSpotifyCanvasAuth = true },
-                                onAppLanguage = { showAppLanguage = true },
-                                onEditSignatureApi = { editingSignatureApi = true },
-                                onConfirmBitPerfect = { confirmBitPerfect = it },
-                                onConfirmFixedVolume = { confirmFixedVolume = true },
-                                contentPadding = listPadding,
-                            )
+                            val settingsVisuals by com.kuromusic.data.skin.KuroSkinManager.activeSkinVisuals.collectAsStateWithLifecycle()
+                            val settingsSpec = com.kuromusic.ui.skin.rememberMochySkinSpec(settingsVisuals)
+                            val settingsPage = if (pageRoute == AppRoute.Settings) {
+                                settingsSpec?.pageFor("settings")
+                            } else {
+                                null
+                            }
+                            var settingsShowOriginal by remember(settingsSpec?.id) { mutableStateOf(false) }
+                            if (settingsSpec != null && settingsPage != null && !settingsShowOriginal) {
+                                com.kuromusic.ui.skin.MochyPageTakeoverView(
+                                    spec = settingsSpec,
+                                    page = settingsPage,
+                                    data = com.kuromusic.ui.skin.MochyPageData(
+                                        title = stringResource(R.string.settings),
+                                    ),
+                                    actions = com.kuromusic.ui.skin.MochyPageActions(
+                                        onOriginal = { settingsShowOriginal = true },
+                                        onRoute = onMochyRoute,
+                                    ),
+                                    contentPadding = listPadding,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            } else {
+                                SettingsScreen(
+                                    section = (pageRoute as? AppRoute.SettingsSection)?.category,
+                                    onOpenSection = { navigator.push(AppRoute.SettingsSection(it)) },
+                                    onOpenChoice = { navigator.push(AppRoute.SettingsChoice(it)) },
+                                    windowWidth = windowWidth,
+                                    signedIn = signedIn,
+                                    account = account,
+                                    onSignIn = {
+                                        navigator.clear()
+                                        webSession = WebSessionMode.SIGN_IN
+                                    },
+                                    onSignOut = { viewModel.signOut() },
+                                    onAccountScrobbling = { navigator.push(AppRoute.AccountScrobbling) },
+                                    onEqualizer = { navigator.push(AppRoute.Equalizer) },
+                                    onOpenReplay = {
+                                        replayLandingPage = ReplayStoryPage.INTRO
+                                        navigator.push(AppRoute.Replay)
+                                    },
+                                    onDriveBackup = { navigator.push(AppRoute.DriveBackup) },
+                                    onLyricsSources = { showLyricsSources = true },
+                                    onTranslationLanguage = { showTranslationLanguage = true },
+                                    onSources = { navigator.push(AppRoute.Sources) },
+                                    onListenTogether = { navigator.push(AppRoute.ListenTogether) },
+                                    onWearOs = { navigator.push(AppRoute.WearOs) },
+                                    onSpotifyCanvasAuth = { showSpotifyCanvasAuth = true },
+                                    onAppLanguage = { showAppLanguage = true },
+                                    onEditSignatureApi = { editingSignatureApi = true },
+                                    onConfirmBitPerfect = { confirmBitPerfect = it },
+                                    onConfirmFixedVolume = { confirmFixedVolume = true },
+                                    contentPadding = listPadding,
+                                )
+                            }
                         } else if (page != null) {
                             // Local Music, Downloads and the other device folders are
                             // this same release page: the header any playlist has, then
