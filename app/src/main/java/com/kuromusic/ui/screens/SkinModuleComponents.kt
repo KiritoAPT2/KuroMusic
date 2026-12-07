@@ -25,14 +25,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -279,6 +282,7 @@ internal fun SkinModuleDetailView(
     val context = LocalContext.current
     var values by remember(skin.id) { mutableStateOf(KuroSkinManager.getSettingsValues(skin)) }
     val isEnabled = activeSkinId == skin.id
+    var confirmingDelete by remember(skin.id) { mutableStateOf(false) }
     val bannerFile = remember(skin.installDir, skin.bannerPath) {
         skin.bannerPath?.takeIf { it.isNotBlank() }?.let { File(skin.installDir, it) }?.takeIf { it.exists() }
     }
@@ -493,6 +497,43 @@ internal fun SkinModuleDetailView(
                 }
             }
         }
+        SettingsGroup(header = "Módulo") {
+            SettingsRow(
+                icon = Icons.Rounded.Delete,
+                title = "Eliminar módulo",
+                subtitle = if (isEnabled) {
+                    "Se desactiva y se borran la apariencia y sus archivos."
+                } else {
+                    "Borra la apariencia y sus archivos de este dispositivo."
+                },
+                onClick = { confirmingDelete = true },
+            )
+        }
+    }
+    if (confirmingDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmingDelete = false },
+            title = { Text("Eliminar ${skin.name}?") },
+            text = {
+                Text("Se borrarán la apariencia y sus archivos. Esta acción no se puede deshacer.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmingDelete = false
+                        KuroSkinManager.deleteSkin(context, skin.id)
+                        onBack()
+                    },
+                ) {
+                    Text("Eliminar", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmingDelete = false }) {
+                    Text("Cancelar")
+                }
+            },
+        )
     }
 }
 
