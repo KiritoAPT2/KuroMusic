@@ -39,7 +39,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -50,10 +52,16 @@ import com.kuromusic.data.YtMusicRepository
 import com.kuromusic.data.model.HomeShelf
 import com.kuromusic.data.model.LibraryPage
 import com.kuromusic.data.model.ShelfItem
+import com.kuromusic.data.model.Song
 import com.kuromusic.data.model.UiState
 import com.kuromusic.data.settings.LibrarySort
 import com.kuromusic.ui.AppUi
 import com.kuromusic.ui.icons.BitChordIcons
+import com.kuromusic.ui.player.PlayerSettings
+import com.kuromusic.ui.skin.MochyPageActions
+import com.kuromusic.ui.skin.MochyPageData
+import com.kuromusic.ui.skin.MochyPageTakeoverView
+import com.kuromusic.ui.skin.rememberMochySkinSpec
 import com.kuromusic.ui.components.LIBRARY_GRID_SPACING
 import com.kuromusic.ui.components.MessageState
 import com.kuromusic.ui.components.PAGE_GUTTER
@@ -87,6 +95,9 @@ fun LibraryScreen(
     onShelfItemLongPress: (ShelfItem) -> Unit,
     onNewPlaylist: () -> Unit,
     onImportPlaylist: (() -> Unit)? = null,
+    onSongClick: ((List<Song>, Int) -> Unit)? = null,
+    onSongLongPress: ((Song) -> Unit)? = null,
+    onMochyRoute: (String) -> Unit = {},
     /**
      * A shelf's "Show all" — every shelf's row here stops at five cards (see
      * [LibraryGridShelf]), so this is the only way to reach whatever didn't
@@ -120,6 +131,10 @@ fun LibraryScreen(
     showTitle: Boolean = true,
 ) {
     val pinnedPlaylists by AppUi.host.pinnedPlaylists.collectAsStateWithLifecycle()
+    val skinVisuals by PlayerSettings.activeSkinVisuals.collectAsStateWithLifecycle()
+    val mochySpec = rememberMochySkinSpec(skinVisuals)
+    val takeoverPage = mochySpec?.pageFor("library")
+    var showOriginal by remember(takeoverPage?.id) { mutableStateOf(false) }
     val onDevice = stringResource(Res.string.on_device)
     PullToRefresh(
         refreshing = refreshing,
@@ -127,6 +142,46 @@ fun LibraryScreen(
         state = pullState,
         modifier = modifier,
     ) {
+        if (mochySpec != null && takeoverPage != null && !showOriginal) {
+            val library = (state as? UiState.Success)?.data
+            val librarySongs = library?.librarySongs.orEmpty()
+            MochyPageTakeoverView(
+                spec = mochySpec,
+                page = takeoverPage,
+                data = MochyPageData(
+                    title = stringResource(Res.string.library),
+                    count = librarySongs.size,
+                    songs = librarySongs,
+                    librarySongs = librarySongs,
+                    shelves = library?.shelves.orEmpty(),
+                ),
+                actions = MochyPageActions(
+                    onSong = { songs, index ->
+                        onSongClick?.invoke(songs, index)
+                    },
+                    onSongLongPress = { song ->
+                        onSongLongPress?.invoke(song)
+                    },
+                    onPlay = {
+                        if (librarySongs.isNotEmpty()) {
+                            onSongClick?.invoke(librarySongs, 0)
+                        }
+                    },
+                    onShuffle = {
+                        if (librarySongs.isNotEmpty()) {
+                            onSongClick?.invoke(librarySongs, librarySongs.indices.random())
+                        }
+                    },
+                    onOpenBrowse = onShelfItemClick,
+                    onBrowseLongPress = onShelfItemLongPress,
+                    onOriginal = { showOriginal = true },
+                    onRoute = onMochyRoute,
+                ),
+                contentPadding = contentPadding,
+                modifier = Modifier.fillMaxSize(),
+            )
+            return@PullToRefresh
+        }
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),

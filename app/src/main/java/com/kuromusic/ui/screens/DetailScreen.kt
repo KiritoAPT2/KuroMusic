@@ -149,6 +149,11 @@ import com.kuromusic.data.canvas.CanvasRepository
 import com.kuromusic.data.model.BrowseType
 import com.kuromusic.data.model.DetailPage
 import com.kuromusic.data.model.CARD_ART_PX
+import com.kuromusic.data.skin.KuroSkinManager
+import com.kuromusic.ui.skin.MochyPageActions
+import com.kuromusic.ui.skin.MochyPageData
+import com.kuromusic.ui.skin.MochyPageTakeoverView
+import com.kuromusic.ui.skin.rememberMochySkinSpec
 import com.kuromusic.data.model.HEADER_ART_PX
 import com.kuromusic.data.model.ROW_ART_PX
 import com.kuromusic.data.model.HomeShelf
@@ -372,6 +377,48 @@ fun DetailScreen(
      */
     reorder: (@Composable (ArtworkPalette) -> Unit)? = null,
 ) {
+    val skinVisuals by KuroSkinManager.activeSkinVisuals.collectAsStateWithLifecycle()
+    val mochySpec = rememberMochySkinSpec(skinVisuals)
+    val takeoverRoute = when (page.type) {
+        BrowseType.ARTIST -> "artist"
+        BrowseType.PLAYLIST -> "playlist"
+        BrowseType.ALBUM -> "album"
+        BrowseType.OTHER -> null
+    }
+    val takeoverPage = takeoverRoute?.let { mochySpec?.pageFor(it) }
+    var showOriginal by remember(takeoverPage?.id) { mutableStateOf(false) }
+    if (mochySpec != null && takeoverPage != null && !showOriginal) {
+        val takeoverSongs = (page.songs as? UiState.Success)?.data.orEmpty()
+        MochyPageTakeoverView(
+            spec = mochySpec,
+            page = takeoverPage,
+            data = MochyPageData(
+                title = page.title,
+                subtitle = page.subtitle,
+                count = takeoverSongs.size,
+                coverUrl = page.thumbnailUrl,
+                songs = takeoverSongs,
+                librarySongs = takeoverSongs,
+                shelves = page.sections,
+            ),
+            actions = MochyPageActions(
+                onSong = onSongClick,
+                onSongLongPress = onSongLongPress,
+                onPlay = {
+                    if (takeoverSongs.isNotEmpty()) onPlay(takeoverSongs)
+                },
+                onShuffle = {
+                    if (takeoverSongs.isNotEmpty()) onShuffle(takeoverSongs)
+                },
+                onOpenBrowse = onSectionItemClick,
+                onBrowseLongPress = onSectionItemLongPress ?: {},
+                onOriginal = { showOriginal = true },
+            ),
+            contentPadding = contentPadding,
+            modifier = modifier.fillMaxSize(),
+        )
+        return
+    }
     val rawSongs = (page.songs as? UiState.Success)?.data.orEmpty()
     // A folder keeps its own sort — the one its top bar menu sets — rather
     // than the per-page one a release takes.

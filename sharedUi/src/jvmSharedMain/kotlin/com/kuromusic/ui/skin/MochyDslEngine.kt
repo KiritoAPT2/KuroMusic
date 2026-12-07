@@ -48,6 +48,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.Forward30
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Pause
@@ -73,8 +74,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,6 +88,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -176,7 +181,11 @@ data class MochyCallbacks(
     val onToggleRepeat: () -> Unit = {},
     val onToggleLyrics: () -> Unit = {},
     val onOpenQueue: () -> Unit = {},
+    val onStartRadio: () -> Unit = {},
     val onOpenMenu: () -> Unit = {},
+    val onOpenThemeMenu: () -> Unit = onOpenMenu,
+    val onOpenSleepTimer: () -> Unit = {},
+    val onOpenOutput: () -> Unit = {},
     val onOpenCustomise: () -> Unit = {},
     val onVolumeChange: (Float) -> Unit = {},
     val onCollapse: () -> Unit = {},
@@ -203,6 +212,59 @@ data class MochyBarStyle(
 )
 
 @Immutable
+data class MochyMenuItem(
+    val title: String,
+    val action: String? = null,
+    val sheet: String? = null,
+    val link: String? = null,
+)
+
+@Immutable
+data class MochyMenuStyle(
+    val fill: Color? = null,
+    val ink: Color? = null,
+    val cornerDp: Float = 28f,
+    val strokeDp: Float = 0f,
+    val strokeColor: Color? = null,
+    val itemHeightDp: Float = 44f,
+    val gapDp: Float = 8f,
+    val dim: Float = 0.12f,
+)
+
+@Immutable
+data class MochyAppBackgroundLayer(
+    val imagePath: String,
+    val opacity: Float = 1f,
+)
+
+@Immutable
+data class MochyAppBackground(
+    val imagePath: String? = null,
+    val layers: List<MochyAppBackgroundLayer> = emptyList(),
+    val dim: Float = 0.35f,
+    val opacity: Float = 1f,
+    val screens: Set<String> = emptySet(),
+)
+
+@Immutable
+data class MochyPage(
+    val id: String,
+    val replaces: Set<String> = emptySet(),
+    val whenExpr: String? = null,
+    val designWidth: Float = 392f,
+    val backgroundImagePath: String? = null,
+    val backgroundDim: Float = 0.45f,
+    val layers: JsonArray = JsonArray(emptyList()),
+    val blocks: JsonArray = JsonArray(emptyList()),
+)
+
+private data class MochyPlayerSelection(
+    val obj: JsonObject,
+    val id: String,
+    val values: Map<String, String>,
+)
+
+@Immutable
 data class MochySkinSpec(
     val id: String,
     val name: String,
@@ -222,10 +284,22 @@ data class MochySkinSpec(
     val homePageLayers: JsonArray = JsonArray(emptyList()),
     val homePageBlocks: JsonArray = JsonArray(emptyList()),
     val homeDesignWidth: Float = 392f,
+    val playerMenu: List<MochyMenuItem> = emptyList(),
+    val menuButtonSide: String = "hidden",
+    val menuStyle: MochyMenuStyle? = null,
+    val appBackground: MochyAppBackground? = null,
+    val pages: List<MochyPage> = emptyList(),
 ) {
     val hasPlayerBlocks: Boolean get() = playerBlocks.isNotEmpty()
     val hasMiniBlocks: Boolean get() = miniBlocks.isNotEmpty()
     val hasHomeTakeover: Boolean get() = homePageBlocks.isNotEmpty()
+
+    fun pageFor(route: String, state: MochyRuntimeState = MochyRuntimeState()): MochyPage? =
+        pages.firstOrNull { page ->
+            route in page.replaces && MochyExpr.evalWhen(page.whenExpr, settings, state)
+        }
+
+    fun hasPageTakeover(route: String): Boolean = pageFor(route) != null
 
     fun resolveFile(relativePath: String?): File? {
         if (relativePath.isNullOrBlank() || installDir.isBlank()) return null
@@ -245,6 +319,134 @@ data class MochySkinSpec(
             isLenient = true
         }
 
+        private fun selectPlayer(
+            root: JsonObject,
+            settings: Map<String, String>,
+        ): MochyPlayerSelection? {
+            val single = root["player"] as? JsonObject
+            val list = (root["players"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+            val bases = buildList {
+                if (single != null) add(single to "main")
+                list.forEachIndexed { index, obj ->
+                    add(obj to (obj.str("id") ?: if (index == 0) "main" else "player${index + 1}"))
+                }
+            }
+            val candidates = bases.flatMap { (base, baseId) ->
+                val rawVariants = when (val raw = base["variants"] ?: base["substyles"]) {
+                    is JsonArray -> raw.toList()
+                    is JsonObject -> listOf(raw)
+                    else -> emptyList()
+                }
+                val variants = rawVariants.mapNotNull { it as? JsonObject }.mapNotNull { variant ->
+                    val variantId = variant.str("id") ?: return@mapNotNull null
+                    MochyPlayerSelection(
+                        obj = mergePlayer(base, variant),
+                        id = variantId,
+                        values = variant.valuesMap(),
+                    )
+                }
+                listOf(MochyPlayerSelection(base, baseId, emptyMap())) + variants
+            }
+            if (candidates.isEmpty()) return null
+            candidates.firstOrNull { candidate ->
+                candidate.values.isNotEmpty() &&
+                    candidate.values.all { (key, value) -> settings[key] == value }
+            }?.let { return it }
+            val selectedValues = settings.values.mapNotNull { it.trim().takeIf(String::isNotEmpty) }.toSet()
+            return candidates.firstOrNull { it.id in selectedValues } ?: candidates.first()
+        }
+
+        private fun mergePlayer(base: JsonObject, variant: JsonObject): JsonObject {
+            val merged = LinkedHashMap<String, JsonElement>()
+            merged.putAll(base - "variants" - "substyles")
+            merged.putAll(variant - "id" - "name" - "values" - "variants" - "substyles")
+            for (key in listOf("styles", "keyframes")) {
+                val baseObj = base[key] as? JsonObject ?: continue
+                val variantObj = variant[key] as? JsonObject ?: continue
+                val nested = LinkedHashMap<String, JsonElement>()
+                nested.putAll(baseObj)
+                nested.putAll(variantObj)
+                merged[key] = JsonObject(nested)
+            }
+            return JsonObject(merged)
+        }
+
+        private fun JsonObject.valuesMap(): Map<String, String> =
+            (this["values"] as? JsonObject)?.entries?.mapNotNull { (key, value) ->
+                (value as? JsonPrimitive)?.contentOrNull?.let { key to it }
+            }?.toMap().orEmpty()
+
+        private fun lookOverrides(root: JsonObject, settings: Map<String, String>): JsonObject {
+            val out = LinkedHashMap<String, JsonElement>()
+            (root["settings"] as? JsonArray).orEmpty().forEach { elem ->
+                val setting = elem as? JsonObject ?: return@forEach
+                val key = setting.str("key") ?: return@forEach
+                val selected = settings[key] ?: return@forEach
+                val option = (setting["options"] as? JsonArray).orEmpty()
+                    .mapNotNull { it as? JsonObject }
+                    .firstOrNull { it.str("value") == selected } ?: return@forEach
+                val look = option["look"] as? JsonObject ?: return@forEach
+                look.forEach { (lookKey, lookValue) ->
+                    if (!out.containsKey(lookKey)) out[lookKey] = lookValue
+                }
+            }
+            return JsonObject(out)
+        }
+
+        private fun parseAppBackground(
+            root: JsonObject,
+            look: JsonObject,
+            installDir: String,
+        ): MochyAppBackground? {
+            val raw = look["appBackground"] ?: root["appBackground"] ?: return null
+            val obj = raw as? JsonObject ?: return null
+            val background = (obj["background"] as? JsonObject) ?: obj
+            val image = resolveSkinFile(installDir, background.str("image"))
+            val layers = (obj["layers"] as? JsonArray).orEmpty().mapNotNull { elem ->
+                val layer = elem as? JsonObject ?: return@mapNotNull null
+                val path = resolveSkinFile(installDir, layer.str("image")) ?: return@mapNotNull null
+                MochyAppBackgroundLayer(
+                    imagePath = path,
+                    opacity = (layer.flt("opacity") ?: 1f).coerceIn(0f, 1f),
+                )
+            }
+            val screens = (obj["screens"] as? JsonArray).orEmpty()
+                .mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                .filter { it.isNotBlank() }
+                .toSet()
+            return MochyAppBackground(
+                imagePath = image,
+                layers = layers,
+                dim = (background.flt("dim") ?: 0.35f).coerceIn(0f, 1f),
+                opacity = (background.flt("opacity") ?: 1f).coerceIn(0f, 1f),
+                screens = screens,
+            )
+        }
+
+        private fun resolveSkinFile(installDir: String, relativePath: String?): String? {
+            if (installDir.isBlank() || relativePath.isNullOrBlank()) return null
+            val file = File(installDir, relativePath.trimStart('/', '\\'))
+            return if (file.exists() && file.isFile) file.absolutePath else null
+        }
+
+        private fun parsePage(obj: JsonObject, installDir: String, fallbackWidth: Float): MochyPage {
+            val background = obj["background"] as? JsonObject
+            val replaces = (obj["replaces"] as? JsonArray).orEmpty()
+                .mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                .map { it.lowercase() }
+                .toSet()
+            return MochyPage(
+                id = obj.str("id") ?: "page",
+                replaces = replaces,
+                whenExpr = obj.str("when"),
+                designWidth = obj.flt("designWidth") ?: fallbackWidth,
+                backgroundImagePath = resolveSkinFile(installDir, background?.str("image")),
+                backgroundDim = (background?.flt("dim") ?: 0.45f).coerceIn(0f, 1f),
+                layers = (obj["layers"] as? JsonArray) ?: JsonArray(emptyList()),
+                blocks = (obj["blocks"] as? JsonArray) ?: JsonArray(emptyList()),
+            )
+        }
+
         fun parse(
             manifestJson: String?,
             installDir: String,
@@ -256,8 +458,10 @@ data class MochySkinSpec(
                 ?: return null
             val id = root.str("id") ?: "skin"
             val name = root.str("name") ?: id
-            val playerObj = root["player"] as? JsonObject
-            val designWidth = playerObj?.flt("designWidth") ?: 392f
+            val selection = selectPlayer(root, settings)
+            val effectiveSettings = settings + selection?.values.orEmpty()
+            val playerObj = selection?.obj
+            val designWidth = playerObj?.flt("designWidth") ?: 0f
             val padding = playerObj?.flt("padding") ?: 0f
             val bgElem = playerObj?.get("background")
             val bg = when (bgElem) {
@@ -280,47 +484,83 @@ data class MochySkinSpec(
                 val indicatorObj = barObj?.get("indicator") as? JsonObject
                 MochyBarStyle(
                     heightDp = barObj?.flt("height") ?: 64f,
-                    inactiveColor = barObj?.str("color")?.let { MochyExpr.parseColorOrNull(it, settings) },
-                    activeColor = barObj?.str("active")?.let { MochyExpr.parseColorOrNull(it, settings) },
-                    indicatorColor = indicatorObj?.str("color")?.let { MochyExpr.parseColorOrNull(it, settings) },
+                    inactiveColor = barObj?.str("color")?.let { MochyExpr.parseColorOrNull(it, effectiveSettings) },
+                    activeColor = barObj?.str("active")?.let { MochyExpr.parseColorOrNull(it, effectiveSettings) },
+                    indicatorColor = indicatorObj?.str("color")?.let { MochyExpr.parseColorOrNull(it, effectiveSettings) },
                     indicatorCornerDp = indicatorObj?.flt("corner") ?: 40f,
                     hideLabels = barObj?.str("labels") == "never",
                     iconSizeDp = barObj?.flt("iconSize") ?: 24f,
-                    glassTint = glassFallback?.str("tint")?.let { MochyExpr.parseColorOrNull(it, settings) },
-                    glassRim = glassFallback?.str("rim")?.let { MochyExpr.parseColorOrNull(it, settings) },
+                    glassTint = glassFallback?.str("tint")?.let { MochyExpr.parseColorOrNull(it, effectiveSettings) },
+                    glassRim = glassFallback?.str("rim")?.let { MochyExpr.parseColorOrNull(it, effectiveSettings) },
                     glassCornerDp = glassUniforms?.flt("miniCorner") ?: 24f,
                 )
             } else {
                 null
             }
 
-            val homePage = (root["pages"] as? JsonArray)
-                ?.mapNotNull { it as? JsonObject }
-                ?.firstOrNull { pageObj ->
-                    val replaces = (pageObj["replaces"] as? JsonArray)
-                        ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
-                        .orEmpty()
-                    replaces.any { it.equals("home", ignoreCase = true) } &&
-                        MochyExpr.evalWhen(pageObj.str("when"), settings, MochyRuntimeState())
-                }
-            val homeBgObj = homePage?.get("background") as? JsonObject
-            val homeBgRel = homeBgObj?.str("image")
-            val homeBgAbs = if (!homeBgRel.isNullOrBlank() && installDir.isNotBlank()) {
-                File(installDir, homeBgRel.trimStart('/', '\\')).takeIf { it.exists() && it.isFile }?.absolutePath
-            } else {
-                null
+            val allPages = (root["pages"] as? JsonArray).orEmpty()
+                .mapNotNull { it as? JsonObject }
+                .map { parsePage(it, installDir, designWidth) }
+            val homePage = allPages.firstOrNull { pageObj ->
+                "home" in pageObj.replaces &&
+                    MochyExpr.evalWhen(pageObj.whenExpr, effectiveSettings, MochyRuntimeState())
             }
-            val homeBgDim = (homeBgObj?.flt("dim") ?: 0.45f).coerceIn(0f, 1f)
-            val homeLayers = (homePage?.get("layers") as? JsonArray) ?: JsonArray(emptyList())
-            val homeBlocks = (homePage?.get("blocks") as? JsonArray) ?: JsonArray(emptyList())
-            val homeDw = (homePage?.flt("designWidth") ?: designWidth).let { if (it > 0f) it else 392f }
+            val homeBgAbs = homePage?.backgroundImagePath
+            val homeBgDim = homePage?.backgroundDim ?: 0.45f
+            val homeLayers = homePage?.layers ?: JsonArray(emptyList())
+            val homeBlocks = homePage?.blocks ?: JsonArray(emptyList())
+            val homeDw = homePage?.designWidth ?: designWidth
+            val menuItems = (playerObj?.get("menu") as? JsonArray)
+                ?.mapNotNull { elem ->
+                    val item = elem as? JsonObject ?: return@mapNotNull null
+                    val title = item.str("title") ?: item.str("label") ?: return@mapNotNull null
+                    MochyMenuItem(
+                        title = title,
+                        action = item.str("action"),
+                        sheet = item.str("sheet"),
+                        link = item.str("link"),
+                    )
+                }
+                .orEmpty()
+            val menuButtonSide = when (val mb = playerObj?.get("menuButton")) {
+                is JsonPrimitive -> mb.contentOrNull?.lowercase()
+                    ?.takeIf { it == "start" || it == "end" } ?: "hidden"
+                is JsonObject -> mb.str("side")?.lowercase()
+                    ?.takeIf { it == "start" || it == "end" } ?: "hidden"
+                else -> if (menuItems.isEmpty()) "hidden" else "end"
+            }
+            val menuStyleObj = (playerObj?.get("menuStyle")
+                ?: playerObj?.get("menuLook")
+                ?: playerObj?.get("bubbleMenu")) as? JsonObject
+            val menuStyle = menuStyleObj?.let { style ->
+                val fillRaw = when (val fill = style["fill"]) {
+                    is JsonArray -> (fill.firstOrNull() as? JsonPrimitive)?.contentOrNull
+                    is JsonPrimitive -> fill.contentOrNull
+                    else -> null
+                }
+                MochyMenuStyle(
+                    fill = fillRaw?.let { MochyExpr.parseColorOrNull(it, effectiveSettings) },
+                    ink = (style.str("ink") ?: style.str("labelColor"))
+                        ?.let { MochyExpr.parseColorOrNull(it, effectiveSettings) },
+                    cornerDp = (style.flt("corner") ?: 28f).coerceIn(0f, 80f),
+                    strokeDp = (style.flt("stroke") ?: 0f).coerceIn(0f, 12f),
+                    strokeColor = style.str("strokeColor")
+                        ?.let { MochyExpr.parseColorOrNull(it, effectiveSettings) },
+                    itemHeightDp = (style.flt("size") ?: 44f).coerceIn(28f, 64f),
+                    gapDp = (style.flt("gap") ?: 8f).coerceIn(0f, 24f),
+                    dim = (style.flt("dim") ?: 0.12f).coerceIn(0f, 0.8f),
+                )
+            }
+
+            val look = lookOverrides(root, effectiveSettings)
+            val appBackground = parseAppBackground(root, look, installDir)
 
             return MochySkinSpec(
                 id = id,
                 name = name,
                 installDir = installDir,
-                settings = settings,
-                designWidth = if (designWidth > 0f) designWidth else 392f,
+                settings = effectiveSettings,
+                designWidth = designWidth.coerceAtLeast(0f),
                 playerPaddingDp = padding,
                 playerBackground = bg,
                 playerHeader = header,
@@ -334,6 +574,11 @@ data class MochySkinSpec(
                 homePageLayers = homeLayers,
                 homePageBlocks = homeBlocks,
                 homeDesignWidth = homeDw,
+                playerMenu = menuItems,
+                menuButtonSide = menuButtonSide,
+                menuStyle = menuStyle,
+                appBackground = appBackground,
+                pages = allPages,
             )
         }
     }
@@ -475,12 +720,20 @@ fun MochyPlayerView(
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val factor = (min(maxWidth.value, maxHeight.value) / spec.designWidth).coerceIn(0.6f, 1.8f)
+        val factor = if (spec.designWidth > 0f) {
+            (min(maxWidth.value, maxHeight.value) / spec.designWidth).coerceIn(0.6f, 1.8f)
+        } else {
+            1f
+        }
         val baseDensity = LocalDensity.current
         CompositionLocalProvider(
             LocalDensity provides Density(baseDensity.density * factor, baseDensity.fontScale),
         ) {
             val scale = 1f
+            var themeMenuOpen by remember { mutableStateOf(false) }
+            val themeCallbacks = remember(callbacks) {
+                callbacks.copy(onOpenThemeMenu = { themeMenuOpen = true })
+            }
             val statusInsets = com.kuromusic.ui.theme.stableStatusBarInsets()
             val navInsets = WindowInsets.navigationBars
             val statusTopDp = with(baseDensity) { statusInsets.getTop(this).toDp().value }
@@ -508,7 +761,7 @@ fun MochyPlayerView(
                     spec.playerHeader.forEach { elem ->
                         val obj = elem as? JsonObject ?: return@forEach
                         if (MochyExpr.evalWhen(obj.str("when"), spec.settings, state)) {
-                            MochyBlockInRow(obj, spec, state, callbacks, scale)
+                            MochyBlockInRow(obj, spec, state, themeCallbacks, scale)
                         }
                     }
                 }
@@ -533,12 +786,131 @@ fun MochyPlayerView(
                             obj.flt("height") == null
                         if (fillSingleStack) {
                             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                                MochyBlock(obj, spec, state, callbacks, scale, Modifier.fillMaxSize())
+                                MochyBlock(obj, spec, state, themeCallbacks, scale, Modifier.fillMaxSize())
                             }
                         } else {
-                            MochyBlockInColumn(obj, spec, state, callbacks, scale)
+                            MochyBlockInColumn(obj, spec, state, themeCallbacks, scale)
                         }
                     }
+                }
+            }
+            if (spec.playerMenu.isNotEmpty()) {
+                val style = spec.menuStyle ?: MochyMenuStyle()
+                val uriHandler = LocalUriHandler.current
+                if (spec.menuButtonSide != "hidden") {
+                    val atStart = spec.menuButtonSide == "start"
+                    Box(
+                        modifier = Modifier
+                            .align(if (atStart) Alignment.TopStart else Alignment.TopEnd)
+                            .padding(
+                                start = if (atStart) 14.dp else 0.dp,
+                                end = if (atStart) 0.dp else 14.dp,
+                                top = headerTopPadDp,
+                            )
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .clickable { themeMenuOpen = !themeMenuOpen },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = null,
+                            tint = style.ink ?: Color.White,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                }
+                if (themeMenuOpen) {
+                    MochyThemeMenuPopup(
+                        style = style,
+                        atStart = spec.menuButtonSide == "start",
+                        topPadding = headerTopPadDp,
+                        items = spec.playerMenu,
+                        onDismiss = { themeMenuOpen = false },
+                        onItem = { item ->
+                            themeMenuOpen = false
+                            val link = item.link
+                            val action = item.action
+                            val sheet = item.sheet
+                            when {
+                                link != null -> {
+                                    val url = MochyExpr.resolveTokens(link, spec.settings, state)
+                                        .replace(" ", "%20")
+                                    runCatching { uriHandler.openUri(url) }
+                                }
+                                action != null -> dispatchMochyAction(action, themeCallbacks)
+                                sheet != null -> when (sheet.lowercase()) {
+                                    "sleeptimer" -> themeCallbacks.onOpenSleepTimer()
+                                    "output" -> themeCallbacks.onOpenOutput()
+                                    else -> themeCallbacks.onOpenMenu()
+                                }
+                            }
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MochyThemeMenuPopup(
+    style: MochyMenuStyle,
+    atStart: Boolean,
+    topPadding: Dp,
+    items: List<MochyMenuItem>,
+    onDismiss: () -> Unit,
+    onItem: (MochyMenuItem) -> Unit,
+) {
+    val fill = style.fill ?: Color(0xE61C1C22)
+    val ink = style.ink ?: Color.White
+    val strokeColor = style.strokeColor
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = style.dim))
+            .clickable { onDismiss() },
+    ) {
+        Column(
+            modifier = Modifier
+                .align(if (atStart) Alignment.TopStart else Alignment.TopEnd)
+                .padding(
+                    start = if (atStart) 14.dp else 0.dp,
+                    end = if (atStart) 0.dp else 14.dp,
+                    top = topPadding + 48.dp,
+                )
+                .width(260.dp)
+                .clip(RoundedCornerShape(style.cornerDp.dp))
+                .background(fill)
+                .then(
+                    if (style.strokeDp > 0f && strokeColor != null) {
+                        Modifier.border(
+                            style.strokeDp.dp,
+                            strokeColor,
+                            RoundedCornerShape(style.cornerDp.dp),
+                        )
+                    } else {
+                        Modifier
+                    },
+                )
+                .padding(vertical = 8.dp)
+                .clickable(enabled = false) {},
+            verticalArrangement = Arrangement.spacedBy(style.gapDp.dp),
+        ) {
+            items.forEach { item ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(style.itemHeightDp.dp)
+                        .clickable { onItem(item) }
+                        .padding(horizontal = 18.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Text(
+                        text = item.title,
+                        color = ink,
+                        fontSize = 15.sp,
+                    )
                 }
             }
         }
@@ -553,7 +925,11 @@ fun MochyMiniPlayerView(
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier = modifier) {
-        val factor = (maxWidth.value / spec.designWidth).coerceIn(0.75f, 1.15f)
+        val factor = if (spec.designWidth > 0f) {
+            (maxWidth.value / spec.designWidth).coerceIn(0.75f, 1.15f)
+        } else {
+            1f
+        }
         val baseDensity = LocalDensity.current
         CompositionLocalProvider(
             LocalDensity provides Density(baseDensity.density * factor, baseDensity.fontScale),
@@ -987,11 +1363,23 @@ private fun MochyBlock(
             val w = obj.flt("width")?.let { (it * scale).coerceAtLeast(16f) }
             val h = obj.flt("height")?.let { (it * scale).coerceAtLeast(16f) }
             val coverFrac = (obj.flt("size") ?: 0.8f).coerceIn(0.1f, 1f)
+            val aspect = run {
+                val raw = obj.str("aspect")
+                val ratio = if (raw != null && (raw.contains(':') || raw.contains('/'))) {
+                    val sides = raw.split(':', '/')
+                    val aw = sides.getOrNull(0)?.trim()?.toFloatOrNull()
+                    val ah = sides.getOrNull(1)?.trim()?.toFloatOrNull()
+                    if (aw != null && ah != null && ah > 0f) aw / ah else null
+                } else {
+                    raw?.toFloatOrNull()
+                }
+                (ratio ?: 1f).coerceIn(0.1f, 10f)
+            }
             val sizeMod = when {
                 w != null && h != null -> mod.size(w.dp, h.dp)
-                w != null -> mod.width(w.dp).aspectRatio(1f)
-                h != null -> mod.height(h.dp).aspectRatio(1f, matchHeightConstraintsFirst = true)
-                else -> mod.fillMaxWidth(coverFrac).aspectRatio(1f)
+                w != null -> mod.width(w.dp).aspectRatio(aspect)
+                h != null -> mod.height(h.dp).aspectRatio(aspect, matchHeightConstraintsFirst = true)
+                else -> mod.fillMaxWidth(coverFrac).aspectRatio(aspect)
             }
             val spin = obj.bool("spin") == true
             val spinSpeedSec = (obj.flt("spinSpeed") ?: 18f).coerceAtLeast(2f)
@@ -1010,14 +1398,20 @@ private fun MochyBlock(
             } else {
                 0f
             }
+            val coverFit = when (obj.str("fit")?.lowercase()) {
+                "fit", "contain", "inside" -> ContentScale.Fit
+                "fill" -> ContentScale.FillBounds
+                else -> ContentScale.Crop
+            }
             val finalMod = sizeMod
                 .then(if (spinAngle != 0f) Modifier.rotate(spinAngle) else Modifier)
+                .then(if (obj.bool("shadow") == true) Modifier.shadow(18.dp, shape) else Modifier)
                 .clip(shape)
             if (!state.coverUrl.isNullOrBlank()) {
                 AsyncImage(
                     model = state.coverUrl,
                     contentDescription = state.title,
-                    contentScale = ContentScale.Crop,
+                    contentScale = coverFit,
                     modifier = finalMod,
                 )
             } else {
@@ -1510,6 +1904,35 @@ fun rememberMochySkinSpec(visuals: com.kuromusic.ui.player.ActiveSkinVisuals?): 
     }
 
 @Composable
+fun MochyAppBackgroundView(
+    spec: MochySkinSpec,
+    modifier: Modifier = Modifier,
+) {
+    val background = spec.appBackground ?: return
+    Box(modifier.fillMaxSize().background(Color.Black)) {
+        background.imagePath?.let { path ->
+            AsyncImage(
+                model = File(path),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().alpha(background.opacity),
+            )
+        }
+        background.layers.forEach { layer ->
+            AsyncImage(
+                model = File(layer.imagePath),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().alpha(layer.opacity),
+            )
+        }
+        if (background.dim > 0f) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = background.dim)))
+        }
+    }
+}
+
+@Composable
 fun MochyHomeTakeoverView(
     spec: MochySkinSpec,
     shelves: List<com.kuromusic.data.model.HomeShelf>,
@@ -1519,7 +1942,11 @@ fun MochyHomeTakeoverView(
 ) {
     val emptyState = remember { MochyRuntimeState() }
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val factor = (min(maxWidth.value, maxHeight.value) / spec.homeDesignWidth).coerceIn(0.6f, 1.8f)
+        val factor = if (spec.homeDesignWidth > 0f) {
+            (min(maxWidth.value, maxHeight.value) / spec.homeDesignWidth).coerceIn(0.6f, 1.8f)
+        } else {
+            1f
+        }
         val baseDensity = LocalDensity.current
 
         Box(modifier = Modifier.fillMaxSize()) {
@@ -1821,7 +2248,8 @@ private fun dispatchMochyAction(action: String, callbacks: MochyCallbacks) {
         "repeat" -> callbacks.onToggleRepeat()
         "lyrics" -> callbacks.onToggleLyrics()
         "queue" -> callbacks.onOpenQueue()
-        "menu", "otherMenu", "songDetails" -> callbacks.onOpenMenu()
+        "menu" -> callbacks.onOpenThemeMenu()
+        "otherMenu", "songDetails" -> callbacks.onOpenMenu()
         "customise" -> callbacks.onOpenCustomise()
         "share" -> callbacks.onShare()
         "download" -> callbacks.onDownload()
@@ -1829,7 +2257,8 @@ private fun dispatchMochyAction(action: String, callbacks: MochyCallbacks) {
         "addToPlaylist" -> callbacks.onAddToPlaylist()
         "streamInfo" -> callbacks.onOpenStreamInfo()
         "artist" -> callbacks.onOpenArtist()
-        "radio" -> callbacks.onOpenQueue()
+        "radio", "startRadio", "startradio" -> callbacks.onStartRadio()
+        "close", "collapse", "minimize" -> callbacks.onCollapse()
         "openPlayer" -> callbacks.onCollapse()
     }
 }

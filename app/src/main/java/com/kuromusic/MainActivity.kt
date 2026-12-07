@@ -4008,6 +4008,14 @@ private fun BitChordApp(
                                 onShelfItemLongPress = onBrowseLongPress,
                                 onNewPlaylist = { creatingPlaylist = true },
                                 onImportPlaylist = { showPlaylistImportDialog = true },
+                                onSongClick = { songs, index ->
+                                    playFrom(
+                                        songs,
+                                        index,
+                                        QueueSource(libraryLabel, PlaybackSourceType.BROWSE),
+                                    )
+                                },
+                                onSongLongPress = openSongMenu,
                                 onShowAll = { shelf -> navigator.push(AppRoute.LibraryShowAll(shelf)) },
                                 replay = {
                                     LibraryReplayEntry(
