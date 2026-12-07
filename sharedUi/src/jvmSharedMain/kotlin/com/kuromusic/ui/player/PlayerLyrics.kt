@@ -136,6 +136,7 @@ import com.kuromusic.data.lyrics.LyricAlignment
 import com.kuromusic.data.lyrics.LyricLine
 import com.kuromusic.data.lyrics.LyricsSource
 import com.kuromusic.data.lyrics.translationLanguageName
+import com.kuromusic.data.settings.LyricsTextPosition
 import com.kuromusic.ui.haptics.Haptic
 import com.kuromusic.ui.haptics.Haptics
 import com.kuromusic.ui.haptics.rememberHaptics
@@ -928,10 +929,14 @@ private fun SweptLyricLine(
         }
     }
 
-    val right = alignsRight(line.text, alignEnd, laneLocked)
+    val anchor = when (style.textAlign) {
+        TextAlign.Center -> Alignment.TopCenter
+        TextAlign.Right, TextAlign.End -> AbsoluteAlignment.TopRight
+        else -> AbsoluteAlignment.TopLeft
+    }
     Box(
         modifier.lyricParticles(layout, translationProgress, glowRoom),
-        contentAlignment = if (right) AbsoluteAlignment.TopRight else AbsoluteAlignment.TopLeft,
+        contentAlignment = anchor,
     ) {
         Text(
             text = line.text,
@@ -1896,6 +1901,7 @@ internal fun LyricsPanel(
     val lyricsHighBloom by PlayerSettings.lyricsHighBloom.collectAsStateWithLifecycle()
     val lyricsTextScale by PlayerSettings.lyricsTextScale.collectAsStateWithLifecycle()
     val lyricsLineSpacing by PlayerSettings.lyricsLineSpacing.collectAsStateWithLifecycle()
+    val lyricsTextPosition by PlayerSettings.lyricsTextPosition.collectAsStateWithLifecycle()
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
 
     val glowing = !reduceAnimation && !reduceDynamicBlur && lyricsBlur && lyricsHighBloom &&
@@ -2469,6 +2475,7 @@ internal fun LyricsPanel(
                         room = GLOW_ROOM,
                         alignEnd = alignEnd,
                         laneLocked = duet,
+                        textPosition = lyricsTextPosition,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     // A line the service handed back unchanged ("falling
@@ -2486,6 +2493,7 @@ internal fun LyricsPanel(
                             room = 0.dp,
                             alignEnd = alignEnd,
                             laneLocked = true,
+                            textPosition = lyricsTextPosition,
                             rise = false,
                             // Only the rows actually in front of the reader get the
                             // particle pass. Sixty rows' worth of glyph boxes is a
@@ -2528,6 +2536,7 @@ internal fun LyricsPanel(
                                 room = 0.dp,
                                 alignEnd = alignEnd,
                                 laneLocked = duet,
+                                textPosition = lyricsTextPosition,
                                 rise = false,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -2555,6 +2564,7 @@ internal fun LyricsPanel(
                                         room = 0.dp,
                                         alignEnd = alignEnd,
                                         laneLocked = duet,
+                                        textPosition = lyricsTextPosition,
                                         rise = false,
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -2600,6 +2610,7 @@ private fun PanelVoice(
     alignEnd: Boolean,
     /** When true, alignment is driven by lane (duet) not text direction. */
     laneLocked: Boolean = false,
+    textPosition: LyricsTextPosition = LyricsTextPosition.LEFT,
     translationProgress: State<Float>? = null,
     /**
      * Whether words lift off the line as they are sung. Only the lead does:
@@ -2615,6 +2626,12 @@ private fun PanelVoice(
         val vazirmatn = Font(Res.font.vazirmatn_regular)
         remember(style, vazirmatn) { style.copy(fontFamily = FontFamily(vazirmatn)) }
     } else style
+    val positionedStyle = when {
+        alignEnd -> lyricStyle.copy(textAlign = TextAlign.Right)
+        textPosition == LyricsTextPosition.CENTER -> lyricStyle.copy(textAlign = TextAlign.Center)
+        textPosition == LyricsTextPosition.RIGHT -> lyricStyle.copy(textAlign = TextAlign.Right)
+        else -> lyricStyle
+    }
     if (line.isWordSynced && !browsing) {
         // Every word-synced line goes through the sweep, not just the playing
         // one — a line that has already been sung is fully revealed and one
@@ -2632,7 +2649,7 @@ private fun PanelVoice(
         SweptLyricLine(
             line = line,
             clock = clock,
-            style = lyricStyle,
+            style = positionedStyle,
             dimAlpha = tail,
             modifier = modifier,
             glowAlpha = glowAlpha,
@@ -2656,7 +2673,7 @@ private fun PanelVoice(
         SweptLyricLine(
             line = line,
             clock = clock,
-            style = lyricStyle,
+            style = positionedStyle,
             dimAlpha = tail,
             modifier = modifier,
             glowAlpha = glowAlpha,
@@ -2685,7 +2702,7 @@ private fun PanelVoice(
         var layout by remember(line.text) { mutableStateOf<TextLayoutResult?>(null) }
         Text(
             text = line.text,
-            style = lyricStyle,
+            style = positionedStyle,
             color = Color.White.copy(alpha = lit),
             onTextLayout = { layout = it },
             modifier = modifier.lyricParticles(layout, translationProgress, room).padding(room),

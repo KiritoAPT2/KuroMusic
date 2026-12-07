@@ -184,6 +184,7 @@ import com.kuromusic.data.settings.AppBarLabelMode
 import com.kuromusic.data.settings.AppBarSize
 import com.kuromusic.data.settings.AppBarStyle
 import com.kuromusic.data.settings.AppSettings
+import com.kuromusic.data.settings.LyricsTextPosition
 import androidx.compose.material.icons.rounded.Delete
 import com.kuromusic.data.settings.CommunityThemeManager
 import com.kuromusic.data.settings.KuroCommunityTheme
@@ -299,6 +300,7 @@ fun SettingsScreen(
     val lyricsHighBloom by AppSettings.lyricsHighBloom.collectAsStateWithLifecycle()
     val lyricsTextScale by AppSettings.lyricsTextScale.collectAsStateWithLifecycle()
     val lyricsLineSpacing by AppSettings.lyricsLineSpacing.collectAsStateWithLifecycle()
+    val lyricsTextPosition by AppSettings.lyricsTextPosition.collectAsStateWithLifecycle()
     val animatedCanvas by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
     val canvasOverCellular by AppSettings.canvasOverCellular.collectAsStateWithLifecycle()
     val signatureApiEnabled by AppSettings.signatureApiEnabled.collectAsStateWithLifecycle()
@@ -1761,6 +1763,23 @@ fun SettingsScreen(
                     valueRange = AppSettings.MIN_LYRICS_LINE_SPACING..AppSettings.MAX_LYRICS_LINE_SPACING,
                     steps = 7,
                 )
+                val lyricsPositionTitle = stringResource(R.string.lyrics_position)
+                row(lyricsPositionTitle, "lyrics", "alignment", "position") {
+                    SettingsRow(
+                        icon = SfIcons.Notes,
+                        title = lyricsPositionTitle,
+                    )
+                    SegmentedControl(
+                        options = listOf(
+                            stringResource(R.string.lyrics_position_left),
+                            stringResource(R.string.lyrics_position_center),
+                            stringResource(R.string.lyrics_position_right),
+                        ),
+                        selectedIndex = LyricsTextPosition.entries.indexOf(lyricsTextPosition),
+                        onSelect = { AppSettings.setLyricsTextPosition(LyricsTextPosition.entries[it]) },
+                        modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
                 val lyricsSourcesTitle = stringResource(R.string.lyrics_sources)
                 row(lyricsSourcesTitle, "lyrics", "lrclib", "musixmatch") {
                     SettingsRow(

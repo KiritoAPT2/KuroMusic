@@ -664,6 +664,9 @@ object AppSettings {
     /** Multiplies the lyric line height. 1 keeps the tuned default. */
     val lyricsLineSpacing = MutableStateFlow(1f)
 
+    /** Horizontal alignment of the lyric lines. */
+    val lyricsTextPosition = MutableStateFlow(LyricsTextPosition.LEFT)
+
     /**
      * Which language the lyrics translate button translates *into*.
      *
@@ -1349,6 +1352,11 @@ object AppSettings {
             .coerceIn(MIN_LYRICS_TEXT_SCALE, MAX_LYRICS_TEXT_SCALE)
         lyricsLineSpacing.value = prefs.getFloat(KEY_LYRICS_LINE_SPACING, 1f)
             .coerceIn(MIN_LYRICS_LINE_SPACING, MAX_LYRICS_LINE_SPACING)
+        lyricsTextPosition.value = prefs.getString(
+            KEY_LYRICS_TEXT_POSITION,
+            LyricsTextPosition.LEFT.name,
+        )?.let { stored -> LyricsTextPosition.entries.firstOrNull { it.name == stored } }
+            ?: LyricsTextPosition.LEFT
         translationLanguage.value = prefs.getString(KEY_TRANSLATION_LANGUAGE, "").orEmpty()
         if (highPerformanceMode.value) {
             reduceAnimation.value = false
@@ -2070,6 +2078,12 @@ object AppSettings {
         if (lyricsLineSpacing.value == normalized) return
         lyricsLineSpacing.value = normalized
         prefs.edit().putFloat(KEY_LYRICS_LINE_SPACING, normalized).apply()
+    }
+
+    fun setLyricsTextPosition(value: LyricsTextPosition) {
+        if (lyricsTextPosition.value == value) return
+        lyricsTextPosition.value = value
+        prefs.edit().putString(KEY_LYRICS_TEXT_POSITION, value.name).apply()
     }
 
     /** Blank restores "follow the app language"; see [translationLanguage]. */
@@ -2935,6 +2949,7 @@ object AppSettings {
     private const val KEY_LYRICS_OFFSET_MS = "lyrics_offset_ms"
     private const val KEY_LYRICS_TEXT_SCALE = "lyrics_text_scale"
     private const val KEY_LYRICS_LINE_SPACING = "lyrics_line_spacing"
+    private const val KEY_LYRICS_TEXT_POSITION = "lyrics_text_position"
     private const val KEY_TRANSLATION_LANGUAGE = "translation_language"
     private const val KEY_ANIMATED_CANVAS = "animated_canvas"
     private const val KEY_CANVAS_OVER_CELLULAR = "canvas_over_cellular"
