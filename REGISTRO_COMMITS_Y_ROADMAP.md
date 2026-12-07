@@ -7,6 +7,9 @@ Rama: `feat/mochy-theme-compat-and-player-customization`
 
 | Commit | Tipo | Resumen |
 | --- | --- | --- |
+| `6bf1c026` | feat(skin) | Takeover de Settings con hero y fallback nativo. |
+| `1e893ba0` | feat(skin) | Takeover híbrido de Search y división de BitChordApp para el límite JVM. |
+| `93039b70` | docs | Registro del hito de page takeovers y roadmap. |
 | `542ea9a8` | feat(skin) | Renderer de page takeovers Mochy para Library y páginas de álbum, playlist y artista. |
 | `6adad951` | refactor(spotify) | Elimina el parser de enlaces de playlist sin uso. |
 | `536aa6fb` | refactor(import) | Unifica la importación de playlists en un solo diálogo. |
@@ -54,6 +57,14 @@ app\build\outputs\apk\dev\debug\KuroMusic-Dev-Debug.apk
 4. Validar la variante `foss` y los escáneres de IzzyOnDroid/F-Droid antes de afirmar compatibilidad.
 5. Generar un release actualizado y verificar firma, R8 y APK final.
 6. Revisar el trabajo pendiente del mini-player y las animaciones de colapso antes de mezclarlo con este hito.
+
+## Pendiente de verificar
+
+- `journey.zip` en dispositivo: Library, grids de playlists/álbumes/artistas, detalle de álbum/playlist, artista, Search y Settings.
+- Search: deep links exactos para `library/*`, `liked` y `top_playlist*`, y comportamiento con fuente Library/Addons.
+- Settings: incrustar las filas nativas bajo el hero como mejora sobre el botón "Open settings".
+- Variante `foss` y escáneres de IzzyOnDroid/F-Droid.
+- Release: firma, R8 y APK final.
 
 ## Pendiente fuera de este commit
 
