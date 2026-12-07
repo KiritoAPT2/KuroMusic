@@ -49,31 +49,6 @@ object SpotifyImporter {
         isLenient = true
     }
 
-    /** A Spotify playlist id is 22 base-62 characters. */
-    private val PLAYLIST_ID = Regex("""[A-Za-z0-9]{22}""")
-
-    private fun isSpotifyHost(host: String) =
-        host == "spotify.com" || host.endsWith(".spotify.com")
-
-    /** Parses a raw user string or link into a Spotify playlist ID if valid. */
-    fun extractPlaylistId(input: String): String? {
-        val trimmed = input.trim()
-        if (trimmed.isEmpty()) return null
-
-        if (trimmed.startsWith("spotify:playlist:")) {
-            val id = trimmed.removePrefix("spotify:playlist:").substringBefore("?").substringBefore("/")
-            return id.takeIf { PLAYLIST_ID.matches(it) }
-        }
-
-        val uri = runCatching { java.net.URI(trimmed) }.getOrNull() ?: return null
-        if (uri.scheme?.lowercase() !in setOf("http", "https")) return null
-        if (!isSpotifyHost(uri.host?.lowercase().orEmpty())) return null
-        val segments = uri.path.orEmpty().split('/').filter { it.isNotEmpty() }
-        val playlistIdx = segments.indexOf("playlist")
-        if (playlistIdx == -1 || playlistIdx + 1 >= segments.size) return null
-        return segments[playlistIdx + 1].takeIf { PLAYLIST_ID.matches(it) }
-    }
-
     /**
      * Fetches public Spotify playlist details from Spotify's embed endpoint.
      */
