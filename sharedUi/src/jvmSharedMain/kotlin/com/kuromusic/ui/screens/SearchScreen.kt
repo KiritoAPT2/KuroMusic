@@ -54,8 +54,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -69,7 +73,9 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import coil3.compose.AsyncImage
 import com.kuromusic.data.model.BrowseItem
 import com.kuromusic.data.model.BrowseType
+import com.kuromusic.data.model.HomeShelf
 import com.kuromusic.data.model.ROW_ART_PX
+import com.kuromusic.data.model.ShelfItem
 import com.kuromusic.data.model.SearchFilter
 import com.kuromusic.data.model.artworkAt
 import com.kuromusic.data.model.SearchResult
@@ -87,6 +93,11 @@ import com.kuromusic.ui.components.SongRow
 import com.kuromusic.ui.components.SearchPlayingBars
 import com.kuromusic.ui.components.thumbnailBorder
 import com.kuromusic.ui.components.songListSkeleton
+import com.kuromusic.ui.player.PlayerSettings
+import com.kuromusic.ui.skin.MochyPageActions
+import com.kuromusic.ui.skin.MochyPageData
+import com.kuromusic.ui.skin.MochyPageTakeoverView
+import com.kuromusic.ui.skin.rememberMochySkinSpec
 import java.util.Locale
 
 @Composable
@@ -169,6 +180,11 @@ fun SearchScreen(
      * about the results, and the switcher would just push them down.
      */
     sourceSwitcher: (@Composable () -> Unit)? = null,
+    onMochyRoute: (String) -> Unit = {},
+    onMochyBrowse: (ShelfItem) -> Unit = {},
+    onMochyBrowseLongPress: (ShelfItem) -> Unit = {},
+    librarySongs: List<Song> = emptyList(),
+    libraryShelves: List<HomeShelf> = emptyList(),
 ) {
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
@@ -206,6 +222,53 @@ fun SearchScreen(
         }.collect { (lastVisible, total) ->
             if (!loadingMore && total > 0 && lastVisible >= total - 4) onLoadMore()
         }
+    }
+    val skinVisuals by PlayerSettings.activeSkinVisuals.collectAsStateWithLifecycle()
+    val mochySpec = rememberMochySkinSpec(skinVisuals)
+    val takeoverPage = mochySpec?.pageFor("search")
+    var showOriginal by remember(takeoverPage?.id) { mutableStateOf(false) }
+    val recentSongs = remember(history) {
+        history.mapNotNull { entity ->
+            if (entity.entityType != EntityType.TRACK) return@mapNotNull null
+            Song(
+                videoId = entity.id,
+                title = entity.title,
+                artist = entity.subtitle,
+                thumbnailUrl = entity.artworkUrl,
+            )
+        }
+    }
+    val takeoverActive = !showField &&
+        mochySpec != null &&
+        takeoverPage != null &&
+        !showOriginal &&
+        query.isBlank() &&
+        !suggesting &&
+        results == null &&
+        !searchingLibrary &&
+        !searchingAddons
+    if (takeoverActive && mochySpec != null && takeoverPage != null) {
+        MochyPageTakeoverView(
+            spec = mochySpec,
+            page = takeoverPage,
+            data = MochyPageData(
+                title = stringResource(Res.string.search),
+                query = query,
+                librarySongs = recentSongs,
+                shelves = libraryShelves,
+            ),
+            actions = MochyPageActions(
+                onSong = onSongClick,
+                onSongLongPress = onSongLongPress,
+                onOpenBrowse = onMochyBrowse,
+                onBrowseLongPress = onMochyBrowseLongPress,
+                onOriginal = { showOriginal = true },
+                onRoute = onMochyRoute,
+            ),
+            contentPadding = contentPadding,
+            modifier = modifier.fillMaxSize(),
+        )
+        return
     }
     Column(modifier = modifier.fillMaxSize()) {
         // Search field and filter tabs stay fixed at the top, outside the

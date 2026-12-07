@@ -26,7 +26,9 @@ Rama: `feat/mochy-theme-compat-and-player-customization`
   - Playlist.
   - Artista.
 - La selección de página se prueba por ruta y condición `when` en `KuroSkinManifestTest`.
-- Search y settings siguen usando la pantalla nativa: dependen de interacción viva que el renderer de bloques todavía no modela.
+- Search usa takeover hibrido: cubre la pagina solo en movil, con consulta vacia y sin resultados; al escribir vuelve a la UI nativa. `search_input` enfoca el campo y las rutas abren historial, descargas y Library.
+- Settings sigue usando la pantalla nativa; el renderer ya tiene el fallback `mochy_settings` para cuando se conecte.
+- `BitChordApp` se dividio en `BitChordApp` + `BitChordUi` para no superar el limite JVM de 64 KB tras el wiring de Search.
 
 ## Validación del hito
 
@@ -35,6 +37,8 @@ Rama: `feat/mochy-theme-compat-and-player-customization`
 .\gradlew.bat :app:testDevDebugUnitTest
 .\gradlew.bat :app:assembleDevDebug
 ```
+
+Tras dividir `BitChordApp`, `:app:compileDevDebugKotlin` y `:app:testDevDebugUnitTest` pasan.
 
 APK generado:
 
@@ -45,7 +49,7 @@ app\build\outputs\apk\dev\debug\KuroMusic-Dev-Debug.apk
 ## Roadmap
 
 1. Probar el skin `journey.zip` en dispositivo: tabs de Library, grids de playlists/álbumes/artistas, detalle de álbum/playlist y página de artista.
-2. Implementar el takeover de Search sin perder el campo de búsqueda ni los resultados en vivo.
+2. Takeover de Search: hecho en modo hibrido (movil, consulta vacia) con rutas y vuelta a la UI nativa al buscar.
 3. Implementar el takeover de Settings incrustando las filas nativas o definiendo un fallback explícito.
 4. Validar la variante `foss` y los escáneres de IzzyOnDroid/F-Droid antes de afirmar compatibilidad.
 5. Generar un release actualizado y verificar firma, R8 y APK final.
