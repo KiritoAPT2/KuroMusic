@@ -862,6 +862,9 @@ private fun SweptLyricLine(
             else -> line.animatesUntilMs + 1
         }
     }
+    val growingNow by remember(line, clock) {
+        derivedStateOf { line.isGrowing(drawnAt()) }
+    }
 
     // Carried by every copy: identical insets keep them laying out identically,
     // and the inset is what gives the blurred copy's layer somewhere to put the
@@ -939,7 +942,7 @@ private fun SweptLyricLine(
             onTextLayout = { layout = it },
             modifier = riseAgainst(room),
         )
-        if (glowAlpha > 0.01f) {
+        if (glowAlpha > 0.01f && growingNow) {
             val glowAlphaLayer = if (glowLayerOutset > 0.dp) {
                 Modifier.alphaLayerWithOutset(alpha = { glowAlpha }, outset = glowLayerOutset)
             } else {
@@ -1890,9 +1893,12 @@ internal fun LyricsPanel(
 
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val lyricsBlur by PlayerSettings.lyricsBlur.collectAsStateWithLifecycle()
+    val lyricsHighBloom by PlayerSettings.lyricsHighBloom.collectAsStateWithLifecycle()
+    val lyricsTextScale by PlayerSettings.lyricsTextScale.collectAsStateWithLifecycle()
+    val lyricsLineSpacing by PlayerSettings.lyricsLineSpacing.collectAsStateWithLifecycle()
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
 
-    val glowing = !reduceAnimation && !reduceDynamicBlur && lyricsBlur &&
+    val glowing = !reduceAnimation && !reduceDynamicBlur && lyricsBlur && lyricsHighBloom &&
         renderEffectBlurSupported
 
     LaunchedEffect(listState) {
@@ -2254,15 +2260,15 @@ internal fun LyricsPanel(
                 val alignEnd = duet && line.alignment == LyricAlignment.End
                 val style = if (isSynced) {
                     MaterialTheme.typography.headlineLarge.copy(
-                        fontSize = 34.sp,
-                        lineHeight = 41.sp,
+                        fontSize = 34.sp * lyricsTextScale,
+                        lineHeight = 41.sp * lyricsTextScale * lyricsLineSpacing,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
                     )
                 } else {
                     MaterialTheme.typography.headlineMedium.copy(
-                        fontSize = 30.sp,
-                        lineHeight = 38.sp,
+                        fontSize = 30.sp * lyricsTextScale,
+                        lineHeight = 38.sp * lyricsTextScale * lyricsLineSpacing,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
                     )
@@ -2401,8 +2407,8 @@ internal fun LyricsPanel(
                 // seeks to the same place.
                 val sub = subReveal.lines?.getOrNull(index)
                 val subStyle = style.copy(
-                    fontSize = SUB_LYRIC_FONT_SIZE,
-                    lineHeight = SUB_LYRIC_LINE_HEIGHT,
+                    fontSize = SUB_LYRIC_FONT_SIZE * lyricsTextScale,
+                    lineHeight = SUB_LYRIC_LINE_HEIGHT * lyricsTextScale * lyricsLineSpacing,
                     fontWeight = FontWeight.Bold,
                 )
                 // The answering voice is only on screen while it is being sung,
@@ -2507,8 +2513,8 @@ internal fun LyricsPanel(
                                 line = backing.withoutBracketPunctuation(),
                                 clock = clock,
                                 style = voiceStyle(style.copy(
-                                    fontSize = BACKING_FONT_SIZE,
-                                    lineHeight = BACKING_LINE_HEIGHT,
+                                    fontSize = BACKING_FONT_SIZE * lyricsTextScale,
+                                    lineHeight = BACKING_LINE_HEIGHT * lyricsTextScale * lyricsLineSpacing,
                                 ), backing.text, alignEnd, duet),
                                 isActive = isActive,
                                 sung = sung,
@@ -2538,8 +2544,8 @@ internal fun LyricsPanel(
                                         line = subBacking.withoutBracketPunctuation(),
                                         clock = clock,
                                         style = voiceStyle(subStyle.copy(
-                                            fontSize = SUB_BACKING_FONT_SIZE,
-                                            lineHeight = SUB_BACKING_LINE_HEIGHT,
+                                            fontSize = SUB_BACKING_FONT_SIZE * lyricsTextScale,
+                                            lineHeight = SUB_BACKING_LINE_HEIGHT * lyricsTextScale * lyricsLineSpacing,
                                         ), subBacking.text, alignEnd, duet),
                                         isActive = isActive,
                                         sung = sung,
@@ -2828,11 +2834,14 @@ private fun CurrentLyricLine(
     modifier: Modifier = Modifier,
 ) {
     val isSynced = remember(lines) { lines.any { it.timeMs > 0L } }
+    val lyricsTextScale by PlayerSettings.lyricsTextScale.collectAsStateWithLifecycle()
+    val lyricsLineSpacing by PlayerSettings.lyricsLineSpacing.collectAsStateWithLifecycle()
     // One line box whatever the script: left to the font, a Devanagari or
     // Gurmukhi line is taller than a Latin one and the credits and artwork
     // above this strip shift up and down as lines change language.
     val stripStyle = MaterialTheme.typography.titleMedium.copy(
-        lineHeight = STRIP_LINE_HEIGHT,
+        fontSize = 16.sp * lyricsTextScale,
+        lineHeight = STRIP_LINE_HEIGHT * lyricsTextScale * lyricsLineSpacing,
         lineHeightStyle = LineHeightStyle(
             alignment = LineHeightStyle.Alignment.Center,
             trim = LineHeightStyle.Trim.None,
@@ -2910,7 +2919,8 @@ private fun CurrentLyricLine(
     // rows put it on the left (mirrored) and right-align the text.
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val lyricsBlur by PlayerSettings.lyricsBlur.collectAsStateWithLifecycle()
-    val glowing = !reduceAnimation && !reduceDynamicBlur && lyricsBlur &&
+    val lyricsHighBloom by PlayerSettings.lyricsHighBloom.collectAsStateWithLifecycle()
+    val glowing = !reduceAnimation && !reduceDynamicBlur && lyricsBlur && lyricsHighBloom &&
         renderEffectBlurSupported
     val glow by animateFloatAsState(
         targetValue = if (glowing) GLOW_ALPHA else 0f,

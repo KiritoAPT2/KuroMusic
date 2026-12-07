@@ -652,8 +652,17 @@ object AppSettings {
     /** Blurs unfocused lyric lines, keeping the active line sharp. */
     val lyricsBlur = MutableStateFlow(true)
 
+    /** Soft bloom around held lyric words. On by default. */
+    val lyricsHighBloom = MutableStateFlow(true)
+
     /** Positive values delay synced lyrics; negative values bring them forward. */
     val lyricsOffsetMs = MutableStateFlow(0)
+
+    /** Multiplies the lyric font size. 1 keeps the tuned default. */
+    val lyricsTextScale = MutableStateFlow(1f)
+
+    /** Multiplies the lyric line height. 1 keeps the tuned default. */
+    val lyricsLineSpacing = MutableStateFlow(1f)
 
     /**
      * Which language the lyrics translate button translates *into*.
@@ -1333,8 +1342,13 @@ object AppSettings {
         glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
         progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, false)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
+        lyricsHighBloom.value = prefs.getBoolean(KEY_LYRICS_HIGH_BLOOM, true)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
             .coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
+        lyricsTextScale.value = prefs.getFloat(KEY_LYRICS_TEXT_SCALE, 1f)
+            .coerceIn(MIN_LYRICS_TEXT_SCALE, MAX_LYRICS_TEXT_SCALE)
+        lyricsLineSpacing.value = prefs.getFloat(KEY_LYRICS_LINE_SPACING, 1f)
+            .coerceIn(MIN_LYRICS_LINE_SPACING, MAX_LYRICS_LINE_SPACING)
         translationLanguage.value = prefs.getString(KEY_TRANSLATION_LANGUAGE, "").orEmpty()
         if (highPerformanceMode.value) {
             reduceAnimation.value = false
@@ -2032,11 +2046,30 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_LYRICS_BLUR, value).apply()
     }
 
+    fun setLyricsHighBloom(value: Boolean) {
+        lyricsHighBloom.value = value
+        prefs.edit().putBoolean(KEY_LYRICS_HIGH_BLOOM, value).apply()
+    }
+
     fun setLyricsOffsetMs(value: Int) {
         val normalized = value.coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
         if (lyricsOffsetMs.value == normalized) return
         lyricsOffsetMs.value = normalized
         prefs.edit().putInt(KEY_LYRICS_OFFSET_MS, normalized).apply()
+    }
+
+    fun setLyricsTextScale(value: Float) {
+        val normalized = value.coerceIn(MIN_LYRICS_TEXT_SCALE, MAX_LYRICS_TEXT_SCALE)
+        if (lyricsTextScale.value == normalized) return
+        lyricsTextScale.value = normalized
+        prefs.edit().putFloat(KEY_LYRICS_TEXT_SCALE, normalized).apply()
+    }
+
+    fun setLyricsLineSpacing(value: Float) {
+        val normalized = value.coerceIn(MIN_LYRICS_LINE_SPACING, MAX_LYRICS_LINE_SPACING)
+        if (lyricsLineSpacing.value == normalized) return
+        lyricsLineSpacing.value = normalized
+        prefs.edit().putFloat(KEY_LYRICS_LINE_SPACING, normalized).apply()
     }
 
     /** Blank restores "follow the app language"; see [translationLanguage]. */
@@ -2797,6 +2830,11 @@ object AppSettings {
     const val MIN_LYRICS_OFFSET_MS = -5_000
     const val MAX_LYRICS_OFFSET_MS = 5_000
 
+    const val MIN_LYRICS_TEXT_SCALE = 0.85f
+    const val MAX_LYRICS_TEXT_SCALE = 1.30f
+    const val MIN_LYRICS_LINE_SPACING = 0.85f
+    const val MAX_LYRICS_LINE_SPACING = 1.25f
+
     const val DEFAULT_UPGRADE_LENGTH_SLACK_SECONDS = 5
     const val MIN_UPGRADE_LENGTH_SLACK_SECONDS = 0
     const val MAX_UPGRADE_LENGTH_SLACK_SECONDS = 10
@@ -2893,7 +2931,10 @@ object AppSettings {
     private const val KEY_GLASS_PERFORMANCE = "glass_performance"
     private const val KEY_PROGRESSIVE_BLUR = "progressive_blur"
     private const val KEY_LYRICS_BLUR = "lyrics_blur"
+    private const val KEY_LYRICS_HIGH_BLOOM = "lyrics_high_bloom"
     private const val KEY_LYRICS_OFFSET_MS = "lyrics_offset_ms"
+    private const val KEY_LYRICS_TEXT_SCALE = "lyrics_text_scale"
+    private const val KEY_LYRICS_LINE_SPACING = "lyrics_line_spacing"
     private const val KEY_TRANSLATION_LANGUAGE = "translation_language"
     private const val KEY_ANIMATED_CANVAS = "animated_canvas"
     private const val KEY_CANVAS_OVER_CELLULAR = "canvas_over_cellular"

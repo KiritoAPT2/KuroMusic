@@ -294,7 +294,13 @@ interface PlayerSettingsSource {
     val activeSkinVisuals: StateFlow<ActiveSkinVisuals?>
         get() = MutableStateFlow(null)
     val lyricsBlur: StateFlow<Boolean>
+    val lyricsHighBloom: StateFlow<Boolean>
+        get() = MutableStateFlow(true)
     val lyricsOffsetMs: StateFlow<Int>
+    val lyricsTextScale: StateFlow<Float>
+        get() = MutableStateFlow(1f)
+    val lyricsLineSpacing: StateFlow<Float>
+        get() = MutableStateFlow(1f)
     val lyricsSourceOrder: StateFlow<List<LyricsSource>>
     val meteredConnection: StateFlow<Boolean?>
     /** A temporary cap over both ceilings, null when none applies — the watch's, on the phone. */

@@ -1156,6 +1156,10 @@
     <string name="blur_unfocused_lyrics">Blur unfocused lyrics</string>
 
     <string name="blur_unfocused_lyrics_subtitle">Keeps the spotlight on the current line</string>
+<string name="lyrics_high_bloom">Lyrics bloom</string>
+<string name="lyrics_high_bloom_subtitle">Soft glow on words that are held</string>
+<string name="lyrics_text_size">Lyrics text size</string>
+<string name="lyrics_line_spacing">Lyrics line spacing</string>
 
 
     <string name="lyrics_debug_logs">Lyrics debug logs</string>

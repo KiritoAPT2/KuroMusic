@@ -296,6 +296,9 @@ fun SettingsScreen(
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
     val liquidGlassSupported = isGlassSupported()
     val lyricsBlur by AppSettings.lyricsBlur.collectAsStateWithLifecycle()
+    val lyricsHighBloom by AppSettings.lyricsHighBloom.collectAsStateWithLifecycle()
+    val lyricsTextScale by AppSettings.lyricsTextScale.collectAsStateWithLifecycle()
+    val lyricsLineSpacing by AppSettings.lyricsLineSpacing.collectAsStateWithLifecycle()
     val animatedCanvas by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
     val canvasOverCellular by AppSettings.canvasOverCellular.collectAsStateWithLifecycle()
     val signatureApiEnabled by AppSettings.signatureApiEnabled.collectAsStateWithLifecycle()
@@ -1725,6 +1728,39 @@ fun SettingsScreen(
                         onClick = { AppSettings.setLyricsBlur(!lyricsBlur) },
                     )
                 }
+                val lyricsHighBloomTitle = stringResource(R.string.lyrics_high_bloom)
+                row(lyricsHighBloomTitle, "lyrics", "bloom") {
+                    SettingsRow(
+                        icon = SfIcons.BlurOn,
+                        title = lyricsHighBloomTitle,
+                        subtitle = stringResource(R.string.lyrics_high_bloom_subtitle),
+                        trailing = {
+                            IosSwitch(
+                                checked = lyricsHighBloom,
+                                onCheckedChange = AppSettings::setLyricsHighBloom,
+                            )
+                        },
+                        onClick = { AppSettings.setLyricsHighBloom(!lyricsHighBloom) },
+                    )
+                }
+                SliderRow(
+                    icon = SfIcons.Font,
+                    title = stringResource(R.string.lyrics_text_size),
+                    value = "${(lyricsTextScale * 100).roundToInt()}%",
+                    sliderValue = lyricsTextScale,
+                    onSliderValue = AppSettings::setLyricsTextScale,
+                    valueRange = AppSettings.MIN_LYRICS_TEXT_SCALE..AppSettings.MAX_LYRICS_TEXT_SCALE,
+                    steps = 8,
+                )
+                SliderRow(
+                    icon = SfIcons.DragHandle,
+                    title = stringResource(R.string.lyrics_line_spacing),
+                    value = "${(lyricsLineSpacing * 100).roundToInt()}%",
+                    sliderValue = lyricsLineSpacing,
+                    onSliderValue = AppSettings::setLyricsLineSpacing,
+                    valueRange = AppSettings.MIN_LYRICS_LINE_SPACING..AppSettings.MAX_LYRICS_LINE_SPACING,
+                    steps = 7,
+                )
                 val lyricsSourcesTitle = stringResource(R.string.lyrics_sources)
                 row(lyricsSourcesTitle, "lyrics", "lrclib", "musixmatch") {
                     SettingsRow(
