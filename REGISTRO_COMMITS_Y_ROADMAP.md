@@ -1,0 +1,56 @@
+# Registro de commits y roadmap
+
+Actualizado: 2026-12-07  
+Rama: `feat/mochy-theme-compat-and-player-customization`
+
+## Commits recientes
+
+| Commit | Tipo | Resumen |
+| --- | --- | --- |
+| `542ea9a8` | feat(skin) | Renderer de page takeovers Mochy para Library y páginas de álbum, playlist y artista. |
+| `6adad951` | refactor(spotify) | Elimina el parser de enlaces de playlist sin uso. |
+| `536aa6fb` | refactor(import) | Unifica la importación de playlists en un solo diálogo. |
+| `a3997b2c` | i18n(import) | Generaliza los textos de importación en todos los idiomas. |
+| `18aaf040` | feat(import) | Lee enlaces de Apple Music, Tidal, Deezer, YouTube y SoundCloud. |
+| `3c15c011` | fix(skin) | Ajusta TopRoom y los insets estables de la barra de estado. |
+| `fe6aa483` | fix(player) | Fuerza los insets edge-to-edge del diálogo del reproductor. |
+| `49c8c23c` | feat(sources) | Añade el hub de módulos de apariencia estilo Mochy. |
+
+## Hito actual
+
+- `MochyPageTakeoverView` sustituye la pantalla nativa cuando una página Mochy declara `replaces` y su `when` es verdadero.
+- Soportado: fondos y capas, cards, rows, columns, stacks, imágenes, tabs, canciones, álbumes, artistas, playlists, cover, play/shuffle y botón para volver a la vista nativa.
+- Conectado en:
+  - Library.
+  - Álbum.
+  - Playlist.
+  - Artista.
+- La selección de página se prueba por ruta y condición `when` en `KuroSkinManifestTest`.
+- Search y settings siguen usando la pantalla nativa: dependen de interacción viva que el renderer de bloques todavía no modela.
+
+## Validación del hito
+
+```powershell
+.\gradlew.bat :app:compileDevDebugKotlin
+.\gradlew.bat :app:testDevDebugUnitTest
+.\gradlew.bat :app:assembleDevDebug
+```
+
+APK generado:
+
+```text
+app\build\outputs\apk\dev\debug\KuroMusic-Dev-Debug.apk
+```
+
+## Roadmap
+
+1. Probar el skin `journey.zip` en dispositivo: tabs de Library, grids de playlists/álbumes/artistas, detalle de álbum/playlist y página de artista.
+2. Implementar el takeover de Search sin perder el campo de búsqueda ni los resultados en vivo.
+3. Implementar el takeover de Settings incrustando las filas nativas o definiendo un fallback explícito.
+4. Validar la variante `foss` y los escáneres de IzzyOnDroid/F-Droid antes de afirmar compatibilidad.
+5. Generar un release actualizado y verificar firma, R8 y APK final.
+6. Revisar el trabajo pendiente del mini-player y las animaciones de colapso antes de mezclarlo con este hito.
+
+## Pendiente fuera de este commit
+
+El working tree conserva cambios ajenos sin commitear: fuentes, strings, `MainActivity` (radio y fondo de skin), `SettingsSheet`, `SourcesScreen`, `NowPlayingScreen`, documentación y archivos de Monochrome. No mezclar esos cambios con el registro de page takeovers.
