@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import com.kuromusic.R
 import com.kuromusic.data.model.PlaylistPrivacy
 import com.kuromusic.data.model.Song
+import com.kuromusic.data.importer.PlaylistLinkImporter
 import com.kuromusic.data.spotify.SpotifyImportTrack
 import com.kuromusic.data.spotify.SpotifyImporter
 import dev.chrisbanes.haze.HazeState
@@ -59,7 +60,9 @@ private val IMPORT_LANGUAGES = listOf(
 )
 
 /**
- * Paste a Spotify playlist link, match its songs on YouTube Music, keep the result.
+ * Paste a public playlist, album or track link, match its songs on YouTube
+ * Music, keep the result. The link may come from any service Mochy reads:
+ * Spotify, Apple Music, Tidal, Deezer, YouTube Music or SoundCloud.
  *
  * The same frosted card as the addon editor, rather than a Material dialog.
  * The "who can see it" row exists only for [signedIn]: it is a YouTube Music
@@ -69,7 +72,7 @@ private val IMPORT_LANGUAGES = listOf(
  */
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
-fun SpotifyImportAlert(
+fun PlaylistImportAlert(
     hazeState: HazeState,
     signedIn: Boolean,
     /** Called once the songs are matched; [privacy] is meaningful only when signed in. */
@@ -86,10 +89,10 @@ fun SpotifyImportAlert(
     var status by remember { mutableStateOf<String?>(null) }
     var failed by remember { mutableStateOf(false) }
     var unmatched by remember { mutableStateOf<List<SpotifyImportTrack>?>(null) }
+    var incomplete by remember { mutableStateOf(false) }
 
     fun start() {
-        val id = SpotifyImporter.extractPlaylistId(link)
-        if (id == null) {
+        if (PlaylistLinkImporter.detect(link) == null) {
             status = context.getString(R.string.spotify_import_invalid)
             failed = true
             return
@@ -101,16 +104,23 @@ fun SpotifyImportAlert(
         }
         working = true
         failed = false
+        incomplete = false
         status = context.getString(R.string.spotify_import_fetching)
         scope.launch {
             try {
-                val (name, tracks) = SpotifyImporter.fetchPlaylistTracks(id)
+                val result = PlaylistLinkImporter.fetch(link)
+                val tracks = result.tracks.map { SpotifyImportTrack(it.title, it.artist) }
                 val (songs, missed) = SpotifyImporter.resolveToSongs(tracks, effectiveLanguage) { done, total ->
                     status = context.getString(R.string.spotify_import_matching, done, total)
                 }
                 if (songs.isEmpty()) error(context.getString(R.string.spotify_import_none))
-                onImported(name, privacy, songs)
-                if (missed.isEmpty()) onDismiss() else unmatched = missed
+                onImported(result.title, privacy, songs)
+                if (missed.isEmpty() && result.warnings.isEmpty()) {
+                    onDismiss()
+                } else {
+                    unmatched = missed.ifEmpty { null }
+                    incomplete = result.warnings.isNotEmpty()
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -137,30 +147,41 @@ fun SpotifyImportAlert(
                 textAlign = TextAlign.Center,
             )
             val missed = unmatched
-            if (missed != null) {
-                Text(
-                    text = stringResource(R.string.spotify_import_unmatched, missed.size),
-                    modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 200.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    missed.forEach { track ->
-                        Text(
-                            text = if (track.artist.isBlank()) track.title else "${track.title} · ${track.artist}",
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+            if (missed != null || incomplete) {
+                if (incomplete) {
+                    Text(
+                        text = stringResource(R.string.spotify_import_incomplete),
+                        modifier = Modifier.padding(top = 4.dp, bottom = if (missed != null) 10.dp else 0.dp),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                if (missed != null) {
+                    Text(
+                        text = stringResource(R.string.spotify_import_unmatched, missed.size),
+                        modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 200.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        missed.forEach { track ->
+                            Text(
+                                text = if (track.artist.isBlank()) track.title else "${track.title} · ${track.artist}",
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             } else {
@@ -279,7 +300,7 @@ fun SpotifyImportAlert(
             }
         }
         AlertRule()
-        if (unmatched != null) {
+        if (unmatched != null || incomplete) {
             AlertAction(label = stringResource(R.string.done), emphasised = true, onClick = onDismiss)
         } else {
             AlertAction(

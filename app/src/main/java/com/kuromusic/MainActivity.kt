@@ -181,7 +181,7 @@ import com.kuromusic.ui.navigation.AppDestination
 import com.kuromusic.ui.navigation.AppRoute
 import com.kuromusic.ui.screens.EqualizerPresetPage
 import com.kuromusic.ui.screens.SettingsChoicePage
-import com.kuromusic.ui.components.SpotifyImportAlert
+import com.kuromusic.ui.components.PlaylistImportAlert
 import com.kuromusic.ui.screens.WearOsScreen
 import com.kuromusic.ui.screens.DriveBackupScreen
 import com.kuromusic.ui.screens.DriveDevicesScreen
@@ -828,7 +828,7 @@ private fun BitChordApp(
     // file on it, and for "New playlist" on Local Music's Playlists tab.
     var offlinePlaylistTarget by remember { mutableStateOf<Song?>(null) }
     var creatingOfflinePlaylist by remember { mutableStateOf(false) }
-    var showSpotifyImportDialog by remember { mutableStateOf(false) }
+    var showPlaylistImportDialog by remember { mutableStateOf(false) }
     // Which album or playlist the collection menu is open on, or null when it
     // is shut. One slot for every surface that can open it — the shelves on
     // three tabs, the search rows, the artist page's carousels, the release
@@ -4007,7 +4007,7 @@ private fun BitChordApp(
                                 // does nothing; see [onBrowseLongPress].
                                 onShelfItemLongPress = onBrowseLongPress,
                                 onNewPlaylist = { creatingPlaylist = true },
-                                onImportSpotifyPlaylist = { showSpotifyImportDialog = true },
+                                onImportPlaylist = { showPlaylistImportDialog = true },
                                 onShowAll = { shelf -> navigator.push(AppRoute.LibraryShowAll(shelf)) },
                                 replay = {
                                     LibraryReplayEntry(
@@ -5493,9 +5493,9 @@ private fun BitChordApp(
             )
         }
 
-        if (showSpotifyImportDialog) {
-            BackHandler { showSpotifyImportDialog = false }
-            SpotifyImportAlert(
+        if (showPlaylistImportDialog) {
+            BackHandler { showPlaylistImportDialog = false }
+            PlaylistImportAlert(
                 hazeState = hazeState,
                 signedIn = signedIn,
                 onImported = { title, privacy, songs ->
@@ -5517,7 +5517,7 @@ private fun BitChordApp(
                         }
                     }
                 },
-                onDismiss = { showSpotifyImportDialog = false },
+                onDismiss = { showPlaylistImportDialog = false },
             )
         }
 
