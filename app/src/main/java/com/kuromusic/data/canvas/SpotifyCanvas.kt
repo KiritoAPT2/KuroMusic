@@ -65,7 +65,29 @@ object SpotifyCanvas {
 
     private fun disabled(): Boolean = AppSettings.disableSpotifyCanvas.value
 
-    suspend fun search(title: String, artist: String, album: String?): CanvasArtwork? {
+    suspend fun search(
+        title: String,
+        artist: String,
+        album: String?,
+        durationText: String? = null,
+    ): CanvasArtwork? {
+        if (disabled()) return null
+
+        // A public resolver can name the clip without the listener's session,
+        // so ask it before spending the cookie-minted token on a search. When
+        // it has no answer the listener-authenticated path below still runs.
+        BoiduCanvas.spotify(title, artist, album, durationText)?.let { url ->
+            if (disabled()) return null
+            Log.d(TAG, "canvas for '$title' by '$artist' (resolver, no session)")
+            return CanvasArtwork(
+                url = url,
+                title = title,
+                artist = artist,
+                album = album,
+                source = CanvasSource.SPOTIFY,
+            )
+        }
+
         if (disabled()) return null
         val token = SpotifyToken.accessToken()
         if (token == null) {

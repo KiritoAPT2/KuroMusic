@@ -24,6 +24,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import com.kuromusic.ui.player.AndroidPlayerHost
 import com.kuromusic.ui.player.PlayerPlatform
 import com.kuromusic.data.canvas.CanvasCache
+import com.kuromusic.data.canvas.AppleMusicCanvas
 import com.kuromusic.data.smb.SmbCoverFetcher
 import com.kuromusic.data.webdav.WebDavCoilAuth
 import com.kuromusic.data.canvas.SpotifyToken
@@ -127,6 +128,10 @@ class KuroMusicApplication : Application(), SingletonImageLoader.Factory, Config
             // all — it is the fix for canvas clips re-fetching the same few
             // seconds of video from the network on every loop.
             CanvasCache.init(this)
+            // The Apple Music motion-artwork token lasts months; keeping it on
+            // disk means the 6MB web-player scrape (see AppleMusicCanvas) isn't
+            // paid again on every launch, when it is most likely to be flaky.
+            AppleMusicCanvas.init(this)
         }
         // Migration-safe: an old single cookie becomes the first encrypted
         // session, while newer installs restore the profile the listener chose.

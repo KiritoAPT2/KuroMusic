@@ -94,17 +94,17 @@ object CanvasRepository {
         return resolve(key, album != null) {
             if (spotifyFirst) {
                 firstHit(
-                    { if (AppSettings.disableSpotifyCanvas.value) null else SpotifyCanvas.search(title, artist, album) },
-                    { AppleMusicCanvas.search(title, artist, album) },
+                    { if (AppSettings.disableSpotifyCanvas.value) null else SpotifyCanvas.search(title, artist, album, song.durationText) },
+                    { AppleMusicCanvas.search(title, artist, album, song.durationText) },
                     { TidalCanvas.search(title, artist, album) },
                     { CommunityCanvas.search(title, artist, album) },
                 ) { it.matches(title, artist, album) }
             } else {
                 firstHit(
-                    { AppleMusicCanvas.search(title, artist, album) },
+                    { AppleMusicCanvas.search(title, artist, album, song.durationText) },
                     { TidalCanvas.search(title, artist, album) },
                     { CommunityCanvas.search(title, artist, album) },
-                    { if (AppSettings.disableSpotifyCanvas.value) null else SpotifyCanvas.search(title, artist, album) },
+                    { if (AppSettings.disableSpotifyCanvas.value) null else SpotifyCanvas.search(title, artist, album, song.durationText) },
                 ) { it.matches(title, artist, album) }
             }
         }
@@ -133,13 +133,13 @@ object CanvasRepository {
         fun CanvasArtwork?.ok() = this?.takeIf { it.matches(title, artist, album) }
         val apple = async(Dispatchers.IO) {
             if (playing?.source == CanvasSource.APPLE) playing
-            else runCatching { AppleMusicCanvas.search(title, artist, album) }.getOrNull().ok()
+            else runCatching { AppleMusicCanvas.search(title, artist, album, song.durationText) }.getOrNull().ok()
         }
         val spotify = async(Dispatchers.IO) {
             when {
                 AppSettings.disableSpotifyCanvas.value -> null
                 playing?.source == CanvasSource.SPOTIFY -> playing
-                else -> runCatching { SpotifyCanvas.search(title, artist, album) }.getOrNull().ok()
+                else -> runCatching { SpotifyCanvas.search(title, artist, album, song.durationText) }.getOrNull().ok()
             }
         }
         buildMap {

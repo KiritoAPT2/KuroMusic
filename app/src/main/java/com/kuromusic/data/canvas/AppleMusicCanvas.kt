@@ -1,5 +1,7 @@
 package com.kuromusic.data.canvas
 
+import android.content.Context
+import android.content.SharedPreferences
 import com.kuromusic.data.DebugLog as Log
 import com.kuromusic.data.Http
 import kotlinx.serialization.json.Json
@@ -9,9 +11,11 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.Base64
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 
 /**
  * Apple Music's motion artwork — the animated sleeves the web player shows on
@@ -34,7 +38,39 @@ object AppleMusicCanvas {
 
     private const val TAG = "AppleMusicCanvas"
     private const val AMP = "https://amp-api.music.apple.com/v1/catalog"
-    private const val WEB_PLAYER = "https://music.apple.com/us/browse"
+
+    /**
+     * The web player pages worth scraping. Apple rewrites what `/browse` serves
+     * per request and region — one load can come back as the full player with
+     * the bundle linked, the next as a shell that references nothing — so a
+     * single URL is one bad page away from no token at all.
+     */
+    private val WEB_PLAYERS = listOf(
+        "https://music.apple.com/us/browse",
+        "https://music.apple.com/us/new",
+        "https://music.apple.com/",
+    )
+
+    /** The token outlives the process; re-scraping 6MB on every launch is not reasonable. */
+    private const val TOKEN_PREFS = "apple_canvas"
+    private const val KEY_TOKEN = "token"
+    private const val KEY_EXPIRES = "expiresAt"
+
+    private var prefs: SharedPreferences? = null
+
+    fun init(context: Context) {
+        prefs = context.applicationContext.getSharedPreferences(TOKEN_PREFS, Context.MODE_PRIVATE)
+    }
+
+    /**
+     * [Http.client] answers media and API traffic with no overall deadline, and
+     * the canvas lookups are serialised — a scrape that stalls on a bad network
+     * would hold every later lookup behind it. A total cap keeps one slow page
+     * from being paid by the next three tracks.
+     */
+    private val scrapeClient: OkHttpClient by lazy {
+        Http.client.newBuilder().callTimeout(30, TimeUnit.SECONDS).build()
+    }
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
@@ -43,7 +79,12 @@ object AppleMusicCanvas {
         Locale.getDefault().country.takeIf { it.length == 2 }?.lowercase(Locale.ROOT) ?: "us"
     }
 
-    fun search(title: String, artist: String, album: String?): CanvasArtwork? {
+    fun search(title: String, artist: String, album: String?, durationText: String? = null): CanvasArtwork? {
+        // The resolver answers the same question without the scraped token (and
+        // survives a page that serves no bundle at all); the catalogue search
+        // below stays as the fallback for when it is down or has no clip.
+        BoiduCanvas.apple(title, artist, album, durationText)?.let { return it }
+
         val bearer = token() ?: return null
 
         // The catalog search is term-based, so fold everything we know into
@@ -360,16 +401,13 @@ object AppleMusicCanvas {
     private fun token(): String? {
         val now = System.currentTimeMillis()
         cachedToken?.let { if (now < tokenExpiresAtMs - 60_000) return it }
+        persistedToken(now)?.let { return it }
         if (now < retryTokenAfterMs) return null
 
-        val html = canvasGet(WEB_PLAYER, mapOf("User-Agent" to CANVAS_UA))
-        val scripts = html?.let {
-            Regex("""/assets/index(?:-legacy)?[~-][A-Za-z0-9_-]+\.js""")
-                .findAll(it).map(MatchResult::value).distinct().toList()
-        }.orEmpty()
+        val scripts = scrapeScripts()
 
         for (path in scripts) {
-            val script = canvasGet("https://music.apple.com$path", mapOf("User-Agent" to CANVAS_UA))
+            val script = fetch("https://music.apple.com$path")
                 ?: continue
             val candidates = Regex("""ey[A-Za-z0-9_-]+\.ey[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+""")
                 .findAll(script)
@@ -387,6 +425,7 @@ object AppleMusicCanvas {
                 ?: candidates.first()
             cachedToken = jwt
             tokenExpiresAtMs = expiresAt
+            persist(jwt, expiresAt)
             Log.d(TAG, "web player token good until ${java.util.Date(expiresAt)}")
             return jwt
         }
@@ -394,6 +433,50 @@ object AppleMusicCanvas {
         Log.w(TAG, "no usable web player token in ${scripts.size} bundle(s); backing off")
         retryTokenAfterMs = now + TOKEN_RETRY_MS
         return null
+    }
+
+    /**
+     * Every JS bundle the player pages link to, in page order and deduplicated.
+     * Failures are dropped rather than aborting the scrape: the second URL can
+     * still answer when the first one came back without a bundle.
+     */
+    private fun scrapeScripts(): List<String> {
+        val found = LinkedHashSet<String>()
+        for (page in WEB_PLAYERS) {
+            val html = fetch(page) ?: continue
+            Regex("""/assets/index(?:-legacy)?[~-][A-Za-z0-9_-]+\.js""")
+                .findAll(html)
+                .mapTo(found) { it.value }
+            if (found.isNotEmpty()) break
+        }
+        return found.toList()
+    }
+
+    private fun fetch(url: String): String? = runCatching {
+        scrapeClient.newCall(
+            Request.Builder().url(url).header("User-Agent", CANVAS_UA).build(),
+        ).execute().use { response ->
+            if (response.isSuccessful) response.body?.string() else null
+        }
+    }.getOrNull()
+
+    /** A token scraped by an earlier run, if it is still good and wasn't turned down. */
+    private fun persistedToken(now: Long): String? {
+        val store = prefs ?: return null
+        val token = store.getString(KEY_TOKEN, null) ?: return null
+        val expiresAt = store.getLong(KEY_EXPIRES, 0L)
+        if (token in rejected || now >= expiresAt - 60_000) return null
+        cachedToken = token
+        tokenExpiresAtMs = expiresAt
+        return token
+    }
+
+    private fun persist(token: String, expiresAt: Long) {
+        prefs?.edit()?.putString(KEY_TOKEN, token)?.putLong(KEY_EXPIRES, expiresAt)?.apply()
+    }
+
+    private fun forgetPersisted() {
+        prefs?.edit()?.remove(KEY_TOKEN)?.remove(KEY_EXPIRES)?.apply()
     }
 
     private const val TOKEN_RETRY_MS = 30L * 60 * 1000
@@ -409,7 +492,7 @@ object AppleMusicCanvas {
             authHeaders(bearer).forEach { (name, value) -> header(name, value) }
         }.build()
         return runCatching {
-            Http.client.newCall(request).execute().use { response ->
+            scrapeClient.newCall(request).execute().use { response ->
                 when {
                     response.isSuccessful -> response.body?.string()
                     response.code == 401 -> {
@@ -419,6 +502,7 @@ object AppleMusicCanvas {
                             if (cachedToken == bearer) {
                                 cachedToken = null
                                 tokenExpiresAtMs = 0L
+                                forgetPersisted()
                             }
                         }
                         null
