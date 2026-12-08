@@ -400,7 +400,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             emptySet()
         }
         val key = lyricsLookupKey(
-            videoId, sources, AppSettings.lyricsSourceOrder.value, AppSettings.prioritizeSyllableSync.value,
+            videoId, sources, AppSettings.lyricsSourceOrder.value,
+            AppSettings.prioritizeSyllableSync.value, durationMs,
         )
         if (lyricsFor == key) return
         // The duration lands a beat after the track, and a database match needs
@@ -3817,11 +3818,17 @@ internal suspend fun <T : Any> retryingOrNull(waitsMs: LongArray, attempt: suspe
 /**
  * What one lyrics lookup for the playing track was made under. The order and
  * the syllable preference pick a different answer from the same providers, so
- * a change in either is a new lookup, as switching a source on or off is.
+ * a change in either is a new lookup, as switching a source on or off is. The
+ * length is part of it too: it lands a beat after the track, and a lookup run
+ * before it arrived matched a different edit — dropping the re-trigger that
+ * carried the right length left those wrong words on screen for the song.
+ * Bucketed to whole seconds so a one-millisecond correction is not a new
+ * lookup.
  */
 internal fun lyricsLookupKey(
     videoId: String,
     sources: Set<LyricsSource>,
     order: List<LyricsSource>,
     prioritizeSyllableSync: Boolean,
-): List<Any> = listOf(videoId, sources, order, prioritizeSyllableSync)
+    durationMs: Long,
+): List<Any> = listOf(videoId, sources, order, prioritizeSyllableSync, durationMs / 1000L)

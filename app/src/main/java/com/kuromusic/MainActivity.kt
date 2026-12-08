@@ -1348,12 +1348,15 @@ private fun BitChordApp(
                 it.videoId,
                 it.title,
                 it.artist,
-                // The player's own length, and the catalogue's where it has
-                // none yet. Paused, ExoPlayer never finishes preparing the
-                // track it was skipped to, so it reports no duration at all —
-                // and a lookup that waits for one waits for ever, which left
-                // the lyrics of a paused track loading until it was played.
-                player.durationMs.takeIf { ms -> ms > 0L } ?: it.durationMillis(),
+                // The catalogue's length first: ExoPlayer's own `durationMs`
+                // is still the previous item's for a frame after a skip, and
+                // matching against that can pick another edit of the song.
+                // With a paused track it has no length at all — the catalogue
+                // is then the only one that answers, where waiting for the
+                // player left the lyrics loading until playback began.
+                it.durationMillis().takeIf { ms -> ms > 0L }
+                    ?: player.durationMs.takeIf { ms -> ms > 0L }
+                    ?: 0L,
                 it.albumName,
                 it.localUri,
             )
