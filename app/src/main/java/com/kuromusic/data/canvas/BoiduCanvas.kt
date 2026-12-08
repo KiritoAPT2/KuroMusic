@@ -51,12 +51,29 @@ object BoiduCanvas {
 
     /** Apple's motion artwork for this release, or null when it has none. */
     fun apple(title: String, artist: String, album: String?, durationText: String?): CanvasArtwork? {
+        val resolved = fetchApple(title, artist, album, durationText)
+            ?: if (album.isNullOrBlank()) null else fetchApple(title, artist, null, durationText)
+        val artwork = resolved ?: return null
+        // The host matched by album and duration on its side; hold the answer
+        // to the same strictness as every other provider, because a near miss
+        // here is a different song by the same artist.
+        return artwork.takeIf { it.matches(title, artist, album) }.also {
+            if (it == null) Log.d(TAG, "apple hit for '$title' did not match the request")
+        }
+    }
+
+    private fun fetchApple(
+        title: String,
+        artist: String,
+        album: String?,
+        durationText: String?,
+    ): CanvasArtwork? {
         val url = request("", title, artist, album, durationText) ?: return null
         val body = canvasGet(url, mapOf("User-Agent" to CANVAS_UA)) ?: return null
         val root = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull() ?: return null
 
         val square = root.str("animated") ?: root.str("videoUrl") ?: return null
-        val artwork = CanvasArtwork(
+        return CanvasArtwork(
             url = square,
             fallbackUrl = root.str("videoUrl")?.takeIf { it != square },
             title = root.str("name") ?: title,
@@ -65,12 +82,6 @@ object BoiduCanvas {
             source = CanvasSource.APPLE,
             portraitUrl = root.str("animatedVertical") ?: root.str("videoUrlVertical"),
         )
-        // The host matched by album and duration on its side; hold the answer
-        // to the same strictness as every other provider, because a near miss
-        // here is a different song by the same artist.
-        return artwork.takeIf { it.matches(title, artist, album) }.also {
-            if (it == null) Log.d(TAG, "apple hit for '$title' did not match the request")
-        }
     }
 
     private fun request(
