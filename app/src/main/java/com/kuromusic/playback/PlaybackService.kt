@@ -118,6 +118,7 @@ import com.kuromusic.data.model.SearchResult
 import com.kuromusic.data.model.BrowseItem
 import com.kuromusic.data.model.ShelfItem
 import com.kuromusic.data.model.artworkAt
+import com.kuromusic.data.model.durationMillis
 import com.kuromusic.data.model.QueueTier
 import com.kuromusic.data.sources.SourceRegistry
 import com.kuromusic.download.Downloads
@@ -8726,9 +8727,22 @@ class PlaybackService : MediaLibraryService() {
             return
         }
 
-        val trackDurationMs = (player?.duration ?: 0L).takeIf { it > 0 } ?: 0L
+        // The catalogue's length is stable for the track; ExoPlayer's own
+        // `duration` still belongs to the previous item for a frame after a
+        // skip, and a lookup run against the wrong length can match another
+        // edit of the song. Only when neither knows it is there nothing to
+        // match on — and asking anyway is how a 90-second reprise came back
+        // for a full track.
+        val trackDurationMs = (player?.duration ?: 0L).takeIf { it > 0 }
+            ?: currentSong.durationMillis()
 
         serviceLyricsJob?.cancel()
+        // Old words must not keep scrolling while the new track is looked up.
+        serviceLyrics = null
+        if (trackDurationMs <= 0L && currentSong.localUri == null) {
+            stopLyricsTicker()
+            return
+        }
         serviceLyricsJob = scope.launch(Dispatchers.IO) {
             val localUri = currentSong.localUri
             val embedded = localUri?.let { EmbeddedLyrics.forUri(this@PlaybackService, it) }
