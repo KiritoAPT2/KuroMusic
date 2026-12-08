@@ -137,6 +137,7 @@ import com.kuromusic.data.lyrics.LyricAlignment
 import com.kuromusic.data.lyrics.LyricLine
 import com.kuromusic.data.lyrics.LyricsSource
 import com.kuromusic.data.lyrics.translationLanguageName
+import com.kuromusic.data.settings.LyricsMotion
 import com.kuromusic.data.settings.LyricsTextPosition
 import com.kuromusic.ui.haptics.Haptic
 import com.kuromusic.ui.haptics.Haptics
@@ -1906,11 +1907,13 @@ internal fun LyricsPanel(
     val lyricsLineSpacing by PlayerSettings.lyricsLineSpacing.collectAsStateWithLifecycle()
     val lyricsTextPosition by PlayerSettings.lyricsTextPosition.collectAsStateWithLifecycle()
     val lyricsSoftLight by PlayerSettings.lyricsSoftLight.collectAsStateWithLifecycle()
+    val lyricsMotion by PlayerSettings.lyricsMotion.collectAsStateWithLifecycle()
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
 
     val glowing = !reduceAnimation && !reduceDynamicBlur && lyricsBlur && lyricsHighBloom &&
         renderEffectBlurSupported
     val inactiveTint = if (lyricsSoftLight && isSynced && !browsing) tint else Color.White
+    val riseWords = lyricsMotion != LyricsMotion.SWEEP
 
     LaunchedEffect(listState) {
         listState.interactionSource.interactions.collect { interaction ->
@@ -2487,6 +2490,7 @@ internal fun LyricsPanel(
                         laneLocked = duet,
                         textPosition = lyricsTextPosition,
                         color = voiceColor,
+                        rise = riseWords,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     // A line the service handed back unchanged ("falling

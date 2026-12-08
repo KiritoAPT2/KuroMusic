@@ -98,6 +98,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val lyricsTextScale get() = AppSettings.lyricsTextScale
         override val lyricsLineSpacing get() = AppSettings.lyricsLineSpacing
         override val lyricsTextPosition get() = AppSettings.lyricsTextPosition
+        override val lyricsMotion get() = AppSettings.lyricsMotion
         override val lyricsSourceOrder get() = AppSettings.lyricsSourceOrder
         override val meteredConnection get() = AppSettings.meteredConnection
         override val streamCeilingOverride get() = AppSettings.streamCeilingOverride

@@ -1166,6 +1166,9 @@
 <string name="lyrics_position_left">Left</string>
 <string name="lyrics_position_center">Center</string>
 <string name="lyrics_position_right">Right</string>
+<string name="lyrics_motion">Lyrics motion</string>
+<string name="lyrics_motion_rise">Rise</string>
+<string name="lyrics_motion_sweep">Sweep</string>
 
 
     <string name="lyrics_debug_logs">Lyrics debug logs</string>

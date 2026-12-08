@@ -12,6 +12,7 @@ import com.kuromusic.data.lyrics.LyricsSource
 import com.kuromusic.data.model.Song
 import com.kuromusic.data.settings.AudioQuality
 import com.kuromusic.data.settings.LastPlayerScreen
+import com.kuromusic.data.settings.LyricsMotion
 import com.kuromusic.data.settings.LyricsTextPosition
 import com.kuromusic.data.settings.PlayerTheme
 import com.kuromusic.data.settings.SmartAnalysis
@@ -306,6 +307,8 @@ interface PlayerSettingsSource {
         get() = MutableStateFlow(1f)
     val lyricsTextPosition: StateFlow<LyricsTextPosition>
         get() = MutableStateFlow(LyricsTextPosition.LEFT)
+    val lyricsMotion: StateFlow<LyricsMotion>
+        get() = MutableStateFlow(LyricsMotion.RISE)
     val lyricsSourceOrder: StateFlow<List<LyricsSource>>
     val meteredConnection: StateFlow<Boolean?>
     /** A temporary cap over both ceilings, null when none applies — the watch's, on the phone. */

@@ -670,6 +670,9 @@ object AppSettings {
     /** Horizontal alignment of the lyric lines. */
     val lyricsTextPosition = MutableStateFlow(LyricsTextPosition.LEFT)
 
+    /** Rise lifts each sung word; sweep just runs the colour along it. */
+    val lyricsMotion = MutableStateFlow(LyricsMotion.RISE)
+
     /**
      * Which language the lyrics translate button translates *into*.
      *
@@ -1361,6 +1364,9 @@ object AppSettings {
             LyricsTextPosition.LEFT.name,
         )?.let { stored -> LyricsTextPosition.entries.firstOrNull { it.name == stored } }
             ?: LyricsTextPosition.LEFT
+        lyricsMotion.value = prefs.getString(KEY_LYRICS_MOTION, LyricsMotion.RISE.name)
+            ?.let { stored -> LyricsMotion.entries.firstOrNull { it.name == stored } }
+            ?: LyricsMotion.RISE
         translationLanguage.value = prefs.getString(KEY_TRANSLATION_LANGUAGE, "").orEmpty()
         if (highPerformanceMode.value) {
             reduceAnimation.value = false
@@ -2093,6 +2099,12 @@ object AppSettings {
         if (lyricsTextPosition.value == value) return
         lyricsTextPosition.value = value
         prefs.edit().putString(KEY_LYRICS_TEXT_POSITION, value.name).apply()
+    }
+
+    fun setLyricsMotion(value: LyricsMotion) {
+        if (lyricsMotion.value == value) return
+        lyricsMotion.value = value
+        prefs.edit().putString(KEY_LYRICS_MOTION, value.name).apply()
     }
 
     /** Blank restores "follow the app language"; see [translationLanguage]. */
@@ -2960,6 +2972,7 @@ object AppSettings {
     private const val KEY_LYRICS_TEXT_SCALE = "lyrics_text_scale"
     private const val KEY_LYRICS_LINE_SPACING = "lyrics_line_spacing"
     private const val KEY_LYRICS_TEXT_POSITION = "lyrics_text_position"
+    private const val KEY_LYRICS_MOTION = "lyrics_motion"
     private const val KEY_TRANSLATION_LANGUAGE = "translation_language"
     private const val KEY_ANIMATED_CANVAS = "animated_canvas"
     private const val KEY_CANVAS_OVER_CELLULAR = "canvas_over_cellular"

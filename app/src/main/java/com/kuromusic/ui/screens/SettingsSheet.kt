@@ -184,6 +184,7 @@ import com.kuromusic.data.settings.AppBarLabelMode
 import com.kuromusic.data.settings.AppBarSize
 import com.kuromusic.data.settings.AppBarStyle
 import com.kuromusic.data.settings.AppSettings
+import com.kuromusic.data.settings.LyricsMotion
 import com.kuromusic.data.settings.LyricsTextPosition
 import androidx.compose.material.icons.rounded.Delete
 import com.kuromusic.data.settings.CommunityThemeManager
@@ -299,6 +300,7 @@ fun SettingsScreen(
     val lyricsBlur by AppSettings.lyricsBlur.collectAsStateWithLifecycle()
     val lyricsHighBloom by AppSettings.lyricsHighBloom.collectAsStateWithLifecycle()
     val lyricsSoftLight by AppSettings.lyricsSoftLight.collectAsStateWithLifecycle()
+    val lyricsMotion by AppSettings.lyricsMotion.collectAsStateWithLifecycle()
     val lyricsTextScale by AppSettings.lyricsTextScale.collectAsStateWithLifecycle()
     val lyricsLineSpacing by AppSettings.lyricsLineSpacing.collectAsStateWithLifecycle()
     val lyricsTextPosition by AppSettings.lyricsTextPosition.collectAsStateWithLifecycle()
@@ -1793,6 +1795,22 @@ fun SettingsScreen(
                         ),
                         selectedIndex = LyricsTextPosition.entries.indexOf(lyricsTextPosition),
                         onSelect = { AppSettings.setLyricsTextPosition(LyricsTextPosition.entries[it]) },
+                        modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
+                val lyricsMotionTitle = stringResource(R.string.lyrics_motion)
+                row(lyricsMotionTitle, "lyrics", "motion", "animation") {
+                    SettingsRow(
+                        icon = SfIcons.Animation,
+                        title = lyricsMotionTitle,
+                    )
+                    SegmentedControl(
+                        options = listOf(
+                            stringResource(R.string.lyrics_motion_rise),
+                            stringResource(R.string.lyrics_motion_sweep),
+                        ),
+                        selectedIndex = LyricsMotion.entries.indexOf(lyricsMotion),
+                        onSelect = { AppSettings.setLyricsMotion(LyricsMotion.entries[it]) },
                         modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 14.dp),
                     )
                 }
