@@ -541,6 +541,7 @@ private fun PlayerCustomizePanel(
                                 PlayerTheme.DARK_GRADIENT -> stringResource(R.string.kuro_player_theme_dark_gradient)
                                 PlayerTheme.OLED -> stringResource(R.string.kuro_player_theme_oled)
                                 PlayerTheme.LEGACY -> stringResource(R.string.player_theme_legacy)
+                                PlayerTheme.COVER_GRADIENT -> stringResource(R.string.player_theme_cover_gradient)
                             }
                         },
                         onSelect = AppSettings::setPlayerTheme,

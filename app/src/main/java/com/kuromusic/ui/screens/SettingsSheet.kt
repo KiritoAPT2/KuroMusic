@@ -2735,6 +2735,7 @@ private fun PlayerTheme.localizedLabel(): String = stringResource(
         PlayerTheme.SIMPLE -> R.string.player_theme_simple
         PlayerTheme.OLED -> R.string.kuro_player_theme_oled
         PlayerTheme.DARK_GRADIENT -> R.string.kuro_player_theme_dark_gradient
+        PlayerTheme.COVER_GRADIENT -> R.string.player_theme_cover_gradient
     },
 )
 
@@ -2746,6 +2747,7 @@ private fun PlayerTheme.description(): String = stringResource(
         PlayerTheme.SIMPLE -> R.string.player_theme_simple_subtitle
         PlayerTheme.OLED -> R.string.kuro_player_theme_oled_sub
         PlayerTheme.DARK_GRADIENT -> R.string.kuro_player_theme_dark_gradient_sub
+        PlayerTheme.COVER_GRADIENT -> R.string.player_theme_cover_gradient_sub
     },
 )
 
@@ -4906,6 +4908,9 @@ private fun PlayerMiniPreviewCard() {
         )
         PlayerTheme.DEFAULT -> Brush.linearGradient(
             listOf(primary.copy(alpha = 0.35f), primary.copy(alpha = 0.14f), Color(0xFF111116)),
+        )
+        PlayerTheme.COVER_GRADIENT -> Brush.linearGradient(
+            listOf(primary.copy(alpha = 0.5f), Color(0xFF2A1A2E), Color(0xFF0D0D12)),
         )
     }
 

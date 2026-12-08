@@ -898,6 +898,8 @@
     <string name="player_theme_simple_subtitle">La portada difuminada detrás de todo el reproductor</string>
 
     <string name="player_theme_legacy_subtitle">Recupera las manchas de color en movimiento detrás del reproductor de la v1.5</string>
+    <string name="player_theme_cover_gradient">Portada animada</string>
+    <string name="player_theme_cover_gradient_sub">La portada difuminada por toda la pantalla con un movimiento líquido suave</string>
 
     <string name="lyrics_debug_logs">Registros de depuración de letras</string>
 
