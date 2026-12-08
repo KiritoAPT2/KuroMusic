@@ -43,6 +43,9 @@ enum class PlayerTheme {
 
     /** Subtle dark vertical gradient backdrop. */
     DARK_GRADIENT,
+
+    /** The cover blurred across the screen, its edges breathing in a slow liquid warp. */
+    COVER_GRADIENT,
 }
 
 /** Visual style of the artwork in the expanded player. */
