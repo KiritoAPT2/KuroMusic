@@ -278,8 +278,6 @@
     <string name="mood_work_line">Steady instrumentals to get things done.</string>
     <string name="video_quality">Video quality</string>
     <string name="video_quality_auto">Auto</string>
-    <string name="show_cover">Show cover</string>
-    <string name="watch_video">Watch video</string>
     <string name="mix_view_bars">%1$d Bars</string>
     <string name="mix_view_one_bar">1 Bar</string>
     <string name="mix_view_seconds">%1$d sec</string>

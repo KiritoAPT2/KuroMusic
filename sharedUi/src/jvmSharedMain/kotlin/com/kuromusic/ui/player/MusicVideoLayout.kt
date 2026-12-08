@@ -22,10 +22,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.FullscreenExit
-import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.height
@@ -36,10 +34,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import com.kuromusic.sharedui.resources.Res
-import com.kuromusic.sharedui.resources.show_cover
 import com.kuromusic.sharedui.resources.video_quality
 import com.kuromusic.sharedui.resources.video_quality_auto
-import com.kuromusic.sharedui.resources.watch_video
 import com.kuromusic.ui.haptics.Haptic
 import com.kuromusic.ui.haptics.rememberHaptics
 import dev.chrisbanes.haze.HazeState
@@ -244,33 +240,6 @@ internal fun VideoCornerControls(
                 modifier = Modifier.size(22.dp),
             )
         }
-    }
-}
-
-/**
- * The video button over the sleeve: opens the clip in the cover's place, and
- * turns back into the cover once it is playing.
- */
-@Composable
-internal fun SeeVideoButton(
-    active: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .size(30.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(Color.Black.copy(alpha = 0.38f))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = if (active) Icons.Rounded.Close else Icons.Rounded.PlayCircle,
-            contentDescription = stringResource(if (active) Res.string.show_cover else Res.string.watch_video),
-            tint = Color.White,
-            modifier = Modifier.size(20.dp),
-        )
     }
 }
 

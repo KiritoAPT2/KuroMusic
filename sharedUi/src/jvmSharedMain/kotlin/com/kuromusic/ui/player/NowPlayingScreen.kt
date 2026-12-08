@@ -1076,8 +1076,7 @@ fun NowPlayingScreen(
     val mixing by PlayerSettings.smartMixInProgress.collectAsStateWithLifecycle()
     // A music video plays its own picture where the sleeve is — see
     // [MusicVideoSurface] — and takes the place of any animated cover.
-    var seeVideo by remember(song.videoId) { mutableStateOf(false) }
-    val videoMode = showsMusicVideo(song) && seeVideo
+    val videoMode = showsMusicVideo(song)
     // Square video thumbnails: the picture takes the sleeve's own slot, cropped
     // to it, in place of the full-width box at the video's shape.
     val squareVideo = videoMode && VideoThumbnails.square
@@ -2600,25 +2599,9 @@ fun NowPlayingScreen(
                                                     .align(Alignment.TopEnd)
                                                     .padding(8.dp),
                                             )
-                                            SeeVideoButton(
-                                                active = true,
-                                                onClick = { seeVideo = false },
-                                                modifier = Modifier
-                                                    .align(Alignment.TopStart)
-                                                    .padding(8.dp),
-                                            )
                                         }
                                     }
                                 }
-                            }
-                            if (showsMusicVideo(song) && !videoMode && !panelOpen) {
-                                SeeVideoButton(
-                                    active = false,
-                                    onClick = { seeVideo = true; videoRendered = false },
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(8.dp),
-                                )
                             }
                             // The stats belong to the player, not to the sleeve, so
                             // they leave it along with the rest of the player.
@@ -4437,15 +4420,6 @@ fun NowPlayingScreen(
                                     bestPart = { BestPartPill(song, position, playerHaze, onSeek, overlayOpen = { overlayOpen.value }) },
                                 )
                             }
-                            if (showsMusicVideo(song) && !videoMode && !collapsePastHalf) {
-                                SeeVideoButton(
-                                    active = false,
-                                    onClick = { seeVideo = true; videoRendered = false },
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(8.dp),
-                                )
-                            }
                         }
 
                         // The music video, across the player's whole width — the
@@ -4510,13 +4484,6 @@ fun NowPlayingScreen(
                                         onOpenQuality = { showVideoQuality = true },
                                         modifier = Modifier
                                             .align(Alignment.TopEnd)
-                                            .padding(8.dp),
-                                    )
-                                    SeeVideoButton(
-                                        active = true,
-                                        onClick = { seeVideo = false },
-                                        modifier = Modifier
-                                            .align(Alignment.TopStart)
                                             .padding(8.dp),
                                     )
                                 }

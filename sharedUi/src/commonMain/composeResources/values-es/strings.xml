@@ -160,7 +160,6 @@
     <string name="search_hint">Artistas, canciones, letras y más</string>
     <string name="selected">Seleccionado</string>
     <string name="share">Compartir</string>
-    <string name="show_cover">Ver portada</string>
     <string name="shelf_artists_on_the_rise">Artistas en ascenso</string>
     <string name="shelf_chart">Lista de éxitos</string>
     <string name="shelf_charts">Listas de éxitos</string>
@@ -210,5 +209,4 @@
     <string name="queue_add_all_to_playlist">Añadir todas a la lista</string>
     <string name="mixes_yours">Tus mixes</string>
     <string name="mixes_none">Aún no hay mixes. Sigue escuchando y YouTube Music creará algunos para ti.</string>
-    <string name="watch_video">Ver video</string>
 </resources>
