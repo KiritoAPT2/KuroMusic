@@ -7,6 +7,12 @@ Rama: `feat/mochy-theme-compat-and-player-customization`
 
 | Commit | Tipo | Resumen |
 | --- | --- | --- |
+| `fbe6b549` | fix(playback) | Usa la duración del catálogo y limpia las letras anteriores antes de buscar. |
+| `39195857` | fix(lyrics) | Identifica la grabación y recuerda el ISRC solo con duración conocida. |
+| `8aa214c6` | fix(lyrics) | Valida los resultados de LrcLib por título, versión, artista y duración. |
+| `f3bc8982` | fix(canvas) | Reintenta Boidu sin álbum cuando la ficha no trae animación. |
+| `effd1cf8` | fix(canvas) | Acepta variantes de título y álbum al validar el clip. |
+| `84792b3a` | fix(lyrics) | Clave de búsqueda con la duración del catálogo en segundos. |
 | `20068380` | feat(skin) | Elimina módulos de apariencia desde su detalle, con confirmación. |
 | `6bf1c026` | feat(skin) | Takeover de Settings con hero y fallback nativo. |
 | `1e893ba0` | feat(skin) | Takeover híbrido de Search y división de BitChordApp para el límite JVM. |
@@ -19,6 +25,12 @@ Rama: `feat/mochy-theme-compat-and-player-customization`
 | `3c15c011` | fix(skin) | Ajusta TopRoom y los insets estables de la barra de estado. |
 | `fe6aa483` | fix(player) | Fuerza los insets edge-to-edge del diálogo del reproductor. |
 | `49c8c23c` | feat(sources) | Añade el hub de módulos de apariencia estilo Mochy. |
+
+## Tanda de letras y carátulas (noche del 2026-12-07)
+
+- Letras: LrcLib filtra por título base, versión, artista y tolerancia de ±10 s; entre los válidos gana el más cercano en duración. La identificación por búsqueda y el ISRC esperan a tener duración, la clave de búsqueda incluye la duración en segundos y el servicio limpia las letras anteriores y no consulta sin ninguna longitud.
+- Carátulas: la validación acepta variantes de título y álbum por palabras completas y un solo artista en común; si Boidu devuelve una ficha sin animación para el álbum, se reintenta sin álbum (caso AURORA – Runaway de Sky: Concert in the Light, cuyo lanzamiento no tiene motion artwork de Apple).
+- Validado con `:app:compileProdReleaseKotlin`, `LyricsLookupKeyTest` y `LrcLibTest`; APKs `prod` y `foss` release regenerados.
 
 ## Hito actual
 
