@@ -118,7 +118,11 @@ object LyricsRepository {
         // name the recording does. What the caller knows beats what we worked
         // out last time, and both beat asking again.
         val known = isrc?.takeIf { it.isNotBlank() } ?: isrcs[videoId]
-        val hit = if (known == null) {
+        // A recording cannot be identified without its length: the search only
+        // checks that the titles and credits agree, so a same-named single and
+        // album cut are indistinguishable to it — and a wrong answer would be
+        // cached against the video id and handed to every later lookup.
+        val hit = if (known == null && durationMs > 0L) {
             identify(videoId, searchTitle, searchArtist, durationMs, album, sequence)
         } else {
             null
@@ -217,7 +221,7 @@ object LyricsRepository {
             LyricsSource.BINI_LYRICS ->
                 (hit?.let { BiniLyrics.lyricsFor(it, get) }
                     ?: BiniLyrics.lyrics(title, artist, durationMs, album, isrc, get))
-                    ?.also { remember(videoId, it.isrc) }
+                    ?.also { if (durationMs > 0L) remember(videoId, it.isrc) }
                     ?.lines
             LyricsSource.UNISON -> Unison.lyrics(title, artist, durationMs, album)
             LyricsSource.SIMP_MUSIC -> SimpMusicLyrics.lyrics(videoId, durationMs)
