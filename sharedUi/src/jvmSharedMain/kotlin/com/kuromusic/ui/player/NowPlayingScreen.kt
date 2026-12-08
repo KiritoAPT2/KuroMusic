@@ -2948,6 +2948,8 @@ fun NowPlayingScreen(
                 val legacyMeshBackdrop = !tabletArtworkBackdrop && !spotifyCanvasPresentation &&
                     playerTheme == PlayerTheme.LEGACY
                 val artworkMeshBackdrop = !tabletArtworkBackdrop && playerTheme == PlayerTheme.DEFAULT
+                val coverGradientBackdrop = !tabletArtworkBackdrop && !spotifyCanvasPresentation &&
+                    playerTheme == PlayerTheme.COVER_GRADIENT
                 val oledBackdrop = !tabletArtworkBackdrop && !spotifyCanvasPresentation &&
                     playerTheme == PlayerTheme.OLED
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -2977,6 +2979,7 @@ fun NowPlayingScreen(
                     playerTheme == PlayerTheme.DARK_GRADIENT
                 val fullArtworkBackdropAlpha by animateFloatAsState(
                     targetValue = if (
+                        !coverGradientBackdrop &&
                         !legacyMeshBackdrop &&
                         (tabletArtworkBackdrop || blurAvailable) &&
                         (!spotifyCanvasPresentation || lyricsOpen || queueOpen) &&
@@ -3072,6 +3075,15 @@ fun NowPlayingScreen(
                             alpha = {
                                 if (spotifyCanvasPresentation || fullArtworkBackdropAlpha >= 1f) 0f else 1f
                             },
+                        )
+                    }
+                    if (coverGradientBackdrop) {
+                        CoverWarpBackdrop(
+                            imageUrl = remoteArt ?: ambient.incoming?.resolvedUrl,
+                            animate = isPlaying,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .then(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier),
                         )
                     }
                     fullArtworkBlurContent(
