@@ -40,28 +40,57 @@ data class CanvasArtwork(
     /**
      * Whether this clip really belongs to the track we asked about.
      *
-     * Title and artists must match exactly once punctuation, case and accents
-     * are stripped — a near miss here is a different song by the same artist,
-     * which is the one failure mode users notice. The album is only held to
-     * that standard when both sides know it: BitChord resolves a track's album
-     * asynchronously after the player opens, and a track queued from search
-     * may never get one, so requiring it outright would mean no canvas at all
-     * for most of a session.
+     * Providers search by free text, so their answers carry the same release
+     * under a different name far more often than a different song: YouTube's
+     * "Song (From \"Film\")" against Apple's "Song", or a remaster tag on one
+     * side only. Titles and albums are therefore compared on whole words, one
+     * containing the other, with a length guard so a one-word title can't
+     * swallow an unrelated one. At least one credited artist must be shared.
+     * The album is only held to that standard when both sides know it:
+     * BitChord resolves a track's album asynchronously after the player opens,
+     * and a track queued from search may never get one, so requiring it
+     * outright would mean no canvas at all for most of a session.
      */
     fun matches(wantTitle: String, wantArtist: String, wantAlbum: String?): Boolean {
         val titleOk = title == null || wantTitle.isBlank() ||
-            title.normalizeForMatch() == wantTitle.normalizeForMatch()
+            isTitleCompatible(title.normalizeForMatch(), wantTitle.normalizeForMatch())
 
         val titleArtists = splitArtists(wantArtist)
         val ourArtists = splitArtists(artist.orEmpty())
         val artistOk = artist == null || wantArtist.isBlank() ||
             (titleArtists.isNotEmpty() && ourArtists.isNotEmpty() &&
-                titleArtists.all { want -> ourArtists.any { it == want } })
+                titleArtists.any { want -> ourArtists.any { it == want } })
 
         val albumOk = album.isNullOrBlank() || wantAlbum.isNullOrBlank() ||
-            album.normalizeForMatch() == wantAlbum.normalizeForMatch()
+            isAlbumCompatible(album.normalizeForMatch(), wantAlbum.normalizeForMatch())
 
         return titleOk && artistOk && albumOk
+    }
+
+    /**
+     * Same title, or one contained in the other on a word boundary. The
+     * shorter side has to be at least four characters and no less than half
+     * the longer, which keeps "Love" from matching "Love Story" while still
+     * accepting "crazy in love" against "crazy in love feat jay z".
+     */
+    private fun isTitleCompatible(have: String, want: String): Boolean =
+        have == want || shortContainedInLong(have, want, minLength = 4, halfLength = true)
+
+    /** Albums get the same rule but may shorten more freely: a deluxe tag adds words, not letters. */
+    private fun isAlbumCompatible(have: String, want: String): Boolean =
+        have == want || shortContainedInLong(have, want, minLength = 3, halfLength = false)
+
+    private fun shortContainedInLong(
+        have: String,
+        want: String,
+        minLength: Int,
+        halfLength: Boolean,
+    ): Boolean {
+        val short = if (have.length <= want.length) have else want
+        val long = if (have.length <= want.length) want else have
+        if (short.length < minLength) return false
+        if (halfLength && short.length * 2 < long.length) return false
+        return Regex("(^| )${Regex.escape(short)}( |$)").containsMatchIn(long)
     }
 }
 
