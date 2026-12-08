@@ -1,6 +1,7 @@
 package com.kuromusic.data.lyrics
 
 import com.kuromusic.data.Http
+import com.kuromusic.data.sources.TrackMatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -54,8 +55,14 @@ object LrcLib {
     }
 
     /**
-     * Fuzzy fallback. Prefers whichever hit is closest in length to what we're
-     * actually playing — same song, different edit, would drift otherwise.
+     * Fuzzy fallback, but never a gamble: the search ranks by its own idea of
+     * relevance and happily puts a cover, a live take or a different song with
+     * the same title first. Every hit therefore has to name the same recording
+     * — same title core and take, a shared credit — before runtime is allowed
+     * to choose between the survivors. When the playing length is unknown only
+     * the name checks apply, and the search's own first acceptable row wins;
+     * picking the shortest hit there is how a 90-second reprise used to stand
+     * in for the full song.
      */
     private fun bestSearchHit(title: String, artist: String, seconds: Int): String? {
         val url = "$BASE/search".toHttpUrl().newBuilder()
@@ -64,14 +71,37 @@ object LrcLib {
             .build()
         val body = get(url.toString()) ?: return null
         val hits = json.parseToJsonElement(body) as? JsonArray ?: return null
+        val wanted = TrackMatcher.parseTitle(title)
         return hits.mapNotNull { it as? JsonObject }
             .filter { it["syncedLyrics"]?.jsonPrimitive?.contentOrNull?.isNotBlank() == true }
-            .minByOrNull {
-                val d = it["duration"]?.jsonPrimitive?.doubleOrNull ?: 0.0
-                abs(d - seconds)
+            .filter { hit ->
+                val hitTitle = hit["trackName"]?.jsonPrimitive?.contentOrNull ?: return@filter false
+                val hitArtist = hit["artistName"]?.jsonPrimitive?.contentOrNull ?: return@filter false
+                val got = TrackMatcher.parseTitle(hitTitle)
+                got.core.isNotBlank() &&
+                    got.core == wanted.core &&
+                    got.versions == wanted.versions &&
+                    TrackMatcher.sharesArtist(artist, hitArtist) &&
+                    withinDurationTolerance(hit, seconds)
             }
+            .minByOrNull { durationDistance(hit = it, seconds = seconds) }
             ?.get("syncedLyrics")?.jsonPrimitive?.contentOrNull
     }
+
+    /** A missing runtime cannot pass when we know ours; `0` means ours is unknown. */
+    private fun withinDurationTolerance(hit: JsonObject, seconds: Int): Boolean {
+        if (seconds <= 0) return true
+        val duration = hit["duration"]?.jsonPrimitive?.doubleOrNull ?: return false
+        return abs(duration - seconds) <= DURATION_TOLERANCE_SECONDS
+    }
+
+    private fun durationDistance(hit: JsonObject, seconds: Int): Double {
+        if (seconds <= 0) return 0.0
+        val duration = hit["duration"]?.jsonPrimitive?.doubleOrNull ?: Double.MAX_VALUE
+        return abs(duration - seconds)
+    }
+
+    private const val DURATION_TOLERANCE_SECONDS = 10.0
 
     private fun get(url: String): String? {
         val request = Request.Builder().url(url).header("User-Agent", AGENT).build()
