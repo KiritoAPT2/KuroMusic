@@ -1158,6 +1158,8 @@
     <string name="blur_unfocused_lyrics_subtitle">Keeps the spotlight on the current line</string>
 <string name="lyrics_high_bloom">Lyrics bloom</string>
 <string name="lyrics_high_bloom_subtitle">Soft glow on words that are held</string>
+<string name="lyrics_tinted">Tinted lyrics</string>
+<string name="lyrics_tinted_subtitle">Lets the cover\'s colours tint the lines you are not singing</string>
 <string name="lyrics_text_size">Lyrics text size</string>
 <string name="lyrics_line_spacing">Lyrics line spacing</string>
 <string name="lyrics_position">Lyrics alignment</string>

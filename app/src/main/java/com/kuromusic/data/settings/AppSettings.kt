@@ -655,6 +655,9 @@ object AppSettings {
     /** Soft bloom around held lyric words. On by default. */
     val lyricsHighBloom = MutableStateFlow(true)
 
+    /** Tints inactive lyric lines with the cover's own colours. On by default. */
+    val lyricsSoftLight = MutableStateFlow(true)
+
     /** Positive values delay synced lyrics; negative values bring them forward. */
     val lyricsOffsetMs = MutableStateFlow(0)
 
@@ -1346,6 +1349,7 @@ object AppSettings {
         progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, false)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
         lyricsHighBloom.value = prefs.getBoolean(KEY_LYRICS_HIGH_BLOOM, true)
+        lyricsSoftLight.value = prefs.getBoolean(KEY_LYRICS_SOFT_LIGHT, true)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
             .coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
         lyricsTextScale.value = prefs.getFloat(KEY_LYRICS_TEXT_SCALE, 1f)
@@ -2057,6 +2061,11 @@ object AppSettings {
     fun setLyricsHighBloom(value: Boolean) {
         lyricsHighBloom.value = value
         prefs.edit().putBoolean(KEY_LYRICS_HIGH_BLOOM, value).apply()
+    }
+
+    fun setLyricsSoftLight(value: Boolean) {
+        lyricsSoftLight.value = value
+        prefs.edit().putBoolean(KEY_LYRICS_SOFT_LIGHT, value).apply()
     }
 
     fun setLyricsOffsetMs(value: Int) {
@@ -2946,6 +2955,7 @@ object AppSettings {
     private const val KEY_PROGRESSIVE_BLUR = "progressive_blur"
     private const val KEY_LYRICS_BLUR = "lyrics_blur"
     private const val KEY_LYRICS_HIGH_BLOOM = "lyrics_high_bloom"
+    private const val KEY_LYRICS_SOFT_LIGHT = "lyrics_soft_light"
     private const val KEY_LYRICS_OFFSET_MS = "lyrics_offset_ms"
     private const val KEY_LYRICS_TEXT_SCALE = "lyrics_text_scale"
     private const val KEY_LYRICS_LINE_SPACING = "lyrics_line_spacing"

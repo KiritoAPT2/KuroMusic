@@ -152,6 +152,21 @@ fun rememberArtworkTopBandLuminance(
     artPx: Int = CARD_ART_PX,
 ): Float? = rememberArtworkSeed(imageUrl, artPx)?.topBandLuminance
 
+/**
+ * The artwork's most colourful note, lifted to a lightness that reads as a tint
+ * rather than as dimmed white. Null until the sleeve has been read, so callers
+ * can hold their plain colour for the first frames instead of flashing one.
+ */
+@Composable
+fun rememberArtworkAccent(imageUrl: String?, artPx: Int = CARD_ART_PX): Color? =
+    rememberArtworkSeed(imageUrl, artPx)?.vibrant?.let(::vividAccent)
+
+private fun vividAccent(color: Color): Color {
+    val hsl = FloatArray(3).also { ColorUtils.colorToHSL(color.toArgb(), it) }
+    hsl[2] = hsl[2].coerceIn(0.66f, 0.80f)
+    return Color(ColorUtils.HSLToColor(hsl))
+}
+
 @Composable
 private fun rememberArtworkSeed(imageUrl: String?, artPx: Int): Seed? {
     val context = LocalPlatformContext.current

@@ -298,6 +298,7 @@ fun SettingsScreen(
     val liquidGlassSupported = isGlassSupported()
     val lyricsBlur by AppSettings.lyricsBlur.collectAsStateWithLifecycle()
     val lyricsHighBloom by AppSettings.lyricsHighBloom.collectAsStateWithLifecycle()
+    val lyricsSoftLight by AppSettings.lyricsSoftLight.collectAsStateWithLifecycle()
     val lyricsTextScale by AppSettings.lyricsTextScale.collectAsStateWithLifecycle()
     val lyricsLineSpacing by AppSettings.lyricsLineSpacing.collectAsStateWithLifecycle()
     val lyricsTextPosition by AppSettings.lyricsTextPosition.collectAsStateWithLifecycle()
@@ -1743,6 +1744,21 @@ fun SettingsScreen(
                             )
                         },
                         onClick = { AppSettings.setLyricsHighBloom(!lyricsHighBloom) },
+                    )
+                }
+                val lyricsSoftLightTitle = stringResource(R.string.lyrics_tinted)
+                row(lyricsSoftLightTitle, "lyrics", "tint", "softlight") {
+                    SettingsRow(
+                        icon = SfIcons.Gradient,
+                        title = lyricsSoftLightTitle,
+                        subtitle = stringResource(R.string.lyrics_tinted_subtitle),
+                        trailing = {
+                            IosSwitch(
+                                checked = lyricsSoftLight,
+                                onCheckedChange = AppSettings::setLyricsSoftLight,
+                            )
+                        },
+                        onClick = { AppSettings.setLyricsSoftLight(!lyricsSoftLight) },
                     )
                 }
                 SliderRow(

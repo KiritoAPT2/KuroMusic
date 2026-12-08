@@ -297,6 +297,8 @@ interface PlayerSettingsSource {
     val lyricsBlur: StateFlow<Boolean>
     val lyricsHighBloom: StateFlow<Boolean>
         get() = MutableStateFlow(true)
+    val lyricsSoftLight: StateFlow<Boolean>
+        get() = MutableStateFlow(true)
     val lyricsOffsetMs: StateFlow<Int>
     val lyricsTextScale: StateFlow<Float>
         get() = MutableStateFlow(1f)

@@ -166,6 +166,7 @@ import com.kuromusic.ui.theme.HideStatusBar
 import com.kuromusic.ui.theme.rememberScreenOrientation
 import com.kuromusic.ui.theme.StatusBarIcons
 import com.kuromusic.ui.theme.stableStatusBarInsets
+import com.kuromusic.ui.theme.rememberArtworkAccent
 import com.kuromusic.ui.theme.rememberArtworkTopBandLuminance
 import com.kuromusic.ui.theme.topBandScrimAlpha
 import com.kuromusic.ui.LyricsProviderState
@@ -1014,6 +1015,7 @@ fun NowPlayingScreen(
     // samples the upper band rather than the whole sleeve because that is what
     // lies beneath the status bar when the player expands to full bleed.
     val artTopLuminance = rememberArtworkTopBandLuminance(remoteArt, ART_PX)
+    val lyricsTint = rememberArtworkAccent(remoteArt, ART_PX) ?: Color.White
     val artworkStatusScrimAlpha = topBandScrimAlpha(artTopLuminance)
 
     // Media-player convention: the player always owns light status icons. The
@@ -2768,6 +2770,7 @@ fun NowPlayingScreen(
                                     picked = lyricPicker.picks,
                                     onPickLine = lyricPicker.pick,
                                     onTogglePick = lyricPicker.toggle,
+                                    tint = lyricsTint,
                                     centerFocus = true,
                                     modifier = Modifier.fillMaxSize(),
                                 )
@@ -4791,6 +4794,7 @@ fun NowPlayingScreen(
                                         picked = lyricPicker.picks,
                                         onPickLine = lyricPicker.pick,
                                         onTogglePick = lyricPicker.toggle,
+                                        tint = lyricsTint,
                                         modifier = Modifier.fillMaxSize(),
                                     )
                                 }

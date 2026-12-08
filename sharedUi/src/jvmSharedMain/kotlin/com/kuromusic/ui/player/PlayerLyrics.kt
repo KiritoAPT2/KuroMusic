@@ -2,6 +2,7 @@ package com.kuromusic.ui.player
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -1832,6 +1833,8 @@ internal fun LyricsPanel(
      * read from its top edge leaves most of the screen below the words.
      */
     centerFocus: Boolean = false,
+    /** Cover colour for lines that are not being sung; see [lyricsSoftLight]. */
+    tint: Color = Color.White,
     modifier: Modifier = Modifier,
 ) {
     val panelPlaying = isPlaying && active
@@ -1902,10 +1905,12 @@ internal fun LyricsPanel(
     val lyricsTextScale by PlayerSettings.lyricsTextScale.collectAsStateWithLifecycle()
     val lyricsLineSpacing by PlayerSettings.lyricsLineSpacing.collectAsStateWithLifecycle()
     val lyricsTextPosition by PlayerSettings.lyricsTextPosition.collectAsStateWithLifecycle()
+    val lyricsSoftLight by PlayerSettings.lyricsSoftLight.collectAsStateWithLifecycle()
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
 
     val glowing = !reduceAnimation && !reduceDynamicBlur && lyricsBlur && lyricsHighBloom &&
         renderEffectBlurSupported
+    val inactiveTint = if (lyricsSoftLight && isSynced && !browsing) tint else Color.White
 
     LaunchedEffect(listState) {
         listState.interactionSource.interactions.collect { interaction ->
@@ -2318,6 +2323,11 @@ internal fun LyricsPanel(
                     animationSpec = tween(durationMillis = 420),
                     label = "lyricGlow",
                 )
+                val voiceColor by animateColorAsState(
+                    targetValue = if (isActive) Color.White else inactiveTint,
+                    animationSpec = tween(LYRIC_SETTLE_MS, easing = LYRIC_EASING),
+                    label = "lyricTint",
+                )
                 // No width held back for the swell any more: nothing draws past
                 // its own bounds now that the playing line tops out at 1, so the
                 // text gets the full column and wraps where the panel does.
@@ -2476,6 +2486,7 @@ internal fun LyricsPanel(
                         alignEnd = alignEnd,
                         laneLocked = duet,
                         textPosition = lyricsTextPosition,
+                        color = voiceColor,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     // A line the service handed back unchanged ("falling
@@ -2494,6 +2505,7 @@ internal fun LyricsPanel(
                             alignEnd = alignEnd,
                             laneLocked = true,
                             textPosition = lyricsTextPosition,
+                            color = voiceColor,
                             rise = false,
                             // Only the rows actually in front of the reader get the
                             // particle pass. Sixty rows' worth of glyph boxes is a
@@ -2537,6 +2549,7 @@ internal fun LyricsPanel(
                                 alignEnd = alignEnd,
                                 laneLocked = duet,
                                 textPosition = lyricsTextPosition,
+                                color = voiceColor,
                                 rise = false,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -2565,6 +2578,7 @@ internal fun LyricsPanel(
                                         alignEnd = alignEnd,
                                         laneLocked = duet,
                                         textPosition = lyricsTextPosition,
+                                        color = voiceColor,
                                         rise = false,
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -2618,6 +2632,7 @@ private fun PanelVoice(
      * movement competes with the line being read and makes the row look busy.
      */
     rise: Boolean = true,
+    color: Color = Color.White,
     modifier: Modifier = Modifier,
 ) {
     // Vazirmatn for Persian/Arabic-script lines; Latin lines keep the player's font.
@@ -2659,7 +2674,7 @@ private fun PanelVoice(
             alignEnd = alignEnd,
             laneLocked = laneLocked,
             translationProgress = translationProgress,
-            color = Color.White,
+            color = color,
         )
     } else if (line.isWordSynced) {
         // Browsing: keep the sweep so sung lines stay fully lit and unsung
@@ -2683,7 +2698,7 @@ private fun PanelVoice(
             alignEnd = alignEnd,
             laneLocked = laneLocked,
             translationProgress = translationProgress,
-            color = Color.White,
+            color = color,
         )
     } else {
         // No word timings, so there is no sweep to light the words as they are
@@ -2703,7 +2718,7 @@ private fun PanelVoice(
         Text(
             text = line.text,
             style = positionedStyle,
-            color = Color.White.copy(alpha = lit),
+            color = color.copy(alpha = lit),
             onTextLayout = { layout = it },
             modifier = modifier.lyricParticles(layout, translationProgress, room).padding(room),
         )
