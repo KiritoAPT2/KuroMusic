@@ -842,6 +842,32 @@
 
     <string name="blur_unfocused_lyrics_subtitle">Mantiene el foco en la línea actual</string>
 
+    <string name="lyrics_high_bloom">Resplandor de letras</string>
+
+    <string name="lyrics_high_bloom_subtitle">Resplandor suave en las palabras sostenidas</string>
+
+    <string name="lyrics_tinted">Letras tintadas</string>
+
+    <string name="lyrics_tinted_subtitle">Deja que los colores de la portada tiñan las líneas que no cantas</string>
+
+    <string name="lyrics_text_size">Tamaño del texto de las letras</string>
+
+    <string name="lyrics_line_spacing">Interlineado de las letras</string>
+
+    <string name="lyrics_position">Alineación de las letras</string>
+
+    <string name="lyrics_position_left">Izquierda</string>
+
+    <string name="lyrics_position_center">Centro</string>
+
+    <string name="lyrics_position_right">Derecha</string>
+
+    <string name="lyrics_motion">Movimiento de las letras</string>
+
+    <string name="lyrics_motion_rise">Elevar</string>
+
+    <string name="lyrics_motion_sweep">Barrido</string>
+
     <string name="card_plays_format">%1$s reproducciones</string>
 
     <string name="card_songs_format">%1$s canciones</string>
