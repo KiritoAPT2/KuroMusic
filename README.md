@@ -7,6 +7,7 @@
   <a href="https://github.com/KiritoAPT2/KuroMusic/blob/main/LICENSE"><img src="./.github/badges/license.svg" alt="License" height="20"></a>
   <a href="https://t.me/KiritoAPT2"><img src="./.github/badges/telegram.svg" alt="Telegram" height="20"></a>
   <a href="https://kiritoapt2.github.io/KuroMusic-Web/"><img src="./.github/badges/website.svg" alt="Website" height="20"></a>
+  <a href="https://ko-fi.com/kuromusicofficial"><img src="./.github/badges/kofi.svg" alt="Ko-fi" height="20"></a>
   <a href="https://zapstore.dev/apps/com.kuromusic"><img src="https://zapstore.dev/public/get-it-on-zapstore.svg" alt="Get it on Zapstore" height="20"></a>
 </p>
 
@@ -23,7 +24,10 @@
 <img src="./app/src/main/res/drawable/img_kuro_logo.png" align="right"
      alt="KuroMusic" width="160">
 
-**KuroMusic 2.1.0** es un reproductor de música y cliente de YouTube Music para Android diseñado con enfoque en fluidez, estabilidad de sesión (con cuenta o como invitado), audio de alta calidad y personalización visual con **Aurora dinámica** según la carátula actual y **BeatBuddy** en el reproductor.
+**KuroMusic 2.2.0** es un reproductor de música y cliente de YouTube Music para Android diseñado con enfoque en fluidez, estabilidad de sesión (con cuenta o como invitado), audio de alta calidad y personalización visual con **Aurora dinámica** según la carátula actual y **BeatBuddy** en el reproductor.
+
+> [!NOTE]
+> KuroMusic es un derivado de **BitChord**, cuyo código fuente, publicado bajo GPLv3, sirvió como base para este proyecto. Ese crédito se mantiene y debe conservarse en cualquier distribución.
 
 > [!IMPORTANT]
 > KuroMusic no está afiliado, respaldado ni conectado con YouTube ni Google LLC. Úsalo bajo tu propio criterio.
@@ -86,7 +90,7 @@ KuroMusic está listada y **reclamada por su desarrollador** en [Zapstore](https
 
 - **[👉 Abrir KuroMusic en Zapstore](https://zapstore.dev/apps/com.kuromusic)**
 - Desarrollador verificado: **KiritoAPT2** (`npub174d8v…qw7zl7`)
-- Certificado: `81e37eb8…643edd7` · Última versión: **2.1.0** (version code `45`)
+- Certificado: `81e37eb8…643edd7` · Última versión: **2.2.0** (version code `46`)
 
 O manualmente: instala [Zapstore](https://zapstore.dev/download), busca **KuroMusic** y pulsa **Install**.
 
@@ -96,6 +100,15 @@ Si usas **[Obtainium](https://github.com/ImranR98/Obtainium)**, puedes agregar *
 - **[👉 Agregar KuroMusic a Obtainium (1 clic)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.kuromusic%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FKiritoAPT2%2FKuroMusic%22%2C%22author%22%3A%22KiritoAPT2%22%2C%22name%22%3A%22KuroMusic%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5EKuroMusic%5C%5C%5C%5C.apk%24%5C%22%7D%22%7D)**
 
 O manualmente: abre **Obtainium** → **Agregar App** → pega `https://github.com/KiritoAPT2/KuroMusic` e instala **`KuroMusic.apk`**.
+
+## <samp>Apoyar el proyecto</samp>
+
+KuroMusic es gratis, sin anuncios y de código abierto. Si te resulta útil, puedes apoyar el proyecto con una donación voluntaria:
+
+- **[Ko-fi](https://ko-fi.com/kuromusicofficial)** — tarjeta o PayPal.
+- **[Binance](https://app.binance.com/uni-qr/TTgsNfUM)** — cripto.
+
+Las donaciones son voluntarias y no desbloquean funciones ni contenido exclusivo. Gracias por escuchar.
 
 ## <samp>Colaboradores</samp>
 
@@ -116,7 +129,7 @@ El proyecto está mantenido por [KiritoAPT2](https://github.com/KiritoAPT2).
 | | | Dedicatoria |
 | :-: | :-: | :---------- |
 | 🫶 | 1 | **TeamAnimax** — Por el apoyo incondicional y los buenos momentos. Esto también es suyo. |
-| 🎵 | 2 | **BitChord** y la comunidad open-source — Por servir de base técnica bajo licencia GPLv3. |
+| 🎵 | 2 | **BitChord** y la comunidad open-source — Por el código fuente original que sirvió de base a KuroMusic bajo licencia GPLv3. Este proyecto no existiría sin ese trabajo. |
 
 ## <samp><a id="licencia"></a>Licencia</samp>
 

@@ -41,8 +41,8 @@ buildscript {
  * No "v" in the name — the in-app updater reads it as a number; the "v" is the
  * release tag's alone.
  */
-extra["kuroVersionCode"] = 45
-extra["kuroVersionName"] = "2.1.0"
+extra["kuroVersionCode"] = 46
+extra["kuroVersionName"] = "2.2.0"
 
 /*
  * Bump this by hand before cutting each sideloaded test build ("beta2",

@@ -2,21 +2,21 @@
 
 ## Overview
 
-BitChord can translate the currently displayed lyrics into the language selected
+KuroMusic can translate the currently displayed lyrics into the language selected
 inside the app. The translation keeps the original lyric timestamps, scroll
 position, line activation and playback-driven highlighting. A compact button in
 the full lyrics view switches between the original and translated versions.
 
-This contribution is intentionally limited to lyrics translation. It does not
+This feature is intentionally limited to lyrics translation. It does not
 change Automix, playback transitions, source replacement or audio processing.
 
 ## User flow
 
 1. Open the full lyrics view.
 2. Tap the translation button beside the source credit.
-3. BitChord resolves the active application locale and requests a translation.
+3. KuroMusic resolves the active application locale and requests a translation.
 4. If the detected source language matches the app language, the original lyrics
-   remain visible and BitChord explains that no translation is needed.
+   remain visible and KuroMusic explains that no translation is needed.
 5. Otherwise, the translated text appears with a short particle transition.
 6. Tap the same button again to return immediately to the original lyrics.
 
@@ -27,15 +27,16 @@ not switch the strip back to the source language.
 
 ## Destination language
 
-The destination comes from
-`AppCompatDelegate.getApplicationLocales()`, which is the language explicitly
-selected in BitChord's language dialog. When the application locale list is
-empty, BitChord follows Android's effective configuration locale, matching the
-app's normal “follow system” behaviour.
+The destination is the language selected in KuroMusic. A non-blank
+`PlayerSettings.translationLanguage` wins; when it is blank, the app follows
+`appLanguageTag()`. On Android that reads
+`AppCompatDelegate.getApplicationLocales()` first and falls back to the effective
+configuration locale; on desktop it uses `Locale.getDefault()`.
 
-The translation therefore follows the language shown by BitChord, not an
+The translation therefore follows the language shown by KuroMusic, not an
 unrelated device default. Language tags are normalized to their base language,
-including legacy aliases such as `iw` → `he` and `in` → `id`.
+including legacy aliases such as `iw` → `he` and `in` → `id`. Chinese keeps its
+script: `zh-TW` and `zh-CN` are not reduced to bare `zh`.
 
 ## Translation pipeline
 
@@ -69,7 +70,7 @@ Every translated `LyricLine` retains:
 - the original list position
 
 Exact source-language word boundaries cannot describe a translated sentence
-because word order and word count can change. For word-synced lyrics, BitChord
+because word order and word count can change. For word-synced lyrics, KuroMusic
 projects the original character progress onto the translated text. The sweep
 therefore follows the original holds, pauses and pace changes instead of running
 uniformly from start to end. Bloom also uses the source vocal envelope. This is
@@ -92,7 +93,7 @@ recompose, rescale or clip the lyrics list on every frame. Soft halos use two
 circles rather than extra blur layers; particles fade in and out continuously.
 
 The effect only animates draw properties and does not intercept touches.
-Enabling BitChord's **Reduce animations** preference turns it into an immediate
+Enabling KuroMusic's **Reduce animations** preference turns it into an immediate
 text swap. Compose's animator respects the platform duration scale. Going into
 the background cancels decoration, and returning or reopening the panel does
 not replay an old toggle. Rapid toggles replace the previous animation.
@@ -124,25 +125,28 @@ settings.
 
 ## Files
 
-- `app/src/main/java/com/music/bitchord/data/lyrics/LyricsTranslation.kt`
+- `shared/src/jvmSharedMain/kotlin/com/kuromusic/data/lyrics/LyricsTranslation.kt`
   contains batching, source detection, timing reconstruction and bounded caching.
-- `app/src/main/java/com/music/bitchord/ui/player/NowPlayingScreen.kt`
+- `sharedUi/src/jvmSharedMain/kotlin/com/kuromusic/ui/player/PlayerLyrics.kt`
   contains the toggle, state handling and motion response.
-- `app/src/main/res/values-*/strings.xml` localizes the new UI messages for every
-  language currently offered by BitChord.
+- `app/src/main/java/com/kuromusic/ui/player/AndroidPlayerHost.kt` connects the
+  shared player UI to `LyricsTranslation`.
+- `sharedUi/src/commonMain/composeResources/values/strings.xml` and the
+  `values-*/strings.xml` folders localize the UI messages for every language
+  currently offered by KuroMusic.
 
 ## Manual verification checklist
 
-- Translate English lyrics with BitChord set to Spanish.
+- Translate English lyrics with KuroMusic set to Spanish.
 - Translate the same song again and verify the cached response is immediate.
 - Switch back and forth without losing the active line or scroll position.
 - Check held notes, vocal pauses and two-line phrases: the translated sweep
   should follow the source progress without reversing near a line wrap.
 - Toggle repeatedly, close/reopen the panel, and background/restore the app;
   particles should settle completely and old transitions should not replay.
-- Use Spanish lyrics while BitChord is set to Spanish and verify no translation
+- Use Spanish lyrics while KuroMusic is set to Spanish and verify no translation
   view is created.
-- Change BitChord to another supported language and verify the new destination.
+- Change KuroMusic to another supported language and verify the new destination.
 - Change tracks while a translation is loading and verify no stale text appears.
 - Enable **Reduce animations** and verify the particle transition is skipped.
 - Clear the app cache and verify original lyrics continue to work normally.
