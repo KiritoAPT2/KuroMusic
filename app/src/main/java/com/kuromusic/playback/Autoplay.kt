@@ -31,6 +31,17 @@ fun autoplayEnabledFor(party: ListenTogether.State, localPreference: Boolean): B
     if (party.inParty) party.playback.autoplayEnabled else localPreference
 
 /**
+ * Whether AutoPlay may extend the queue for [song]'s context.
+ *
+ * Downloads, local files and the cache folder are offline listening: the
+ * listener is there to hear what is already on the device, not to be handed a
+ * streamed station after it. Every one of those pages opens under a `local:`
+ * browse id, so the source id is the one signal that covers all of them.
+ */
+fun autoplayAllowedForSource(song: Song): Boolean =
+    song.playbackSourceId?.startsWith("local:") != true
+
+/**
  * The one device in a party that tops the queue up, or null if there is none.
  *
  * Everybody runs this over the same membership and gets the same answer, which

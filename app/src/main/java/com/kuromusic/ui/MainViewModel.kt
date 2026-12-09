@@ -2327,7 +2327,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // Every enabled addon, including ones the connection's quality setting
         // skips for playback: their rows are still worth seeing, and the
         // search page dims them and says why on a tap — see `isBlocked` there.
-        val addons = SourceRegistry.active().filter { it.kind.isUserAdded }
+        val addons = SourceRegistry.enabledAddonsForSearch()
         if (addons.isEmpty()) {
             _addonResults.value = UiState.Error(text(R.string.search_addons_none))
             return
@@ -2488,6 +2488,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // the account's history.
                 if (exact != null && !request.refresh) {
                     searchSession = SearchSession(key, request.requestId, request.filter, exact.continuation)
+                    mergeSourceResults(request.query, request.filter, request.requestId)
                     return@collectLatest
                 }
 
@@ -2496,15 +2497,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     return@collectLatest
                 }
 
-                // Search is YouTube's alone. A module is a *substitution*
-                // layer, not a catalogue to browse: it never has cover art,
-                // radio, related tracks or an album page, so its rows arrived
-                // in the results list looking like YouTube's and then behaved
-                // nothing like them. Every track found here takes the ordinary
-                // YouTube path and is handed to the module at playback time —
-                // see [SourceResolver.substituteForYouTube] — which upgrades
-                // the ones it holds without any of them having to be a
-                // separate row to pick between.
+                // YouTube is the catalogue: it supplies the page, artwork,
+                // radio, related tracks and album pages that modules do not.
+                // A module is primarily a substitution layer at playback time
+                // - see [SourceResolver.substituteForYouTube] - but under Songs
+                // an enabled source's own rows are offered too, where they can
+                // be tapped directly. [mergeSourceResults] adds them once this
+                // page is already on screen, so a slow source never delays the
+                // results themselves, and All never asks a source at all.
                 // Signed in whenever there is an account: YouTube ranks a
                 // search by the listener's history, and an anonymous one is
                 // what filled results with songs the user never plays.
@@ -2512,10 +2512,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // A search that has been superseded shouldn't land on screen,
                 // whether it succeeded or failed.
                 if (request.requestId != newestRequestId.get()) return@collectLatest
-                _results.value = result.fold(
+                val ui = result.fold(
                     onSuccess = { page -> published(page, key, request.requestId) },
                     onFailure = { failure -> UiState.Error(failure.friendly()) },
                 )
+                _results.value = ui
+                if (ui is UiState.Success) {
+                    mergeSourceResults(request.query, request.filter, request.requestId)
+                }
             }
     }
 
@@ -2632,6 +2636,31 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return UiState.Success(rows)
     }
 
+    /**
+     * Puts the enabled sources' rows around YouTube's own page.
+     *
+     * Fetched after that page is already on screen, so a slow source can make
+     * its rows appear later but never holds up the results. Rows a continuation
+     * has loaded are kept; only source-backed rows are replaced, since those are
+     * what this call just re-asked for.
+     */
+    private suspend fun mergeSourceResults(
+        query: String,
+        filter: SearchFilter,
+        requestId: Long,
+    ) {
+        if (filter != SearchFilter.SONGS) return
+        val (above, below) = sourceResults(query, filter)
+        if (requestId != newestRequestId.get()) return
+        val current = (_results.value as? UiState.Success)?.data.orEmpty()
+        val youtubeRows = current.filterNot { row ->
+            (row as? SearchResult.Track)?.song?.videoId?.let(SourceRegistry::parseTrackKey) != null
+        }
+        _results.value = UiState.Success(
+            (above + youtubeRows + below).distinctBy(::searchResultKey),
+        )
+    }
+
     private fun searchResultKey(row: SearchResult): String = when (row) {
         is SearchResult.TopTrack -> "v:${row.song.videoId}"
         is SearchResult.Track -> "v:${row.song.videoId}"
@@ -2647,11 +2676,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * at the top of the results — which is the whole point of ranking it there —
      * and one ranked below appears under them instead.
      *
-     * Only the Songs filter fans out: albums, artists and playlists are
-     * browse-shaped, and [MusicSource] deliberately answers for tracks only.
+     * Only Songs fans out: Albums, Artists and Playlists are browse-shaped,
+     * and [MusicSource] deliberately answers for tracks only. All stays
+     * YouTube's own page so a source is not queried on every search; choosing
+     * Songs is what asks the enabled sources for their copies.
      *
      * Asked of the playback list rather than every enabled source, so a result
-     * offered here is one this connection's ceiling would actually let play —
+     * offered here is one this connection's ceiling would actually let play -
      * a row that can only be tapped into a YouTube stream is a lie about where
      * the track is coming from.
      */
@@ -2825,7 +2856,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             browseId.startsWith(OfflinePlaylists.PREFIX) -> BrowseType.PLAYLIST
             browseId.startsWith("UC") -> BrowseType.ARTIST
             browseId.startsWith("MPREb") || browseId.startsWith("VLOLAK") || browseId.startsWith("OLAK") -> BrowseType.ALBUM
-            browseId.startsWith("VL") || browseId.startsWith("PL") -> BrowseType.PLAYLIST
+            // RD is a YouTube Music mix/radio and LM is Liked Music. Both are
+            // playlist-shaped pages, and the Local tag and bounded playback
+            // both distinguish on this type.
+            browseId.startsWith("VL") || browseId.startsWith("PL") ||
+                browseId.startsWith("RD") || browseId.startsWith("LM") -> BrowseType.PLAYLIST
             else -> fallback
         }
     }

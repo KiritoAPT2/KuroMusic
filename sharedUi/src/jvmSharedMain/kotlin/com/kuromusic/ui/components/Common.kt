@@ -313,6 +313,15 @@ fun SongRow(
      * kind of thing that reads as pasted on.
      */
     downloadedTint: Color? = MaterialTheme.colorScheme.primary,
+    /**
+     * Marks a row that plays without a network with a small "Local" tag instead
+     * of the download glyph.
+     *
+     * For mixed playlists, where some rows stream and some live on the device:
+     * the tag names the thing the user cares about — this one works in airplane
+     * mode — rather than repeating what the download glyph already says.
+     */
+    showLocalTag: Boolean = false,
     /** Whether this row is the current item in the player's queue. */
     isCurrent: Boolean = false,
     /** Distinguishes active playback from the same current item while paused. */
@@ -348,6 +357,7 @@ fun SongRow(
             trackNumber = trackNumber,
             subtitleColor = subtitleColor,
             downloadedTint = downloadedTint,
+            showLocalTag = showLocalTag,
             isCurrent = isCurrent,
             isPlaying = isPlaying,
             activeTint = activeTint,
@@ -489,6 +499,7 @@ private fun SongRowContent(
     trackNumber: Int? = null,
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     downloadedTint: Color? = MaterialTheme.colorScheme.primary,
+    showLocalTag: Boolean = false,
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
     activeTint: Color = MaterialTheme.colorScheme.primary,
@@ -599,7 +610,9 @@ private fun SongRowContent(
                 )
             }
         }
-        if (downloadedTint != null) {
+        if (showLocalTag) {
+            LocalTag(downloadedTint ?: activeTint)
+        } else if (downloadedTint != null) {
             DownloadedBadge(song.videoId, downloadedTint)
         }
         if (selected) {
@@ -804,6 +817,33 @@ fun DownloadedBadge(videoId: String, tint: Color, modifier: Modifier = Modifier)
         tint = tint,
         modifier = modifier.size(16.dp),
     )
+}
+
+/**
+ * The mark on a row in a mixed playlist whose track plays without a network.
+ *
+ * Smaller and quieter than a chip the user could press: it is a statement about
+ * the track, set in the row's accent so it belongs to the sleeve the page is
+ * tinted from.
+ */
+@Composable
+fun LocalTag(tint: Color, modifier: Modifier = Modifier) {
+    Spacer(Modifier.width(8.dp))
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(tint.copy(alpha = 0.14f))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(Res.string.local_tag),
+            style = MaterialTheme.typography.labelSmall,
+            color = tint,
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
 }
 
 /**

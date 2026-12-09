@@ -72,6 +72,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -128,6 +129,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
 import com.kuromusic.data.LocalGroups
+import com.kuromusic.download.Downloads
+import com.kuromusic.playback.AudioCache
 import com.kuromusic.data.OfflinePlaylists
 import com.kuromusic.data.matchesSearch
 import com.kuromusic.data.sortedForLibrary
@@ -535,6 +538,31 @@ fun DetailScreen(
     // qualifies and the badge would be decoration rather than information.
     val downloadedTint = palette.accent.takeUnless { page.browseId.startsWith("local:") }
 
+    // A playlist tags the rows that play without a network, naming the property
+    // that matters there. Device pages — the Downloads folder, a downloaded
+    // playlist, a local playlist — are excluded: every row there qualifies, so
+    // the tag would be decoration, and the page already says what it is.
+    val downloadedIds by Downloads.saved.collectAsStateWithLifecycle()
+    val cacheChanges by AudioCache.contentsChanged.collectAsStateWithLifecycle()
+    val showsLocalTags = page.type == BrowseType.PLAYLIST && downloadedTint != null
+    // A fully cached track is just as playable without a connection as a
+    // download, so it earns the same tag. The scan reads the cache index, so it
+    // stays off the main thread and only runs where tags are actually shown.
+    val cachedOfflineIds by produceState(emptySet<String>(), showsLocalTags, cacheChanges) {
+        value = if (!showsLocalTags) {
+            emptySet()
+        } else {
+            AudioCache.cachedSongs()
+                .asSequence()
+                .filter { it.complete }
+                .map { it.song.videoId }
+                .toSet()
+        }
+    }
+    val offlineIds = remember(downloadedIds, cachedOfflineIds) {
+        downloadedIds.keys + cachedOfflineIds
+    }
+
     // Animated cover art on the header, the same feature the player has.
     // Albums only: a playlist's artwork is a collage and an artist page's is a
     // photograph, and neither is something a label publishes a canvas for.
@@ -847,6 +875,8 @@ fun DetailScreen(
                             trackNumber = originalTrackNumbers[song.videoId].takeIf { numbered },
                             subtitleColor = palette.onBackgroundVariant,
                             downloadedTint = downloadedTint,
+                            showLocalTag = showsLocalTags &&
+                                song.playsOffline(offlineIds),
                             isCurrent = isCurrent,
                             isPlaying = isCurrent && isPlaying,
                             activeTint = palette.accent,
@@ -2588,4 +2618,19 @@ private fun List<Song>.playtime(): String? {
         minutes < 60 -> stringResource(R.string.minutes_short, minutes.toInt())
         else -> stringResource(R.string.hours_minutes_short, (minutes / 60).toInt(), (minutes % 60).toInt())
     }
+}
+
+/**
+ * Whether [this] row survives airplane mode: either it points at a file on this
+ * device, or it is one of the tracks [Downloads] has saved.
+ *
+ * A non-null [Song.localUri] alone is not enough — WebDAV and SMB rows use it
+ * for their network stream too — so the scheme has to name the device.
+ */
+private fun Song.playsOffline(downloaded: Set<String>): Boolean {
+    val uri = localUri
+    val onDevice = uri != null &&
+        (uri.startsWith("file://") || uri.startsWith("content://")) &&
+        !Downloads.isMissingLocalFile(uri)
+    return onDevice || videoId in downloaded
 }

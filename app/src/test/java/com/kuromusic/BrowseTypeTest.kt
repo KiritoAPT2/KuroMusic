@@ -32,6 +32,13 @@ class BrowseTypeTest {
     }
 
     @Test
+    fun `resolves RD mixes and LM Liked Music as BrowseType PLAYLIST`() {
+        assertEquals(BrowseType.PLAYLIST, MainViewModel.browseTypeOf("RDAMVM1234567"))
+        assertEquals(BrowseType.PLAYLIST, MainViewModel.browseTypeOf("RDCLAK5uy_123456789"))
+        assertEquals(BrowseType.PLAYLIST, MainViewModel.browseTypeOf("LM"))
+    }
+
+    @Test
     fun `preserves fallback when browse ID prefix is unknown`() {
         assertEquals(BrowseType.ALBUM, MainViewModel.browseTypeOf("unknown_id", fallback = BrowseType.ALBUM))
         assertEquals(BrowseType.ARTIST, MainViewModel.browseTypeOf("custom_source", fallback = BrowseType.ARTIST))
