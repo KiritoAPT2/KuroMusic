@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="terms_title">Terms of use</string>
+    <string name="terms_read_first">Scroll to the end to continue</string>
+    <string name="terms_accept">I have read and accept the terms</string>
+    <string name="terms_continue">Continue</string>
+    <string name="terms_body">KuroMusic is a free, open-source music client. It is not affiliated with, endorsed by or sponsored by YouTube, Google, Spotify, Apple, JioSaavn, Binance or GitHub. All trademarks belong to their owners.\n\nKuroMusic does not host, store or distribute music, videos, lyrics or artwork. Playback and downloads come from third-party services and sources that you choose. Their availability, quality and legality depend on those services and on the laws of your country.\n\nYou are responsible for how you use the app and for the content you access. Respect copyright and the terms of every service you connect. Do not use KuroMusic to infringe rights or break the law.\n\nAdd-ons, modules, sources and third-party services are not controlled by KuroMusic. Install only what you trust and use them at your own risk.\n\nThe app is provided as is, without warranties of any kind. The developer is not liable for data loss, account restrictions, service changes or any damage resulting from use of the app.\n\nSettings, library data and history are stored on your device. KuroMusic does not include analytics or tracking. Backups and exported files are your responsibility.\n\nThese terms may change as the app evolves. If they do, the new version will be shown for acceptance. Donations are voluntary and do not unlock features or exclusive content.\n\nBy continuing, you confirm that you have read and accept these terms.</string>
+</resources>

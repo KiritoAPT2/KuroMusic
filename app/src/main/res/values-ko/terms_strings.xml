@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="terms_title">이용 약관</string>
+    <string name="terms_read_first">계속하려면 끝까지 스크롤하세요</string>
+    <string name="terms_accept">약관을 읽었으며 동의합니다</string>
+    <string name="terms_continue">계속</string>
+    <string name="terms_body">KuroMusic은 무료 오픈 소스 음악 클라이언트입니다. YouTube, Google, Spotify, Apple, JioSaavn, Binance 또는 GitHub와 제휴, 승인 또는 후원 관계가 없습니다. 모든 상표는 각 소유자에게 있습니다.\n\nKuroMusic은 음악, 동영상, 가사 또는 커버 아트를 호스팅, 저장 또는 배포하지 않습니다. 재생과 다운로드는 사용자가 선택한 타사 서비스와 소스에서 제공됩니다. 가용성, 품질 및 합법성은 해당 서비스와 거주 국가의 법률에 따라 달라집니다.\n\n앱 사용 방식과 액세스하는 콘텐츠에 대한 책임은 사용자에게 있습니다. 저작권과 연결하는 각 서비스의 약관을 존중하세요. 권리나 법률을 침해하는 목적으로 KuroMusic을 사용하지 마세요.\n\n애드온, 모듈, 소스 및 타사 서비스는 KuroMusic이 통제하지 않습니다. 신뢰하는 것만 설치하고 본인의 책임하에 사용하세요.\n\n앱은 어떠한 보증도 없이 있는 그대로 제공됩니다. 개발자는 데이터 손실, 계정 제한, 서비스 변경 또는 앱 사용으로 인한 손해에 대해 책임지지 않습니다.\n\n설정, 라이브러리 데이터 및 기록은 기기에 저장됩니다. KuroMusic에는 분석이나 추적 기능이 없습니다. 백업 및 내보낸 파일은 사용자의 책임입니다.\n\n본 약관은 앱이 발전함에 따라 변경될 수 있습니다. 변경되면 새 버전을 동의받기 위해 표시합니다. 기부는 자발적이며 기능이나 독점 콘텐츠를 해제하지 않습니다.\n\n계속하면 본 약관을 읽고 동의한 것으로 확인됩니다.</string>
+</resources>

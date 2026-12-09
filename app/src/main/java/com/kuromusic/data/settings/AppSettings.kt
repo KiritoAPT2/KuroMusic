@@ -263,6 +263,9 @@ enum class SongSort {
  */
 object AppSettings {
 
+    /** Bump when the terms change, so older acceptances are asked again. */
+    const val TERMS_VERSION = 1
+
     private lateinit var prefs: SharedPreferences
 
     /** Only for the Discord, WebDAV and SMB secrets — everything else on here is plain prefs. */
@@ -556,12 +559,18 @@ object AppSettings {
     /** Freezes the main player's mesh gradient instead of letting it drift/crossfade. */
     val reduceAnimation = MutableStateFlow(false)
 
+    /** The occasional support/donation sheet. On unless the listener turns it off. */
+    val supportPromptEnabled = MutableStateFlow(true)
+
     /**
      * Whether the welcome pages (party name, then YouTube sign-in) have been
      * through. Absent rather than true for anyone updating from a build that
      * had no onboarding, so they get it once too — they have no party name yet.
      */
     val onboardingComplete = MutableStateFlow(false)
+
+    /** The newest terms version this install has accepted; 0 until agreed. */
+    val termsAcceptedVersion = MutableStateFlow(0)
 
     /** Requests a sustained high-refresh UI. Off keeps Android's automatic policy. */
     val highPerformanceMode = MutableStateFlow(false)
@@ -1321,7 +1330,9 @@ object AppSettings {
         showBestPart.value = prefs.getBoolean(KEY_BEST_PART, true)
         showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, false)
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
+        supportPromptEnabled.value = prefs.getBoolean(KEY_SUPPORT_PROMPT, true)
         onboardingComplete.value = prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)
+        termsAcceptedVersion.value = prefs.getInt(KEY_TERMS_ACCEPTED_VERSION, 0)
         highPerformanceMode.value = prefs.getBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
         performanceRefreshRate.value = normalizePerformanceRefreshRate(
             prefs.getInt(KEY_PERFORMANCE_REFRESH_RATE, DEFAULT_PERFORMANCE_REFRESH_RATE),
@@ -1915,9 +1926,19 @@ object AppSettings {
         editor.apply()
     }
 
+    fun setSupportPromptEnabled(value: Boolean) {
+        supportPromptEnabled.value = value
+        prefs.edit().putBoolean(KEY_SUPPORT_PROMPT, value).apply()
+    }
+
     fun setOnboardingComplete() {
         onboardingComplete.value = true
         prefs.edit().putBoolean(KEY_ONBOARDING_COMPLETE, true).apply()
+    }
+
+    fun setTermsAccepted() {
+        termsAcceptedVersion.value = TERMS_VERSION
+        prefs.edit().putInt(KEY_TERMS_ACCEPTED_VERSION, TERMS_VERSION).apply()
     }
 
     fun setStopOnTaskRemoved(value: Boolean) {
@@ -2939,7 +2960,9 @@ object AppSettings {
     private const val KEY_LISTEN_TOGETHER_BUTTON = "show_listen_together_button"
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"
     private const val KEY_REDUCE_ANIMATION = "reduce_animation"
+    private const val KEY_SUPPORT_PROMPT = "support_prompt_enabled"
     private const val KEY_ONBOARDING_COMPLETE = "onboarding_complete"
+    private const val KEY_TERMS_ACCEPTED_VERSION = "terms_accepted_version"
     private const val KEY_HIGH_PERFORMANCE_MODE = "high_performance_mode"
     private const val KEY_PERFORMANCE_REFRESH_RATE = "performance_refresh_rate"
     private const val KEY_STOP_ON_TASK_REMOVED = "stop_on_task_removed"

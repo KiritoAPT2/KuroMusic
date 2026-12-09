@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_prompt_enjoying">KUROMUSIC · APOYO</string>
+    <string name="support_prompt_title">¿Disfrutando la música?</string>
+    <string name="support_prompt_body">KuroMusic es gratis, sin anuncios y de código abierto. Si te acompaña en el día a día, puedes invitarme un café o dejar una estrella en GitHub.</string>
+    <string name="support_prompt_donate">Donar</string>
+    <string name="support_prompt_donate_title">¿Cómo quieres donar?</string>
+    <string name="support_prompt_donate_body">Elige una opción. Ambas se abren en tu navegador.</string>
+    <string name="support_prompt_kofi">Ko-fi · tarjeta o PayPal</string>
+    <string name="support_prompt_kofi_title">Ko-fi</string>
+    <string name="support_prompt_kofi_sub">Tarjeta o PayPal</string>
+    <string name="support_prompt_binance">Binance · cripto</string>
+    <string name="support_prompt_binance_title">Binance</string>
+    <string name="support_prompt_binance_sub">Cripto</string>
+    <string name="support_prompt_cancel">Cancelar</string>
+    <string name="support_prompt_thanks_title">Gracias por apoyar KuroMusic</string>
+    <string name="support_prompt_thanks_body">Tu apoyo mantiene la app gratis, sin anuncios y de código abierto.</string>
+    <string name="support_prompt_close">Cerrar</string>
+    <string name="support_prompt_star">Dar estrella en GitHub</string>
+    <string name="support_prompt_later">Ahora no</string>
+    <string name="support_prompt_note">Donación voluntaria · sin recompensas ni contenido exclusivo</string>
+    <string name="support_prompt_disable_hint">Puedes desactivar este aviso en Ajustes → Varios.</string>
+    <string name="support_settings_toggle">Aviso de donación</string>
+    <string name="support_settings_toggle_sub">Recordatorio ocasional para apoyar el proyecto. Desactívalo si te molesta.</string>
+</resources>

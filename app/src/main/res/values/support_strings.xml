@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_prompt_enjoying">KUROMUSIC · SUPPORT</string>
+    <string name="support_prompt_title">Enjoying the music?</string>
+    <string name="support_prompt_body">KuroMusic is free, ad-free and open source. If it makes your days better, you can buy me a coffee or leave a star on GitHub.</string>
+    <string name="support_prompt_donate">Donate</string>
+    <string name="support_prompt_donate_title">How would you like to donate?</string>
+    <string name="support_prompt_donate_body">Choose an option. Both open in your browser.</string>
+    <string name="support_prompt_kofi">Ko-fi · card or PayPal</string>
+    <string name="support_prompt_kofi_title">Ko-fi</string>
+    <string name="support_prompt_kofi_sub">Card or PayPal</string>
+    <string name="support_prompt_binance">Binance · crypto</string>
+    <string name="support_prompt_binance_title">Binance</string>
+    <string name="support_prompt_binance_sub">Crypto</string>
+    <string name="support_prompt_cancel">Cancel</string>
+    <string name="support_prompt_thanks_title">Thank you for supporting KuroMusic</string>
+    <string name="support_prompt_thanks_body">Your support keeps the app free, ad-free and open source.</string>
+    <string name="support_prompt_close">Close</string>
+    <string name="support_prompt_star">Star on GitHub</string>
+    <string name="support_prompt_later">Maybe later</string>
+    <string name="support_prompt_note">Voluntary donation · no rewards or exclusive content</string>
+    <string name="support_prompt_disable_hint">You can turn this off in Settings → Miscellaneous.</string>
+    <string name="support_settings_toggle">Donation reminder</string>
+    <string name="support_settings_toggle_sub">Occasional ask to support the project. Turn it off if it bothers you.</string>
+</resources>

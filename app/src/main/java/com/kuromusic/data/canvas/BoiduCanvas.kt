@@ -51,8 +51,14 @@ object BoiduCanvas {
 
     /** Apple's motion artwork for this release, or null when it has none. */
     fun apple(title: String, artist: String, album: String?, durationText: String?): CanvasArtwork? {
+        // The duration is what steers the resolver to one edition of a track,
+        // and a live/EP edition without motion artwork answers for it even
+        // when the canonical release has a clip. Drop both the album and the
+        // duration on the retry: the album led to that edition, and the
+        // duration would lead straight back to it.
         val resolved = fetchApple(title, artist, album, durationText)
-            ?: if (album.isNullOrBlank()) null else fetchApple(title, artist, null, durationText)
+            ?: if (album.isNullOrBlank() && durationText == null) null
+            else fetchApple(title, artist, null, null)
         val artwork = resolved ?: return null
         // The host matched by album and duration on its side; hold the answer
         // to the same strictness as every other provider, because a near miss

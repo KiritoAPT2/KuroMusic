@@ -774,6 +774,32 @@ internal fun TransportRow(
     }
 }
 
+/**
+ * The real transport row, with fixed sample state, for the appearance preview
+ * used before the library exists. It renders through [TransportRow] so the
+ * preview cannot drift from the player's actual control styles.
+ */
+@Composable
+fun PlayerTransportPreview(
+    modifier: Modifier = Modifier,
+    isPlaying: Boolean = true,
+    compact: Boolean = true,
+) {
+    Box(modifier) {
+        TransportRow(
+            isPlaying = isPlaying,
+            isLoading = false,
+            previousEnabled = true,
+            nextEnabled = true,
+            onPrevious = {},
+            onPlayPause = {},
+            onNext = {},
+            compact = compact,
+            animationsActive = false,
+        )
+    }
+}
+
 /** ThinSlider's fixed touch target at the volume bar's size: 10dp + 22dp. */
 internal val VOLUME_ROW_HEIGHT = 32.dp
 

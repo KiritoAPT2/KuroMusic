@@ -55,8 +55,6 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.FileDownload
-import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.FilterAlt
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Fullscreen
@@ -66,7 +64,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Language
@@ -87,7 +84,6 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SurroundSound
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.WebAssetOff
@@ -170,7 +166,6 @@ import com.kuromusic.ui.components.isGlassSupported
 import com.kuromusic.ui.components.languageDisplayNameRes
 import com.kuromusic.ui.components.MessageState
 import com.kuromusic.ui.components.SearchField
-import com.kuromusic.ui.components.TextInputAlert
 import com.kuromusic.ui.components.thumbnailBorder
 import com.kuromusic.ui.performance.resolvePerformanceRefreshRate
 import com.kuromusic.ui.performance.supportedPerformanceRefreshRates
@@ -184,13 +179,10 @@ import com.kuromusic.data.settings.AppBarLabelMode
 import com.kuromusic.data.settings.AppBarSize
 import com.kuromusic.data.settings.AppBarStyle
 import com.kuromusic.data.settings.AppSettings
+import com.kuromusic.ui.support.DonateOptionsDialog
+import com.kuromusic.ui.support.SupportThanksDialog
 import com.kuromusic.data.settings.LyricsMotion
 import com.kuromusic.data.settings.LyricsTextPosition
-import androidx.compose.material.icons.rounded.Delete
-import com.kuromusic.data.settings.CommunityThemeManager
-import com.kuromusic.data.settings.KuroCommunityTheme
-import com.kuromusic.data.skin.InstalledSkinPack
-import com.kuromusic.data.skin.KuroSkinManager
 import com.kuromusic.data.settings.KuroTheme
 import com.kuromusic.data.settings.PlayerControlsStyle
 import com.kuromusic.data.settings.PlayerSeekBarStyle
@@ -291,6 +283,7 @@ fun SettingsScreen(
     val bestPart by AppSettings.showBestPart.collectAsStateWithLifecycle()
     val listenTogetherButton by AppSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val supportPromptEnabled by AppSettings.supportPromptEnabled.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val disableBlendEffects by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
     val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
@@ -1386,18 +1379,9 @@ fun SettingsScreen(
                     onClick = { onOpenChoice(SettingsChoiceKind.FONT) },
                 )
             }
-            val communityThemesTitle = stringResource(R.string.kuro_community_themes)
-            row(communityThemesTitle, "community", "theme", "json", "export", "import") {
-                SettingsRow(
-                    icon = Icons.Rounded.Palette,
-                    title = communityThemesTitle,
-                    subtitle = stringResource(R.string.kuro_community_themes_sub),
-                    onClick = { onOpenChoice(SettingsChoiceKind.COMMUNITY_THEMES) },
-                )
-            }
         }
 
-        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = "Barra y Reproductor", showHeaderInPage = true, topSpacing = 22.dp) {
+        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = "Interfaz", showHeaderInPage = true, topSpacing = 22.dp) {
             val appBarStyle by AppSettings.appBarStyle.collectAsStateWithLifecycle()
             row("Estilo de barra inferior", "appbar", "dock", "barra", "forma", "pill") {
                 SettingsRow(
@@ -1408,6 +1392,47 @@ fun SettingsScreen(
                     onClick = { onOpenChoice(SettingsChoiceKind.APP_BAR_STYLE) },
                 )
             }
+            val songMenuStyle by AppSettings.songMenuStyle.collectAsStateWithLifecycle()
+            val songMenuTitle = stringResource(R.string.kuro_song_menu_style)
+            row(songMenuTitle, "grid", "cuadricula", "lista", "menu", "cancion") {
+                SettingsRow(
+                    icon = SfIcons.Apps,
+                    title = songMenuTitle,
+                    subtitle = songMenuStyle.localizedDescription(),
+                    value = songMenuStyle.localizedLabel(),
+                    onClick = { onOpenChoice(SettingsChoiceKind.SONG_MENU_STYLE) },
+                )
+            }
+            val fastScrollbarEnabled by AppSettings.fastScrollbarEnabled.collectAsStateWithLifecycle()
+            val fastScrollbarTitle = stringResource(R.string.kuro_fast_scrollbar)
+            row(fastScrollbarTitle, "scroll", "rapida", "playlist", "biblioteca", "barra") {
+                SettingsRow(
+                    icon = SfIcons.PlaylistPlay,
+                    title = fastScrollbarTitle,
+                    subtitle = stringResource(R.string.kuro_fast_scrollbar_sub),
+                    trailing = {
+                        IosSwitch(
+                            checked = fastScrollbarEnabled,
+                            onCheckedChange = AppSettings::setFastScrollbarEnabled,
+                        )
+                    },
+                    onClick = { AppSettings.setFastScrollbarEnabled(!fastScrollbarEnabled) },
+                )
+            }
+            val homeHeaderStyle by AppSettings.homeHeaderStyle.collectAsStateWithLifecycle()
+            val homeStyleTitle = stringResource(R.string.kuro_home_style)
+            row(homeStyleTitle, "home", "inicio", "aurora", "glow", "carrusel", "carousel") {
+                SettingsRow(
+                    icon = Icons.Rounded.Home,
+                    title = homeStyleTitle,
+                    subtitle = homeHeaderStyle.localizedDescription(),
+                    value = homeHeaderStyle.localizedLabel(),
+                    onClick = { onOpenChoice(SettingsChoiceKind.HOME_STYLE) },
+                )
+            }
+        }
+
+        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = "Reproductor", showHeaderInPage = true, topSpacing = 22.dp) {
             val playerSeekBarStyle by AppSettings.playerSeekBarStyle.collectAsStateWithLifecycle()
             row("Barra de progreso del reproductor", "barra", "seekbar", "onda", "glow", "reproductor") {
                 SettingsRow(
@@ -1477,44 +1502,6 @@ fun SettingsScreen(
                     onClick = { onOpenChoice(SettingsChoiceKind.PLAYER_QUICK_ACTION) },
                 )
             }
-            val songMenuStyle by AppSettings.songMenuStyle.collectAsStateWithLifecycle()
-            val songMenuTitle = stringResource(R.string.kuro_song_menu_style)
-            row(songMenuTitle, "grid", "cuadricula", "lista", "menu", "cancion") {
-                SettingsRow(
-                    icon = SfIcons.Apps,
-                    title = songMenuTitle,
-                    subtitle = songMenuStyle.localizedDescription(),
-                    value = songMenuStyle.localizedLabel(),
-                    onClick = { onOpenChoice(SettingsChoiceKind.SONG_MENU_STYLE) },
-                )
-            }
-            val fastScrollbarEnabled by AppSettings.fastScrollbarEnabled.collectAsStateWithLifecycle()
-            val fastScrollbarTitle = stringResource(R.string.kuro_fast_scrollbar)
-            row(fastScrollbarTitle, "scroll", "rapida", "playlist", "biblioteca", "barra") {
-                SettingsRow(
-                    icon = SfIcons.PlaylistPlay,
-                    title = fastScrollbarTitle,
-                    subtitle = stringResource(R.string.kuro_fast_scrollbar_sub),
-                    trailing = {
-                        IosSwitch(
-                            checked = fastScrollbarEnabled,
-                            onCheckedChange = AppSettings::setFastScrollbarEnabled,
-                        )
-                    },
-                    onClick = { AppSettings.setFastScrollbarEnabled(!fastScrollbarEnabled) },
-                )
-            }
-            val homeHeaderStyle by AppSettings.homeHeaderStyle.collectAsStateWithLifecycle()
-            val homeStyleTitle = stringResource(R.string.kuro_home_style)
-            row(homeStyleTitle, "home", "inicio", "aurora", "glow", "carrusel", "carousel") {
-                SettingsRow(
-                    icon = Icons.Rounded.Home,
-                    title = homeStyleTitle,
-                    subtitle = homeHeaderStyle.localizedDescription(),
-                    value = homeHeaderStyle.localizedLabel(),
-                    onClick = { onOpenChoice(SettingsChoiceKind.HOME_STYLE) },
-                )
-            }
             if (fullBleedArtworkAvailable(windowWidth)) {
                 val fullScreenCoverArtTitle = stringResource(R.string.full_screen_cover_art)
                 row(fullScreenCoverArtTitle, "artwork", "player") {
@@ -1531,21 +1518,6 @@ fun SettingsScreen(
                         onClick = { AppSettings.setFullBleedArtwork(!fullBleedArtwork) },
                     )
                 }
-            }
-            val fullScreenDetailCoverTitle = stringResource(R.string.full_screen_detail_cover)
-            row(fullScreenDetailCoverTitle, "artwork", "album", "playlist", "cover") {
-                SettingsRow(
-                    icon = SfIcons.Fullscreen,
-                    title = fullScreenDetailCoverTitle,
-                    subtitle = stringResource(R.string.full_screen_detail_cover_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = fullBleedDetailArtwork,
-                            onCheckedChange = AppSettings::setFullBleedDetailArtwork,
-                        )
-                    },
-                    onClick = { AppSettings.setFullBleedDetailArtwork(!fullBleedDetailArtwork) },
-                )
             }
             val showTotalDurationTitle = stringResource(R.string.show_total_duration)
             row(showTotalDurationTitle, "seek bar", "remaining time", "duration", "song length") {
@@ -1580,23 +1552,7 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = "Letras y Carátulas", showHeaderInPage = true, topSpacing = 22.dp) {
-            val lyricsInNotification by AppSettings.lyricsInNotification.collectAsStateWithLifecycle()
-            val lyricsNotifTitle = stringResource(R.string.kuro_lyrics_in_notification)
-            row(lyricsNotifTitle, "lyrics", "notification", "letras", "notificacion") {
-                SettingsRow(
-                    icon = SfIcons.MusicNote,
-                    title = lyricsNotifTitle,
-                    subtitle = stringResource(R.string.kuro_lyrics_in_notification_sub),
-                    trailing = {
-                        IosSwitch(
-                            checked = lyricsInNotification,
-                            onCheckedChange = AppSettings::setLyricsInNotification,
-                        )
-                    },
-                    onClick = { AppSettings.setLyricsInNotification(!lyricsInNotification) },
-                )
-            }
+        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = "Carátulas y Canvas", showHeaderInPage = true, topSpacing = 22.dp) {
             val animatedCoverArtTitle = stringResource(R.string.animated_cover_art)
             // Carries the keywords of the rows that only appear once it is on,
             // so searching "spotify" with animated covers switched off turns up
@@ -1689,6 +1645,40 @@ fun SettingsScreen(
                     }
                 }
             }
+            val fullScreenDetailCoverTitle = stringResource(R.string.full_screen_detail_cover)
+            row(fullScreenDetailCoverTitle, "artwork", "album", "playlist", "cover") {
+                SettingsRow(
+                    icon = SfIcons.Fullscreen,
+                    title = fullScreenDetailCoverTitle,
+                    subtitle = stringResource(R.string.full_screen_detail_cover_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = fullBleedDetailArtwork,
+                            onCheckedChange = AppSettings::setFullBleedDetailArtwork,
+                        )
+                    },
+                    onClick = { AppSettings.setFullBleedDetailArtwork(!fullBleedDetailArtwork) },
+                )
+            }
+        }
+
+        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = "Letras", showHeaderInPage = true, topSpacing = 22.dp) {
+            val lyricsInNotification by AppSettings.lyricsInNotification.collectAsStateWithLifecycle()
+            val lyricsNotifTitle = stringResource(R.string.kuro_lyrics_in_notification)
+            row(lyricsNotifTitle, "lyrics", "notification", "letras", "notificacion") {
+                SettingsRow(
+                    icon = SfIcons.MusicNote,
+                    title = lyricsNotifTitle,
+                    subtitle = stringResource(R.string.kuro_lyrics_in_notification_sub),
+                    trailing = {
+                        IosSwitch(
+                            checked = lyricsInNotification,
+                            onCheckedChange = AppSettings::setLyricsInNotification,
+                        )
+                    },
+                    onClick = { AppSettings.setLyricsInNotification(!lyricsInNotification) },
+                )
+            }
             // This row replaced the old "Synced lyrics" switch, which is still
             // the setting that turns the lookup itself off. Someone who switched
             // that off before the change would be left without lyrics and no
@@ -1763,24 +1753,28 @@ fun SettingsScreen(
                         onClick = { AppSettings.setLyricsSoftLight(!lyricsSoftLight) },
                     )
                 }
-                SliderRow(
-                    icon = SfIcons.Font,
-                    title = stringResource(R.string.lyrics_text_size),
-                    value = "${(lyricsTextScale * 100).roundToInt()}%",
-                    sliderValue = lyricsTextScale,
-                    onSliderValue = AppSettings::setLyricsTextScale,
-                    valueRange = AppSettings.MIN_LYRICS_TEXT_SCALE..AppSettings.MAX_LYRICS_TEXT_SCALE,
-                    steps = 8,
-                )
-                SliderRow(
-                    icon = SfIcons.DragHandle,
-                    title = stringResource(R.string.lyrics_line_spacing),
-                    value = "${(lyricsLineSpacing * 100).roundToInt()}%",
-                    sliderValue = lyricsLineSpacing,
-                    onSliderValue = AppSettings::setLyricsLineSpacing,
-                    valueRange = AppSettings.MIN_LYRICS_LINE_SPACING..AppSettings.MAX_LYRICS_LINE_SPACING,
-                    steps = 7,
-                )
+                row("lyrics", "size", "text size", "font") {
+                    SliderRow(
+                        icon = SfIcons.Font,
+                        title = stringResource(R.string.lyrics_text_size),
+                        value = "${(lyricsTextScale * 100).roundToInt()}%",
+                        sliderValue = lyricsTextScale,
+                        onSliderValue = AppSettings::setLyricsTextScale,
+                        valueRange = AppSettings.MIN_LYRICS_TEXT_SCALE..AppSettings.MAX_LYRICS_TEXT_SCALE,
+                        steps = 8,
+                    )
+                }
+                row("lyrics", "spacing", "line spacing", "interlineado") {
+                    SliderRow(
+                        icon = SfIcons.DragHandle,
+                        title = stringResource(R.string.lyrics_line_spacing),
+                        value = "${(lyricsLineSpacing * 100).roundToInt()}%",
+                        sliderValue = lyricsLineSpacing,
+                        onSliderValue = AppSettings::setLyricsLineSpacing,
+                        valueRange = AppSettings.MIN_LYRICS_LINE_SPACING..AppSettings.MAX_LYRICS_LINE_SPACING,
+                        steps = 7,
+                    )
+                }
                 val lyricsPositionTitle = stringResource(R.string.lyrics_position)
                 row(lyricsPositionTitle, "lyrics", "alignment", "position") {
                     SettingsRow(
@@ -2332,6 +2326,21 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setShowNerdStats(!nerdStats) },
+                )
+            }
+            val supportPromptTitle = stringResource(R.string.support_settings_toggle)
+            row(supportPromptTitle, "donation", "support", "coffee", "prompt") {
+                SettingsRow(
+                    icon = Icons.Rounded.Favorite,
+                    title = supportPromptTitle,
+                    subtitle = stringResource(R.string.support_settings_toggle_sub),
+                    trailing = {
+                        IosSwitch(
+                            checked = supportPromptEnabled,
+                            onCheckedChange = AppSettings::setSupportPromptEnabled,
+                        )
+                    },
+                    onClick = { AppSettings.setSupportPromptEnabled(!supportPromptEnabled) },
                 )
             }
             val appIconTitle = stringResource(R.string.app_icon)
@@ -3373,6 +3382,11 @@ private fun KuroControlHub(
 private fun KuroAboutCard(version: String) {
     val context = LocalContext.current
     val primary = MaterialTheme.colorScheme.primary
+    val openLink: (String) -> Unit = { url ->
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+    }
+    var showDonateDialog by remember { mutableStateOf(false) }
+    var showThanksDialog by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -3438,13 +3452,10 @@ private fun KuroAboutCard(version: String) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val openLink: (String) -> Unit = { url ->
-                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-                }
                 listOf(
                     Triple(Icons.AutoMirrored.Rounded.Send, "Telegram", "https://t.me/KiritoAPT2"),
                     Triple(SfIcons.Language, "Web", "https://kiritoapt2.github.io/KuroMusic-Web/"),
-                    Triple(Icons.Rounded.Favorite, "Donar", "https://app.binance.com/uni-qr/TTgsNfUM"),
+                    Triple(Icons.Rounded.Favorite, "Donar", ""),
                 ).forEach { (icon, label, url) ->
                     Row(
                         modifier = Modifier
@@ -3452,7 +3463,9 @@ private fun KuroAboutCard(version: String) {
                             .clip(RoundedCornerShape(50))
                             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f))
                             .border(0.75.dp, primary.copy(alpha = 0.24f), RoundedCornerShape(50))
-                            .clickable { openLink(url) }
+                            .clickable {
+                                if (label == "Donar") showDonateDialog = true else openLink(url)
+                            }
                             .padding(horizontal = 10.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
@@ -3472,6 +3485,26 @@ private fun KuroAboutCard(version: String) {
                         )
                     }
                 }
+            }
+
+            if (showDonateDialog) {
+                DonateOptionsDialog(
+                    onDismiss = { showDonateDialog = false },
+                    onKofi = {
+                        showDonateDialog = false
+                        openLink("https://ko-fi.com/kuromusicofficial")
+                        showThanksDialog = true
+                    },
+                    onBinance = {
+                        showDonateDialog = false
+                        openLink("https://app.binance.com/uni-qr/TTgsNfUM")
+                        showThanksDialog = true
+                    },
+                )
+            }
+
+            if (showThanksDialog) {
+                SupportThanksDialog(onDismiss = { showThanksDialog = false })
             }
 
             HorizontalDivider(
@@ -4185,7 +4218,6 @@ enum class SettingsChoiceKind(
     PLAYER_QUICK_ACTION(R.string.kuro_player_quick_action),
     SONG_MENU_STYLE(R.string.kuro_song_menu_style),
     HOME_STYLE(R.string.kuro_home_style),
-    COMMUNITY_THEMES(R.string.kuro_community_themes),
 }
 
 /** KuroMusic's scannable full-width category cards with color-coded badges. */
@@ -4419,6 +4451,7 @@ fun SettingsChoicePage(
                         )
                     }
                 }
+                Spacer(Modifier.height(26.dp))
                 ChoiceGroup(
                     options = AppFont.entries,
                     selected = selected,
@@ -4441,166 +4474,6 @@ fun SettingsChoicePage(
                         onClick = {
                             fontPicker.launch(arrayOf("font/ttf", "font/otf", "application/x-font-ttf", "application/octet-stream", "*/*"))
                         },
-                    )
-                }
-            }
-
-            SettingsChoiceKind.COMMUNITY_THEMES -> {
-                val context = LocalContext.current
-                LaunchedEffect(Unit) { KuroSkinManager.init(context) }
-                val installedSkins by KuroSkinManager.installedSkins.collectAsStateWithLifecycle()
-                val activeSkinId by KuroSkinManager.activeSkinId.collectAsStateWithLifecycle()
-                var configuringSkin by remember { mutableStateOf<InstalledSkinPack?>(null) }
-                androidx.activity.compose.BackHandler(enabled = configuringSkin != null) {
-                    configuringSkin = null
-                }
-                configuringSkin?.let { skin ->
-                    SkinModuleDetailView(
-                        skin = skin,
-                        activeSkinId = activeSkinId,
-                        onBack = { configuringSkin = null },
-                        backTitle = "Volver a Temas de la comunidad",
-                    )
-                    return@SettingsChoicePage
-                }
-                val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
-                var showPasteDialog by remember { mutableStateOf(false) }
-                var pasteJson by remember { mutableStateOf("") }
-                var pasteError by remember { mutableStateOf<String?>(null) }
-
-                val invalidJsonText = stringResource(R.string.kuro_invalid_json)
-                val copiedText = stringResource(R.string.kuro_theme_copied)
-
-                val jsonFilePicker = rememberSkinOrThemeFilePicker(onThemeApplied = onChosen)
-
-                SettingsGroup(header = stringResource(R.string.kuro_community_import_header)) {
-                    SettingsRow(
-                        icon = Icons.Rounded.FileUpload,
-                        title = stringResource(R.string.kuro_community_import_file),
-                        subtitle = stringResource(R.string.kuro_community_import_file_sub),
-                        onClick = { jsonFilePicker.launch(arrayOf("*/*")) },
-                    )
-                    RowDivider()
-                    SettingsRow(
-                        icon = Icons.Rounded.Palette,
-                        title = stringResource(R.string.kuro_community_paste_json),
-                        subtitle = stringResource(R.string.kuro_community_paste_mochy_hint),
-                        onClick = {
-                            pasteJson = ""
-                            pasteError = null
-                            showPasteDialog = true
-                        },
-                    )
-                }
-
-                if (installedSkins.isNotEmpty()) {
-                    SettingsGroup(header = "Skins instalados (.zip)") {
-                        installedSkins.forEachIndexed { idx, skin ->
-                            if (idx > 0) RowDivider()
-                            val isActive = skin.id == activeSkinId
-                            val authorText = if (skin.author.isNotBlank()) " · ${skin.author}" else ""
-                            SettingsRow(
-                                icon = Icons.Rounded.Palette,
-                                title = skin.name,
-                                subtitle = "v${skin.version}$authorText",
-                                value = if (isActive) "Activo" else "Activar",
-                                onClick = {
-                                    if (isActive) {
-                                        KuroSkinManager.deactivateSkin()
-                                    } else {
-                                        KuroSkinManager.activateSkin(context, skin.id)
-                                    }
-                                },
-                                trailing = {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    ) {
-                                        if (skin.settings.isNotEmpty()) {
-                                            androidx.compose.material3.IconButton(
-                                                onClick = { configuringSkin = skin },
-                                                modifier = Modifier.size(32.dp),
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.Tune,
-                                                    contentDescription = "Configurar",
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(18.dp),
-                                                )
-                                            }
-                                        }
-                                        androidx.compose.material3.IconButton(
-                                            onClick = { KuroSkinManager.deleteSkin(context, skin.id) },
-                                            modifier = Modifier.size(32.dp),
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Delete,
-                                                contentDescription = "Eliminar",
-                                                tint = MaterialTheme.colorScheme.error,
-                                                modifier = Modifier.size(18.dp),
-                                            )
-                                        }
-                                    }
-                                },
-                            )
-                        }
-                    }
-                }
-
-                SettingsGroup(header = stringResource(R.string.kuro_community_share_header)) {
-                    SettingsRow(
-                        icon = Icons.Rounded.FileDownload,
-                        title = stringResource(R.string.kuro_community_export_json),
-                        subtitle = stringResource(R.string.kuro_community_export_json_sub),
-                        onClick = {
-                            val exported = CommunityThemeManager.exportCurrentTheme("Mi Tema Kuro", "")
-                            clipboard.setText(androidx.compose.ui.text.AnnotatedString(exported))
-                            Toast.makeText(context, copiedText, Toast.LENGTH_SHORT).show()
-                        },
-                    )
-                }
-
-                SettingsGroup(
-                    header = stringResource(R.string.kuro_community_hub_header),
-                    footer = stringResource(R.string.kuro_community_hub_footer),
-                ) {
-                    SettingsRow(
-                        icon = Icons.Rounded.Groups,
-                        title = stringResource(R.string.kuro_community_hub_title),
-                        subtitle = stringResource(R.string.kuro_community_hub_sub),
-                        value = stringResource(R.string.kuro_coming_soon),
-                        enabled = false,
-                    )
-                }
-
-                if (showPasteDialog) {
-                    TextInputAlert(
-                        title = stringResource(R.string.kuro_community_paste_json),
-                        subtitle = stringResource(R.string.kuro_community_paste_json_sub),
-                        value = pasteJson,
-                        onValueChange = {
-                            pasteJson = it
-                            pasteError = null
-                        },
-                        placeholder = stringResource(R.string.kuro_community_paste_placeholder),
-                        error = pasteError,
-                        confirmLabel = stringResource(R.string.kuro_apply),
-                        confirmEnabled = pasteJson.isNotBlank(),
-                        onConfirm = {
-                            CommunityThemeManager.parseTheme(pasteJson).onSuccess { parsed ->
-                                CommunityThemeManager.applyTheme(parsed)
-                                Toast.makeText(
-                                    context,
-                                    context.getString(R.string.kuro_theme_applied, parsed.name),
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-                                showPasteDialog = false
-                                onChosen()
-                            }.onFailure { err ->
-                                pasteError = err.message ?: invalidJsonText
-                            }
-                        },
-                        onDismiss = { showPasteDialog = false },
                     )
                 }
             }

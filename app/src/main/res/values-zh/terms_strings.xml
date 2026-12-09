@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="terms_title">使用条款</string>
+    <string name="terms_read_first">滚动到底部以继续</string>
+    <string name="terms_accept">我已阅读并接受这些条款</string>
+    <string name="terms_continue">继续</string>
+    <string name="terms_body">KuroMusic 是一款免费的开源音乐客户端。它与 YouTube、Google、Spotify、Apple、JioSaavn、Binance 或 GitHub 没有关联，也未获得其认可或赞助。所有商标归其各自所有者所有。\n\nKuroMusic 不托管、存储或分发音乐、视频、歌词或封面。播放和下载来自你选择的第三方服务和来源。其可用性、质量和合法性取决于这些服务以及你所在国家的法律。\n\n你需要对应用的使用方式和你访问的内容负责。请尊重版权以及你连接的每项服务的条款。不要使用 KuroMusic 侵犯权利或违反法律。\n\n附加组件、模块、来源和第三方服务不受 KuroMusic 控制。只安装你信任的内容，并自行承担风险。\n\n本应用按现状提供，不附带任何形式的保证。开发者不对数据丢失、账户限制、服务变更或因使用本应用造成的任何损害负责。\n\n设置、音乐库数据和历史记录保存在你的设备上。KuroMusic 不包含分析或跟踪功能。备份和导出的文件由你负责。\n\n这些条款可能随应用发展而变化。如有变化，将显示新版本以供接受。捐赠是自愿的，不会解锁功能或独家内容。\n\n继续即表示你确认已阅读并接受这些条款。</string>
+</resources>

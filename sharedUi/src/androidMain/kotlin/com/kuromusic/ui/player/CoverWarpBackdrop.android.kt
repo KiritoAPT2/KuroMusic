@@ -65,7 +65,7 @@ actual fun CoverWarpBackdrop(
         if (!animate) return@LaunchedEffect
         while (isActive) {
             withInfiniteAnimationFrameNanos { frameNanos ->
-                time = ((frameNanos / 1_000_000f) * 0.1f).mod(100f)
+                time = ((frameNanos / 1_000_000f) * 0.001f).mod(100f)
             }
             delay(30L)
         }

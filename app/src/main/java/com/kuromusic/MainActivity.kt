@@ -204,6 +204,7 @@ import com.kuromusic.ui.screens.PartyServerEditor
 import com.kuromusic.ui.screens.SignatureApiEditor
 import com.kuromusic.ui.screens.SettingsScreen
 import com.kuromusic.ui.screens.SourceEditorAlert
+import com.kuromusic.ui.support.SupportPromptHost
 import com.kuromusic.ui.screens.SourcesScreen
 import com.kuromusic.data.sources.TrackMatcher
 import com.kuromusic.ui.screens.SpotifyCanvasAuthScreen
@@ -380,6 +381,7 @@ import com.kuromusic.ui.screens.MoodGenrePlaylistsScreen
 import com.kuromusic.ui.screens.SearchScreen
 import com.kuromusic.data.settings.SongSort
 import com.kuromusic.ui.onboarding.OnboardingScreen
+import com.kuromusic.ui.onboarding.TermsGate
 import com.kuromusic.ui.replay.ReplayScreen
 import com.kuromusic.ui.replay.cards
 import com.kuromusic.ui.replay.ReplayShareSheet
@@ -879,6 +881,8 @@ private fun BitChordApp(
     // Every other surface follows the theme; Replay's page and stories remain
     // dark artwork either way. So is the welcome, drawn over all of it.
     val onboardingComplete by AppSettings.onboardingComplete.collectAsStateWithLifecycle()
+    val termsAcceptedVersion by AppSettings.termsAcceptedVersion.collectAsStateWithLifecycle()
+    val supportPromptEnabled by AppSettings.supportPromptEnabled.collectAsStateWithLifecycle()
     // Held through the slide away as well, so the glyphs don't turn dark over
     // the mesh while it is still on its way off the screen.
     val onboardingShown = remember { MutableTransitionState(!onboardingComplete) }
@@ -2873,6 +2877,7 @@ private fun BitChordApp(
             } else {
                 null
             },
+            onStartRadio = { startRadio(song) },
             onOpenSleepTimer = {
                 menuFromQueue = false
                 menuFromPlayer = true
@@ -3102,7 +3107,7 @@ private fun BitChordApp(
     }
 
     @Composable
-    fun BitChordUi() {
+    fun KuroMusicUi() {
     Box(
         Modifier
             .fillMaxSize()
@@ -3159,6 +3164,7 @@ private fun BitChordApp(
                 .snapshotBackdropSource(pageBackdrop, floor = MaterialTheme.colorScheme.background),
         ) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
+                MochySkinAppBackground(Modifier.fillMaxSize())
                 AnimatedContent(
                     // Whatever is on top of the back stack — see [AppNavigator].
                     targetState = when {
@@ -5756,6 +5762,7 @@ private fun BitChordApp(
                 },
                 onNameChosen = ListenTogether::setNickname,
                 onSignIn = { webSession = WebSessionMode.SIGN_IN },
+                onTermsAccepted = AppSettings::setTermsAccepted,
                 onFinish = AppSettings::setOnboardingComplete,
             )
         }
@@ -5950,6 +5957,22 @@ private fun BitChordApp(
                 onDismiss = { showAccountSelector = false },
             )
         }
+
+        SupportPromptHost(
+            enabled = onboardingComplete && !onboardingVisible && supportPromptEnabled,
+            blocked = route != null || detail != null || showNowPlaying || webSession != null ||
+                showAccountSelector || showReplayShare || replayStory != null || yearStoryOpen ||
+                showSpotifyCanvasAuth || songActions != null || browseActions != null ||
+                playlistTarget != null || albumPlaylistTarget != null || queuePlaylistSongs != null ||
+                creatingPlaylist || offlinePlaylistTarget != null || creatingOfflinePlaylist ||
+                reorderTarget != null || showDiscordLogin || showSpotifyLogin || showWebDavEditor ||
+                showSmbEditor || showLyricsOffset || editingSource != null || choosingSourceQuality != null ||
+                confirmJioSaavn || confirmModuleId != null || confirmBitPerfect != null ||
+                confirmFixedVolume || editingPartyServer || editingSignatureApi || librarySortMenuOpen ||
+                showLyricsSources || showAppLanguage || showTranslationLanguage ||
+                showListenBrainzLogin || showLastfmLogin || showPlaylistImportDialog,
+            player = player,
+        )
 
         if (showAppLanguage) {
             BackHandler { showAppLanguage = false }
@@ -6334,9 +6357,13 @@ private fun BitChordApp(
             )
         }
 
+        if (onboardingComplete && termsAcceptedVersion < AppSettings.TERMS_VERSION) {
+            TermsGate(onAccept = AppSettings::setTermsAccepted)
+        }
+
     }
     }
-    BitChordUi()
+    KuroMusicUi()
 }
 
 /**
@@ -7165,4 +7192,12 @@ private fun rememberSkinHasMiniOrBar(): Boolean {
     val activeSkinVisuals by com.kuromusic.data.skin.KuroSkinManager.activeSkinVisuals.collectAsStateWithLifecycle()
     val s = com.kuromusic.ui.skin.rememberMochySkinSpec(activeSkinVisuals)
     return s != null && (s.hasMiniBlocks || s.barStyle != null)
+}
+
+@Composable
+private fun MochySkinAppBackground(modifier: Modifier = Modifier) {
+    val activeSkinVisuals by com.kuromusic.data.skin.KuroSkinManager.activeSkinVisuals.collectAsStateWithLifecycle()
+    val spec = com.kuromusic.ui.skin.rememberMochySkinSpec(activeSkinVisuals) ?: return
+    if (spec.appBackground == null) return
+    com.kuromusic.ui.skin.MochyAppBackgroundView(spec = spec, modifier = modifier)
 }

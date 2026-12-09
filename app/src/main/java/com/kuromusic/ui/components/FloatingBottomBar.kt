@@ -191,7 +191,10 @@ fun FloatingBottomBar(
     modifier: Modifier = Modifier,
     /** Called when the user taps the currently active tab (scroll-to-top). */
     onActiveTabTap: () -> Unit = {},
+    /** False inside a scaled preview, where the window's navigation inset is already drawn by the frame. */
+    applyWindowInsets: Boolean = true,
 ) {
+    val barInsets = if (applyWindowInsets) floatingBarInsets else WindowInsets(0, 0, 0, 0)
     val barStyle by AppSettings.appBarStyle.collectAsStateWithLifecycle()
     val barSize by AppSettings.appBarSize.collectAsStateWithLifecycle()
     val barCorner by AppSettings.appBarCornerStyle.collectAsStateWithLifecycle()
@@ -343,7 +346,7 @@ fun FloatingBottomBar(
         val searchSelected = selectedIndex == searchIndex
         Row(
             modifier = modifier
-                .windowInsetsPadding(floatingBarInsets)
+                .windowInsetsPadding(barInsets)
                 .padding(horizontal = NAV_BAR_GUTTER)
                 .padding(bottom = NAV_BAR_LIFT)
                 .fillMaxWidth(),
@@ -418,7 +421,7 @@ fun FloatingBottomBar(
             modifier = modifier
                 .fillMaxWidth()
                 .then(dockChrome(dockShape))
-                .windowInsetsPadding(floatingBarInsets)
+                .windowInsetsPadding(barInsets)
                 .padding(horizontal = 10.dp, vertical = barVerticalPad + 1.dp),
         ) {
             Row(
@@ -446,7 +449,7 @@ fun FloatingBottomBar(
     } else {
         Box(
             modifier = modifier
-                .windowInsetsPadding(floatingBarInsets)
+                .windowInsetsPadding(barInsets)
                 .padding(horizontal = NAV_BAR_GUTTER)
                 .padding(bottom = NAV_BAR_LIFT)
                 .fillMaxWidth()

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="138" height="28" role="img" aria-label="Ko-fi: Support KuroMusic">
+  <title>Ko-fi: Support KuroMusic</title>
+  <g shape-rendering="crispEdges">
+    <rect width="60" height="28" fill="#18181B"/>
+    <rect x="60" width="78" height="28" fill="#FF5E5B"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="105">
+    <text x="300" y="175" transform="scale(.1)" fill="#E4E4E7" textLength="380">KO-FI</text>
+    <text x="990" y="175" transform="scale(.1)" fill="#fff" font-weight="bold" textLength="520">Support</text>
+  </g>
+</svg>

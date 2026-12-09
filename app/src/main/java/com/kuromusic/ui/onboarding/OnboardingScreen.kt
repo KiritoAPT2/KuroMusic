@@ -115,6 +115,8 @@ fun OnboardingScreen(
     onNameChosen: (String) -> Unit,
     /** Opens the Google sign-in. The caller finishes onboarding once it lands. */
     onSignIn: () -> Unit,
+    /** Saves the terms version the reader accepted on the terms page. */
+    onTermsAccepted: () -> Unit,
     onFinish: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -123,7 +125,12 @@ fun OnboardingScreen(
     val focusManager = LocalFocusManager.current
 
     BackHandler(enabled = page > PAGE_NAME) {
-        page = if (page == PAGE_CONNECT) PAGE_CUSTOMIZE else PAGE_NAME
+        page = when (page) {
+            PAGE_TERMS -> PAGE_NAME
+            PAGE_CUSTOMIZE -> PAGE_TERMS
+            PAGE_CONNECT -> PAGE_CUSTOMIZE
+            else -> PAGE_NAME
+        }
     }
     // "Sign in with Google" goes through the app's own sign-in WebView, raised
     // over this page; the account landing is what ends the welcome.
@@ -181,30 +188,39 @@ fun OnboardingScreen(
                 .systemBarsPadding()
                 .imePadding(),
         ) { shown ->
-            OnboardingPage {
-                when (shown) {
-                    PAGE_NAME -> NamePage(
-                        name = name,
-                        onNameChange = { name = it.take(NAME_LIMIT) },
-                        onNext = next@{
-                            val chosen = name.trim()
-                            if (chosen.isEmpty()) return@next
-                            focusManager.clearFocus()
-                            onNameChosen(chosen)
-                            page = PAGE_CUSTOMIZE
-                        },
-                    )
-                    PAGE_CUSTOMIZE -> CustomizePage(
-                        onBack = { page = PAGE_NAME },
-                        onNext = {
-                            if (signedIn) onFinish() else page = PAGE_CONNECT
-                        },
-                    )
-                    else -> ConnectPage(
-                        onBack = { page = PAGE_CUSTOMIZE },
-                        onSignIn = onSignIn,
-                        onSkip = onFinish,
-                    )
+            if (shown == PAGE_TERMS) {
+                TermsPage(
+                    onAgree = {
+                        onTermsAccepted()
+                        page = PAGE_CUSTOMIZE
+                    },
+                )
+            } else {
+                OnboardingPage {
+                    when (shown) {
+                        PAGE_NAME -> NamePage(
+                            name = name,
+                            onNameChange = { name = it.take(NAME_LIMIT) },
+                            onNext = next@{
+                                val chosen = name.trim()
+                                if (chosen.isEmpty()) return@next
+                                focusManager.clearFocus()
+                                onNameChosen(chosen)
+                                page = PAGE_TERMS
+                            },
+                        )
+                        PAGE_CUSTOMIZE -> CustomizePage(
+                            onBack = { page = PAGE_TERMS },
+                            onNext = {
+                                if (signedIn) onFinish() else page = PAGE_CONNECT
+                            },
+                        )
+                        else -> ConnectPage(
+                            onBack = { page = PAGE_CUSTOMIZE },
+                            onSignIn = onSignIn,
+                            onSkip = onFinish,
+                        )
+                    }
                 }
             }
         }
@@ -458,8 +474,9 @@ private fun BackButton(onClick: () -> Unit) {
 }
 
 private const val PAGE_NAME = 0
-private const val PAGE_CUSTOMIZE = 1
-private const val PAGE_CONNECT = 2
+private const val PAGE_TERMS = 1
+private const val PAGE_CUSTOMIZE = 2
+private const val PAGE_CONNECT = 3
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -489,7 +506,11 @@ private fun ColumnScope.CustomizePage(
         style = MaterialTheme.typography.bodyMedium,
         color = Color.White.copy(alpha = 0.78f),
     )
-    Spacer(Modifier.height(18.dp))
+    Spacer(Modifier.height(14.dp))
+
+    AppearancePreview()
+
+    Spacer(Modifier.height(14.dp))
 
     Column(
         modifier = Modifier

@@ -191,6 +191,7 @@ import com.kuromusic.data.model.PlaybackSourceType
 import com.kuromusic.data.model.PLAYER_ART_PX
 import com.kuromusic.data.model.QueueEntryIdentity
 import com.kuromusic.data.model.Song
+import com.kuromusic.data.model.artworkAt
 import com.kuromusic.playback.BACK_RESTARTS_AFTER_MS
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeInputScale
@@ -904,6 +905,7 @@ fun NowPlayingScreen(
     onToggleDownload: (() -> Unit)? = null,
     onAddToPlaylist: (() -> Unit)? = null,
     onShareSong: (() -> Unit)? = null,
+    onStartRadio: (() -> Unit)? = null,
     onOpenSleepTimer: (() -> Unit)? = null,
     onOpenCustomize: (() -> Unit)? = null,
     editSection: PlayerEditSection = PlayerEditSection.NONE,
@@ -2836,7 +2838,7 @@ fun NowPlayingScreen(
                     },
             ) {
                 val mochySpec = com.kuromusic.ui.skin.rememberMochySkinSpec(skinVisuals)
-                if (mochySpec?.hasPlayerBlocks == true && !lyricsOpen && !queueOpen) {
+                if (mochySpec?.hasPlayerBlocks == true && !lyricsOpen) {
                     var mediaVolume by remember { androidx.compose.runtime.mutableFloatStateOf(PlayerSettings.getMediaVolume()) }
                     val posMs = position.positionMs
                     val mochyLyrics = remember(lyrics, posMs) {
@@ -2860,11 +2862,11 @@ fun NowPlayingScreen(
                         repeatMode = repeatMode,
                         isLossless = false,
                         isLandscape = false,
-                        showLyrics = lyricsOpen,
+                        showLyrics = mochyLyrics.isNotEmpty(),
                         title = song.title,
                         artist = song.artist,
                         album = "",
-                        coverUrl = remoteArt ?: song.thumbnailUrl,
+                        coverUrl = (remoteArt ?: song.thumbnailUrl)?.artworkAt(ART_PX),
                         formatLabel = "OPUS",
                         bitrateLabel = "160",
                         codec = "OPUS",
@@ -2884,7 +2886,7 @@ fun NowPlayingScreen(
                     val mochyCallbacks = remember(
                         onPlayPause, onNext, onPrevious, onSeek, onToggleLike,
                         onToggleShuffle, onCycleRepeat, openLyrics, toggleQueue,
-                        onOpenMenu, onOpenCustomize, onShareSong, onToggleDownload,
+                        onOpenMenu, onOpenCustomize, onShareSong, onStartRadio, onToggleDownload,
                         onAddToPlaylist, song,
                     ) {
                         com.kuromusic.ui.skin.MochyCallbacks(
@@ -2900,7 +2902,10 @@ fun NowPlayingScreen(
                             onToggleRepeat = onCycleRepeat,
                             onToggleLyrics = openLyrics,
                             onOpenQueue = toggleQueue,
+                            onStartRadio = { onStartRadio?.invoke() },
                             onOpenMenu = onOpenMenu,
+                            onOpenSleepTimer = { onOpenSleepTimer?.invoke() },
+                            onOpenOutput = { showAudioOutput = true },
                             onOpenCustomise = { onOpenCustomize?.invoke() ?: onOpenMenu() },
                             onVolumeChange = { v ->
                                 mediaVolume = v
@@ -2944,6 +2949,46 @@ fun NowPlayingScreen(
                                 .background(Color.White.copy(alpha = 0.38f)),
                         )
                     }
+                    if (queueOpen) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                Color.Black.copy(alpha = 0.72f),
+                                                Color.Black.copy(alpha = 0.94f),
+                                            ),
+                                        ),
+                                    )
+                                    .windowInsetsPadding(stableStatusBarInsets())
+                                    .navigationBarsPadding()
+                                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                            ) {
+                                InlineQueue(
+                                    queue = queue,
+                                    currentIndex = queueIndex,
+                                    autoplayEnabled = autoplayEnabled,
+                                    controlsLocked = controlsLocked,
+                                    hazeState = queueHaze,
+                                    onJumpTo = onJumpTo,
+                                    onRemove = onRemoveFromQueue,
+                                    onMove = onMoveInQueue,
+                                    onClear = onClearQueue,
+                                    onSongMenu = onQueueSongMenu,
+                                    onScrollingChange = { queueScrolling = it },
+                                    onDragActiveChange = onQueueDragActiveChange,
+                                    onSwipeToQueue = onQueueSwipeToQueue,
+                                    gesturesEnabled = queueOpen && !queueDragging,
+                                    undoNotice = queueUndoNotice,
+                                    selection = queueSelection,
+                                    onBulkAction = onQueueBulkAction,
+                                    onRemoveSelected = onQueueRemoveEntries,
+                                    onAddAllToPlaylist = onQueueAddAllToPlaylist,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
                 } else {
                 val legacyMeshBackdrop = !tabletArtworkBackdrop && !spotifyCanvasPresentation &&
                     playerTheme == PlayerTheme.LEGACY
@@ -3079,11 +3124,16 @@ fun NowPlayingScreen(
                     }
                     if (coverGradientBackdrop) {
                         CoverWarpBackdrop(
-                            imageUrl = remoteArt ?: ambient.incoming?.resolvedUrl,
-                            animate = isPlaying,
+                            imageUrl = remoteArt ?: ambient.incoming?.resolvedUrl ?: song.thumbnailUrl,
+                            animate = true,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .then(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier),
+                        )
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(Color.Black.copy(alpha = 0.22f)),
                         )
                     }
                     fullArtworkBlurContent(
@@ -4621,6 +4671,14 @@ fun NowPlayingScreen(
                                     }
                                 }
                             }
+                            val lyricsHeaderActionsShown = !lyricsOpen || lyricsControlsOpen ||
+                                lyricPicker.picking || showRevertCue
+                            AnimatedVisibility(
+                                visible = lyricsHeaderActionsShown,
+                                enter = fadeIn(tween(180)),
+                                exit = fadeOut(tween(160)),
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
                             Spacer(Modifier.width(10.dp))
                             // Beside the credits rather than down in the toggle row:
                             // liking is about *this song*, and the row below is about
@@ -4757,6 +4815,8 @@ fun NowPlayingScreen(
                                     },
                                     modifier = Modifier.menuAnchor(),
                                 )
+                            }
+                                }
                             }
                         }
 
