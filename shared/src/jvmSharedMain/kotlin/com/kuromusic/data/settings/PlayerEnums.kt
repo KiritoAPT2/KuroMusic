@@ -6,10 +6,10 @@ package com.kuromusic.data.settings
  * actually tells them apart is which other sources are allowed to answer
  * *before* YouTube gets asked. That part is [permits], and the rungs read:
  *
- * - [LOSSLESS] — the user's own addons and JioSaavn both asked.
- * - [HIGH] — the addons skipped, JioSaavn asked.
- * - [MEDIUM] and [LOW] — both skipped; YouTube's own Opus ladder is all there
- *   is, capped at [maxKbps].
+ * - [LOSSLESS] — the user's own addons, Monochrome and JioSaavn all asked.
+ * - [HIGH] — the lossless sources skipped, JioSaavn asked.
+ * - [MEDIUM] and [LOW] — everything else skipped; YouTube's own Opus ladder
+ *   is all there is, capped at [maxKbps].
  *
  * [hourly] is what the ceiling costs in data over an hour of listening, which
  * is the only part of this a user actually cares about on a metered plan.
@@ -23,7 +23,7 @@ enum class AudioQuality(
     LOW(64, "Low", "~64 kbps · smallest download", "29 MB/hr"),
     MEDIUM(Int.MAX_VALUE, "Medium", "Best available · ~171 kbps Opus", "77 MB/hr"),
     HIGH(Int.MAX_VALUE, "High", "JioSaavn up to 320kbps, YouTube fallback", "144 MB/hr"),
-    LOSSLESS(Int.MAX_VALUE, "Lossless", "Your addons + JioSaavn, bit-exact where available", "300+ MB/hr"),
+    LOSSLESS(Int.MAX_VALUE, "Lossless", "Addons, Monochrome + JioSaavn, bit-exact where available", "300+ MB/hr"),
     ;
 }
 

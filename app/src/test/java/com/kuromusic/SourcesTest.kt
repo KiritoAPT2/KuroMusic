@@ -603,6 +603,7 @@ class SourcesTest {
         val sources = SourceRegistry.sourcesForInit(emptyList(), forceJioSaavnOff = true)
 
         assertFalse(sources.single { it.kind == SourceKind.JIOSAAVN }.enabled)
+        assertFalse(sources.single { it.kind == SourceKind.MONOCHROME }.enabled)
         assertTrue(sources.single { it.kind == SourceKind.YOUTUBE }.enabled)
     }
 

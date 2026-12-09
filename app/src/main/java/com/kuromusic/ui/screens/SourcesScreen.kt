@@ -12,6 +12,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.kuromusic.playback.audio.LosslessOutput
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,15 +44,15 @@ import androidx.compose.material.icons.rounded.FileDownloadOff
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.kuromusic.ui.components.IosSwitch
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -69,14 +70,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kuromusic.R
@@ -86,10 +92,14 @@ import com.kuromusic.data.smb.SmbRepository
 import com.kuromusic.data.webdav.WebDavRepository
 import com.kuromusic.data.settings.AudioQuality
 import com.kuromusic.data.sources.AddonSource
+import com.kuromusic.data.sources.DEFAULT_MONOCHROME_SERVER
+import com.kuromusic.data.sources.MonochromeServer
+import com.kuromusic.data.sources.MonochromeServerKind
 import com.kuromusic.data.sources.SourceConfig
 import com.kuromusic.data.sources.SourceHealth
 import com.kuromusic.data.sources.SourceKind
 import com.kuromusic.data.sources.SourceRegistry
+import com.kuromusic.data.sources.probeMonochromeServer
 import com.kuromusic.ui.components.AddonEditorAlert
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.Dispatchers
@@ -162,10 +172,14 @@ fun SourcesScreen(
     // was any good, and the only place a manifest that fails validation gets to
     // say why. Except an addon waiting on a lossless output: it is not to be
     // contacted at all until one is connected, and connecting one re-runs this.
-    val probeKey = configs.filter { it.kind.needsServer }
-        .joinToString { "${it.id}@${it.baseUrl}@${it.checkValidLossless}" } + "@${losslessOutput.capable}"
+    val probeKey = configs.filter {
+        it.kind.needsServer || (it.kind == SourceKind.MONOCHROME && it.enabled)
+    }.joinToString { "${it.id}@${it.baseUrl}@${it.checkValidLossless}" } + "@${losslessOutput.capable}"
     LaunchedEffect(probeKey) {
-        configs.filter { it.kind.needsServer && it.isComplete && !it.awaitsLosslessOutput }.forEach { config ->
+        configs.filter {
+            (it.kind.needsServer || (it.kind == SourceKind.MONOCHROME && it.enabled)) &&
+                it.isComplete && !it.awaitsLosslessOutput
+        }.forEach { config ->
             val source = SourceRegistry.instance(config.id) ?: return@forEach
             health[config.id] = withContext(Dispatchers.IO) {
                 runCatching { source.health() }
@@ -209,9 +223,17 @@ fun SourcesScreen(
     val anyLosslessSource = configs.any { it.enabled && it.isComplete && it.kind.canServeLossless }
 
     var configuringSkin by remember { mutableStateOf<com.kuromusic.data.skin.InstalledSkinPack?>(null) }
+    var configuringMonochromeId by remember { mutableStateOf<String?>(null) }
+    val monochromeConfig = configuringMonochromeId?.let { id -> configs.firstOrNull { it.id == id } }
     val activeSkinId by com.kuromusic.data.skin.KuroSkinManager.activeSkinId.collectAsStateWithLifecycle()
-    androidx.activity.compose.BackHandler(enabled = configuringSkin != null) {
-        configuringSkin = null
+    androidx.activity.compose.BackHandler(
+        enabled = configuringSkin != null || configuringMonochromeId != null,
+    ) {
+        if (configuringMonochromeId != null) {
+            configuringMonochromeId = null
+        } else {
+            configuringSkin = null
+        }
     }
 
     Column(
@@ -220,6 +242,14 @@ fun SourcesScreen(
             .verticalScroll(rememberScrollState())
             .padding(contentPadding),
     ) {
+        if (monochromeConfig != null) {
+            MonochromeModuleDetailView(
+                config = monochromeConfig,
+                health = health[monochromeConfig.id].takeIf { monochromeConfig.enabled },
+                onBack = { configuringMonochromeId = null },
+            )
+            return
+        }
         if (configuringSkin != null) {
             SkinModuleDetailView(
                 skin = configuringSkin!!,
@@ -270,7 +300,11 @@ fun SourcesScreen(
                     SourceRow(
                         position = position,
                         config = config,
-                        health = health[config.id],
+                        health = if (config.kind == SourceKind.MONOCHROME && !config.enabled) {
+                            null
+                        } else {
+                            health[config.id]
+                        },
                         // Switched on, but not reached on this connection. Said
                         // on the row rather than by moving the switch, so the
                         // switch keeps meaning "I want this source" and the
@@ -283,7 +317,13 @@ fun SourcesScreen(
                         // Anything the user configured is theirs to edit or
                         // delete. JioSaavn and YouTube have no address to
                         // change, so a tap on them would open an empty editor.
-                        onClick = if (config.kind.needsServer) ({ onEditSource(config) }) else null,
+                        onClick = when {
+                            config.kind.needsServer -> ({ onEditSource(config) })
+                            config.kind == SourceKind.MONOCHROME -> ({
+                                configuringMonochromeId = config.id
+                            })
+                            else -> null
+                        },
                         onChooseQuality = { onChooseSourceQuality(config) },
                         // YouTube gets no switch at all — see
                         // [SourceRegistry.setEnabled] for why one would be a lie.
@@ -833,6 +873,358 @@ private fun BluetoothCodecPermissionRow() {
 }
 
 @Composable
+private fun SourceLogo(
+    kind: SourceKind,
+    name: String,
+    dimmed: Boolean,
+) {
+    val alpha = if (dimmed) 0.4f else 1f
+    val shape = RoundedCornerShape(ICON_SIZE * 0.26f)
+    when (kind) {
+        SourceKind.YOUTUBE -> Image(
+            painter = painterResource(R.drawable.provider_youtube_music),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(ICON_SIZE)
+                .clip(shape)
+                .alpha(alpha),
+        )
+
+        SourceKind.MONOCHROME -> Image(
+            painter = painterResource(R.drawable.provider_monochrome),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(ICON_SIZE)
+                .clip(shape)
+                .alpha(alpha),
+        )
+
+        SourceKind.JIOSAAVN -> Box(
+            modifier = Modifier
+                .size(ICON_SIZE)
+                .clip(shape)
+                .background(Color(0xFFD9D9D9))
+                .alpha(alpha),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = name.take(1).uppercase(),
+                color = Color.Black.copy(alpha = 0.7f),
+                fontSize = (ICON_SIZE.value * 0.44f).sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+
+        SourceKind.ADDON,
+        SourceKind.CUSTOM_MODULE,
+        SourceKind.MODULE -> Icon(
+            imageVector = SfIcons.Extension,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier
+                .size(ICON_SIZE)
+                .alpha(alpha),
+        )
+    }
+}
+
+@Composable
+private fun MonochromeModuleDetailView(
+    config: SourceConfig,
+    health: SourceHealth?,
+    onBack: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var link by remember(config.id) { mutableStateOf("") }
+    var adding by remember(config.id) { mutableStateOf(false) }
+    var addError by remember(config.id) { mutableStateOf<String?>(null) }
+
+    fun addServer() {
+        val text = link.trim()
+        if (text.isBlank() || adding) return
+        adding = true
+        addError = null
+        scope.launch {
+            val found = probeMonochromeServer(text)
+            adding = false
+            if (found == null) {
+                addError = "No es un servidor Monochrome"
+                return@launch
+            }
+            val current = SourceRegistry.config(config.id) ?: config
+            if (
+                found.url == DEFAULT_MONOCHROME_SERVER.url ||
+                current.monochromeServers.any { it.url == found.url }
+            ) {
+                addError = "Ese servidor ya está añadido"
+                return@launch
+            }
+            SourceRegistry.update(
+                current.copy(monochromeServers = current.monochromeServers + found),
+            )
+            link = ""
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 24.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onBack)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                imageVector = SfIcons.ChevronRight,
+                contentDescription = "Volver",
+                modifier = Modifier
+                    .size(18.dp)
+                    .graphicsLayer { rotationZ = 180f },
+            )
+            Text(
+                text = "Addons y Módulos",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Image(
+                painter = painterResource(R.drawable.provider_monochrome),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(RoundedCornerShape(20.dp)),
+            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = "Monochrome",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(3.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(
+                                if (config.enabled) Color(0xFF22C55E)
+                                else MaterialTheme.colorScheme.outline,
+                            ),
+                    )
+                    Text(
+                        text = if (config.enabled) "Activado · No account needed" else "Desactivado · No account needed",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = "Audio  |  v2.1",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                )
+            }
+        }
+
+        SettingsGroup(header = "Estado") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { SourceRegistry.setEnabled(config.id, !config.enabled) }
+                    .padding(horizontal = ROW_INSET, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = "Activar Monochrome",
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        text = "Lossless FLAC, sin cuenta. Se activa solo cuando tú lo decides.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                IosSwitch(
+                    checked = config.enabled,
+                    onCheckedChange = { SourceRegistry.setEnabled(config.id, it) },
+                )
+            }
+        }
+
+        SettingsGroup(header = "Información") {
+            MonochromeInfoLine("Versión", "2.1")
+            MonochromeInfoLine("Cuenta", "No account needed")
+            MonochromeInfoLine("Fuente", "monochrome-music/monochrome")
+            MonochromeInfoLine(
+                "Estado",
+                when (val h = health) {
+                    null -> if (config.enabled) "Activado" else "Desactivado"
+                    is SourceHealth.Ok -> h.detail ?: "Servidor disponible"
+                    is SourceHealth.Unreachable -> h.reason
+                    is SourceHealth.Rejected -> h.reason
+                },
+            )
+        }
+
+        SettingsGroup(
+            header = "Servidores",
+            footer = "El servidor integrado siempre está disponible. Los que añadas se prueban antes que él.",
+        ) {
+            MonochromeServerRow(DEFAULT_MONOCHROME_SERVER, builtIn = true, onRemove = null)
+            config.monochromeServers.forEach { server ->
+                RowDivider()
+                MonochromeServerRow(
+                    server = server,
+                    builtIn = false,
+                    onRemove = {
+                        val current = SourceRegistry.config(config.id) ?: config
+                        SourceRegistry.update(
+                            current.copy(
+                                monochromeServers = current.monochromeServers
+                                    .filterNot { it.url == server.url },
+                            ),
+                        )
+                    },
+                )
+            }
+            RowDivider()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = ROW_INSET, vertical = 10.dp),
+            ) {
+                OutlinedTextField(
+                    value = link,
+                    onValueChange = {
+                        link = it
+                        addError = null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("URL del servidor") },
+                    placeholder = { Text("https://tracks.ejemplo.dev") },
+                    trailingIcon = {
+                        if (adding) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            IconButton(onClick = ::addServer, enabled = link.isNotBlank()) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Add,
+                                    contentDescription = "Añadir servidor",
+                                )
+                            }
+                        }
+                    },
+                )
+                addError?.let { message ->
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonochromeInfoLine(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = ROW_INSET, vertical = 11.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+@Composable
+private fun MonochromeServerRow(
+    server: MonochromeServer,
+    builtIn: Boolean,
+    onRemove: (() -> Unit)?,
+) {
+    val kindLabel = when (server.kind) {
+        MonochromeServerKind.STREAMER -> "Streamer"
+        MonochromeServerKind.RELAY -> "Relay"
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = ROW_INSET, end = 8.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Dns,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = server.displayName,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = if (builtIn) "Integrado · $kindLabel" else "$kindLabel · ${server.url}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (onRemove != null) {
+            IconButton(onClick = onRemove) {
+                Icon(
+                    imageVector = Icons.Rounded.DeleteOutline,
+                    contentDescription = "Quitar servidor",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun SourceRow(
     position: Int,
     config: SourceConfig,
@@ -893,20 +1285,7 @@ private fun SourceRow(
                 .alpha(if (dimmed) 0.4f else 1f),
         )
         Spacer(Modifier.width(6.dp))
-        Icon(
-            imageVector = when (config.kind) {
-                SourceKind.ADDON -> SfIcons.Extension
-                SourceKind.CUSTOM_MODULE -> SfIcons.Extension
-                SourceKind.MODULE -> SfIcons.Extension
-                SourceKind.JIOSAAVN -> SfIcons.GraphicEq // or some other icon
-                SourceKind.YOUTUBE -> SfIcons.PlayCircle
-            },
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier
-                .size(ICON_SIZE)
-                .alpha(if (dimmed) 0.4f else 1f),
-        )
+        SourceLogo(kind = config.kind, name = config.displayName, dimmed = dimmed)
         Spacer(Modifier.width(ICON_GAP))
         Column(
             Modifier

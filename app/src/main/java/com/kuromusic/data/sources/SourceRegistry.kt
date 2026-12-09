@@ -40,8 +40,10 @@ data class SourceConfig(
     /** What the user called it. Blank falls back to the server's host, or the kind's own label. */
     val label: String = "",
     val baseUrl: String = "",
-    /** JioSaavn is opt-in because catalogue matches can select the wrong recording. */
-    val enabled: Boolean = kind != SourceKind.JIOSAAVN,
+    /** Extra Monochrome streamers or relays, tried before the built-in one. */
+    val monochromeServers: List<MonochromeServer> = emptyList(),
+    /** JioSaavn and Monochrome are opt-in; both need the user to choose them. */
+    val enabled: Boolean = kind != SourceKind.JIOSAAVN && kind != SourceKind.MONOCHROME,
     /**
      * The addon's `allowDownloads`, as its manifest last said. Stored rather
      * than asked each time so the answer is there without a request — see
@@ -174,17 +176,23 @@ object SourceRegistry {
 
         val stored = prefs.getString(KEY_SOURCES, null)?.let(::decodeStored) ?: emptyList()
         val jioOptInMigrationDone = prefs.getBoolean(KEY_JIOSAAVN_OPT_IN_V1, false)
-        val after = sourcesForInit(stored, forceJioSaavnOff = !jioOptInMigrationDone)
+        val monochromeOptInMigrationDone = prefs.getBoolean(KEY_MONOCHROME_OPT_IN_V1, false)
+        val after = sourcesForInit(
+            stored,
+            forceJioSaavnOff = !jioOptInMigrationDone,
+            forceMonochromeOff = !monochromeOptInMigrationDone,
+        )
 
         // Publish state and the migration marker in one preferences edit. If a
         // process dies after recording the marker but before recording the
         // disabled source, the next launch would otherwise believe the forced
         // opt-out had already happened and silently restore the old on state.
         publish(after, persist = false)
-        if (after != stored || !jioOptInMigrationDone) {
+        if (after != stored || !jioOptInMigrationDone || !monochromeOptInMigrationDone) {
             prefs.edit()
                 .putString(KEY_SOURCES, json.encodeToString(ListSerializer(SourceConfig.serializer()), after))
                 .putBoolean(KEY_JIOSAAVN_OPT_IN_V1, true)
+                .putBoolean(KEY_MONOCHROME_OPT_IN_V1, true)
                 .apply()
         }
     }
@@ -200,10 +208,11 @@ object SourceRegistry {
     internal fun sourcesForInit(
         stored: List<SourceConfig>,
         forceJioSaavnOff: Boolean,
+        forceMonochromeOff: Boolean = false,
     ): List<SourceConfig> {
         // Seeded rather than persisted-on-first-write, so a build adding a new
         // built-in kind picks it up for existing installs too. SourceConfig's
-        // default is the policy: JioSaavn off, YouTube on.
+        // default is the policy: JioSaavn and Monochrome off, YouTube on.
         val seeded = stored + BUILT_IN_KINDS
             .filter { kind -> stored.none { it.kind == kind } }
             .map { SourceConfig(kind = it) }
@@ -216,6 +225,7 @@ object SourceRegistry {
                 when {
                     config.kind == SourceKind.YOUTUBE && !config.enabled -> config.copy(enabled = true)
                     config.kind == SourceKind.JIOSAAVN && forceJioSaavnOff -> config.copy(enabled = false)
+                    config.kind == SourceKind.MONOCHROME && forceMonochromeOff -> config.copy(enabled = false)
                     else -> config
                 }
             }
@@ -261,6 +271,21 @@ object SourceRegistry {
             .sortedBy { it.kind.rank }
             .mapNotNull { instances[it.id] }
     }
+
+    /**
+     * Every enabled addon worth asking for a search, regardless of whether it
+     * may currently play or download.
+     *
+     * Deliberately not [active]: that list is for playback, so it drops an
+     * addon that requires a lossless output when none is connected, and one
+     * whose auth was just refused. Their catalogues are still searchable — and
+     * their rows are still worth showing — so using the playback list here made
+     * Search say "no addons are enabled" while an addon was visibly on.
+     */
+    fun enabledAddonsForSearch(): List<MusicSource> =
+        configs.value
+            .filter { it.enabled && it.isComplete && it.kind.isUserAdded }
+            .mapNotNull { instances[it.id] }
 
     /**
      * [active], minus the addons whose manifest said `allowDownloads: 0`. A
@@ -643,6 +668,7 @@ object SourceRegistry {
         // Same protocol, same implementation — the kinds differ only in rank.
         SourceKind.CUSTOM_MODULE -> ModuleSource(config)
         SourceKind.MODULE -> ModuleSource(config)
+        SourceKind.MONOCHROME -> MonochromeSource(config)
         SourceKind.JIOSAAVN -> JioSaavnSource(config)
         SourceKind.YOUTUBE -> YouTubeSource(config)
     }
@@ -688,11 +714,12 @@ object SourceRegistry {
             .build()
             .toString()
 
-    private val BUILT_IN_KINDS = listOf(SourceKind.JIOSAAVN, SourceKind.YOUTUBE)
+    private val BUILT_IN_KINDS = listOf(SourceKind.MONOCHROME, SourceKind.JIOSAAVN, SourceKind.YOUTUBE)
 
     private const val KEY_SOURCES = "sources"
     /** One-shot migration: existing users must explicitly opt in again. */
     private const val KEY_JIOSAAVN_OPT_IN_V1 = "jiosaavn_opt_in_v1"
+    private const val KEY_MONOCHROME_OPT_IN_V1 = "monochrome_opt_in_v1"
     private const val PREFIX = "src:"
     private const val SEPARATOR = "::"
 }
