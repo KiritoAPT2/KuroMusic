@@ -1,0 +1,1 @@
+Fix native library packaging in the universal APK by excluding unsupported x86 libraries.

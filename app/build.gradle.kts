@@ -92,6 +92,9 @@ android {
         // Haze falls back to a translucent scrim below that.
         minSdk = 26
         targetSdk = 36
+        ndk {
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64")
+        }
         versionCode = rootProject.extra["kuroVersionCode"] as Int
         versionName = rootProject.extra["kuroVersionName"] as String
 
