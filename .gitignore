@@ -40,8 +40,7 @@ keystore.properties
 .tmp_verify/
 .debug/
 
-# AI agent configuration
-AGENTS.md
+# Project output
 /output/
 
 # Built packages — release APKs/bundles are handed out, never committed
