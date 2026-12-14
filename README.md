@@ -24,7 +24,7 @@
 <img src="./app/src/main/res/drawable/img_kuro_logo.png" align="right"
      alt="KuroMusic" width="160">
 
-**KuroMusic 2.2.0** es un reproductor de música y cliente de YouTube Music para Android diseñado con enfoque en fluidez, estabilidad de sesión (con cuenta o como invitado), audio de alta calidad y personalización visual con **Aurora dinámica** según la carátula actual y **BeatBuddy** en el reproductor.
+**KuroMusic 2.3.0** es un reproductor de música y cliente de YouTube Music para Android diseñado con enfoque en fluidez, estabilidad de sesión (con cuenta o como invitado), audio de alta calidad y personalización visual con **Aurora dinámica** según la carátula actual y **BeatBuddy** en el reproductor.
 
 > [!NOTE]
 > KuroMusic es un derivado de **BitChord**, cuyo código fuente, publicado bajo GPLv3, sirvió como base para este proyecto. Ese crédito se mantiene y debe conservarse en cualquier distribución.
@@ -90,7 +90,7 @@ KuroMusic está listada y **reclamada por su desarrollador** en [Zapstore](https
 
 - **[👉 Abrir KuroMusic en Zapstore](https://zapstore.dev/apps/com.kuromusic)**
 - Desarrollador verificado: **KiritoAPT2** (`npub174d8v…qw7zl7`)
-- Certificado: `81e37eb8…643edd7` · Última versión: **2.2.0** (version code `46`)
+- Certificado: `81e37eb8…643edd7` · Última versión: **2.3.0** (version code `48`)
 
 O manualmente: instala [Zapstore](https://zapstore.dev/download), busca **KuroMusic** y pulsa **Install**.
 
