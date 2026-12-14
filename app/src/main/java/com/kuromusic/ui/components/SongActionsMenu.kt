@@ -1,7 +1,7 @@
 package com.kuromusic.ui.components
 
 import com.kuromusic.ui.icons.BrokenHeart
-import com.kuromusic.ui.icons.SfIcons
+import com.kuromusic.ui.icons.KuroMusicIcons
 import com.kuromusic.ui.components.trackArtSize
 import androidx.compose.ui.layout.ContentScale
 import com.kuromusic.R
@@ -223,7 +223,7 @@ fun SongActionsMenu(
             IosMenuQuickActions {
                 if (canRate) {
                     IosMenuQuickAction(
-                        icon = if (liked) SfIcons.StarFill else SfIcons.Star,
+                        icon = if (liked) KuroMusicIcons.StarFill else KuroMusicIcons.Star,
                         label = stringResource(R.string.like),
                         tint = if (liked) palette.accent else null,
                         onClick = onToggleLike,
@@ -240,7 +240,7 @@ fun SongActionsMenu(
                     )
                 }
                 shareAction?.let {
-                    IosMenuQuickAction(icon = SfIcons.Share, label = stringResource(R.string.share), onClick = it)
+                    IosMenuQuickAction(icon = KuroMusicIcons.Share, label = stringResource(R.string.share), onClick = it)
                 }
             }
         }
@@ -258,7 +258,7 @@ fun SongActionsMenu(
             if (startsGroup()) IosMenuSeparator()
             (onRollbackToOriginal ?: onUpgradeQuality)?.let {
                 ActionRow(
-                    icon = if (onRollbackToOriginal != null) SfIcons.Revert else SfIcons.Upgrade,
+                    icon = if (onRollbackToOriginal != null) KuroMusicIcons.Revert else KuroMusicIcons.Upgrade,
                     label = stringResource(
                         if (onRollbackToOriginal != null) {
                             R.string.revert_to_original
@@ -276,7 +276,7 @@ fun SongActionsMenu(
             // into it.
             onToggleAudioVersion?.let {
                 ActionRow(
-                    icon = if (isAudioVersion) SfIcons.Video else SfIcons.MusicNote,
+                    icon = if (isAudioVersion) KuroMusicIcons.Video else KuroMusicIcons.MusicNote,
                     label = stringResource(
                         when {
                             audioVersionMissing && isAudioVersion -> R.string.no_video_version
@@ -302,7 +302,7 @@ fun SongActionsMenu(
             if (startsGroup()) IosMenuSeparator()
             if (canRate) {
                 ActionRow(
-                    icon = SfIcons.AddToPlaylist,
+                    icon = KuroMusicIcons.AddToPlaylist,
                     label = stringResource(R.string.add_to_playlist),
                     accent = palette.accent,
                     onClick = onAddToPlaylist,
@@ -310,7 +310,7 @@ fun SongActionsMenu(
             }
             onRemoveFromPlaylist?.let {
                 ActionRow(
-                    icon = SfIcons.RemoveFromPlaylist,
+                    icon = KuroMusicIcons.RemoveFromPlaylist,
                     label = stringResource(R.string.remove_from_playlist),
                     accent = palette.accent,
                     onClick = it,
@@ -323,20 +323,20 @@ fun SongActionsMenu(
         // device file they can all be absent, and a group may not be empty.
         if (startsGroup()) IosMenuSeparator()
         ActionRow(
-            icon = SfIcons.Radio,
+            icon = KuroMusicIcons.Radio,
             label = stringResource(R.string.start_radio),
             accent = palette.accent,
             onClick = onStartRadio,
         )
         if (!fromQueue) {
             ActionRow(
-                icon = SfIcons.PlayNext,
+                icon = KuroMusicIcons.PlayNext,
                 label = stringResource(R.string.play_next),
                 accent = palette.accent,
                 onClick = onPlayNext,
             )
             ActionRow(
-                icon = SfIcons.PlayLast,
+                icon = KuroMusicIcons.PlayLast,
                 label = stringResource(R.string.add_to_queue),
                 accent = palette.accent,
                 onClick = onAddToQueue,
@@ -345,7 +345,7 @@ fun SongActionsMenu(
         DownloadRow(song, palette, isOffline, onDownload)
         onRemoveFromCache?.let {
             ActionRow(
-                icon = SfIcons.Trash,
+                icon = KuroMusicIcons.Trash,
                 label = stringResource(R.string.remove_from_cache),
                 accent = palette.accent,
                 onClick = it,
@@ -354,7 +354,7 @@ fun SongActionsMenu(
         WebDavUploadRow(song, palette, isOffline, onUploadToWebDav)
         onRemoveFromHistory?.let {
             ActionRow(
-                icon = SfIcons.History,
+                icon = KuroMusicIcons.History,
                 label = stringResource(R.string.remove_from_history),
                 accent = palette.accent,
                 onClick = it,
@@ -365,10 +365,10 @@ fun SongActionsMenu(
         // Names where each one leads under it, as a menu's "Go to" does.
         when (val id = song.albumId) {
             null -> if (resolvingLinks) {
-                LoadingActionRow(SfIcons.Album, stringResource(R.string.open_album), palette)
+                LoadingActionRow(KuroMusicIcons.Album, stringResource(R.string.open_album), palette)
             }
             else -> ActionRow(
-                SfIcons.Album,
+                KuroMusicIcons.Album,
                 stringResource(R.string.open_album),
                 accent = palette.accent,
                 description = song.albumName,
@@ -376,16 +376,16 @@ fun SongActionsMenu(
         }
         when (val id = song.artistId) {
             null -> if (resolvingLinks) {
-                LoadingActionRow(SfIcons.Artist, stringResource(R.string.open_artist), palette)
+                LoadingActionRow(KuroMusicIcons.Artist, stringResource(R.string.open_artist), palette)
             }
             else -> ActionRow(
-                SfIcons.Artist,
+                KuroMusicIcons.Artist,
                 stringResource(R.string.open_artist),
                 accent = palette.accent,
                 description = song.artist.takeIf { it.isNotBlank() },
             ) { onOpenArtist(id) }
         }
-        ActionRow(SfIcons.Info, stringResource(R.string.song_info), accent = palette.accent) {
+        ActionRow(KuroMusicIcons.Info, stringResource(R.string.song_info), accent = palette.accent) {
             showingSongInfo = true
         }
 
@@ -395,7 +395,7 @@ fun SongActionsMenu(
             if (startsGroup()) IosMenuSeparator()
             if (showSleepTimer) {
                 ActionRow(
-                    icon = SfIcons.SleepTimer,
+                    icon = KuroMusicIcons.SleepTimer,
                     label = stringResource(R.string.sleep_timer),
                     value = sleepTimerStatus(),
                     accent = palette.accent,
@@ -405,7 +405,7 @@ fun SongActionsMenu(
             // still to come.
             onAutomixOverview?.let {
                 ActionRow(
-                    icon = SfIcons.GraphicEq,
+                    icon = KuroMusicIcons.GraphicEq,
                     label = stringResource(R.string.automix_overview),
                     accent = palette.accent,
                     onClick = it,
@@ -416,7 +416,7 @@ fun SongActionsMenu(
             // control just as much as streamed songs do.
             onLyricsOffset?.let {
                 ActionRow(
-                    icon = SfIcons.Sliders,
+                    icon = KuroMusicIcons.Sliders,
                     label = stringResource(R.string.lyrics_offset),
                     accent = palette.accent,
                     onClick = it,
@@ -424,7 +424,7 @@ fun SongActionsMenu(
             }
             // Last: the one row here nobody reaches for by accident.
             onCopyLog?.let {
-                ActionRow(SfIcons.Bug, stringResource(R.string.copy_log), accent = palette.accent, onClick = it)
+                ActionRow(KuroMusicIcons.Bug, stringResource(R.string.copy_log), accent = palette.accent, onClick = it)
             }
         }
     }
@@ -536,7 +536,7 @@ private fun SongActionsGridMenu(
         IosMenuQuickActions {
             if (canRate) {
                 IosMenuQuickAction(
-                    icon = if (liked) SfIcons.StarFill else SfIcons.Star,
+                    icon = if (liked) KuroMusicIcons.StarFill else KuroMusicIcons.Star,
                     label = stringResource(R.string.like),
                     tint = if (liked) palette.accent else null,
                     onClick = onToggleLike,
@@ -551,7 +551,7 @@ private fun SongActionsGridMenu(
                 )
             }
             shareAction?.let {
-                IosMenuQuickAction(icon = SfIcons.Share, label = stringResource(R.string.share), onClick = it)
+                IosMenuQuickAction(icon = KuroMusicIcons.Share, label = stringResource(R.string.share), onClick = it)
             }
         }
         IosMenuSeparator()
@@ -569,31 +569,31 @@ private fun SongActionsGridMenu(
     val actions = mutableListOf<GridMenuAction>()
     if (canRate) {
         actions += GridMenuAction(
-            icon = SfIcons.AddToPlaylist,
+            icon = KuroMusicIcons.AddToPlaylist,
             label = stringResource(R.string.add_to_playlist),
             onClick = onAddToPlaylist,
         )
     }
     onRemoveFromPlaylist?.let {
         actions += GridMenuAction(
-            icon = SfIcons.RemoveFromPlaylist,
+            icon = KuroMusicIcons.RemoveFromPlaylist,
             label = stringResource(R.string.remove_from_playlist),
             onClick = it,
         )
     }
     actions += GridMenuAction(
-        icon = SfIcons.Radio,
+        icon = KuroMusicIcons.Radio,
         label = stringResource(R.string.start_radio),
         onClick = onStartRadio,
     )
     if (!fromQueue) {
         actions += GridMenuAction(
-            icon = SfIcons.PlayNext,
+            icon = KuroMusicIcons.PlayNext,
             label = stringResource(R.string.play_next),
             onClick = onPlayNext,
         )
         actions += GridMenuAction(
-            icon = SfIcons.PlayLast,
+            icon = KuroMusicIcons.PlayLast,
             label = stringResource(R.string.add_to_queue),
             onClick = onAddToQueue,
         )
@@ -601,32 +601,32 @@ private fun SongActionsGridMenu(
 
     when (val dlState = activeDownloads[song.videoId]) {
         is DownloadState.Queued -> actions += GridMenuAction(
-            icon = SfIcons.Download,
+            icon = KuroMusicIcons.Download,
             label = stringResource(R.string.cancel),
             onClick = { Downloads.cancel(song.videoId) },
         )
         is DownloadState.Running -> actions += GridMenuAction(
-            icon = SfIcons.Download,
+            icon = KuroMusicIcons.Download,
             label = if (dlState.fraction > 0f) "${(dlState.fraction * 100).toInt()}%" else stringResource(R.string.cancel),
             tint = palette.accent,
             onClick = { Downloads.cancel(song.videoId) },
         )
         is DownloadState.Failed -> actions += GridMenuAction(
-            icon = SfIcons.ErrorOutline,
+            icon = KuroMusicIcons.ErrorOutline,
             label = stringResource(R.string.retry),
             tint = MaterialTheme.colorScheme.error,
             onClick = onDownload,
         )
         null -> if (downloadedFile != null) {
             actions += GridMenuAction(
-                icon = SfIcons.Downloaded,
+                icon = KuroMusicIcons.Downloaded,
                 label = stringResource(R.string.delete),
                 tint = palette.accent,
                 onClick = { scope.launch { Downloads.delete(context, song.videoId) } },
             )
         } else if (!isOffline) {
             actions += GridMenuAction(
-                icon = SfIcons.Download,
+                icon = KuroMusicIcons.Download,
                 label = stringResource(R.string.download),
                 onClick = onDownload,
             )
@@ -635,7 +635,7 @@ private fun SongActionsGridMenu(
 
     (onRollbackToOriginal ?: onUpgradeQuality)?.let {
         actions += GridMenuAction(
-            icon = if (onRollbackToOriginal != null) SfIcons.Revert else SfIcons.Upgrade,
+            icon = if (onRollbackToOriginal != null) KuroMusicIcons.Revert else KuroMusicIcons.Upgrade,
             label = stringResource(if (onRollbackToOriginal != null) R.string.revert_to_original else R.string.upgrade_quality),
             enabled = onRollbackToOriginal != null || !upgradeQualityInProgress,
             onClick = it,
@@ -643,7 +643,7 @@ private fun SongActionsGridMenu(
     }
     onToggleAudioVersion?.let {
         actions += GridMenuAction(
-            icon = if (isAudioVersion) SfIcons.Video else SfIcons.MusicNote,
+            icon = if (isAudioVersion) KuroMusicIcons.Video else KuroMusicIcons.MusicNote,
             label = stringResource(if (isAudioVersion) R.string.convert_to_video else R.string.convert_to_audio),
             enabled = !audioVersionMissing,
             onClick = it,
@@ -651,61 +651,61 @@ private fun SongActionsGridMenu(
     }
     song.albumId?.let { id ->
         actions += GridMenuAction(
-            icon = SfIcons.Album,
+            icon = KuroMusicIcons.Album,
             label = stringResource(R.string.open_album),
             onClick = { onOpenAlbum(id) },
         )
     }
     song.artistId?.let { id ->
         actions += GridMenuAction(
-            icon = SfIcons.Artist,
+            icon = KuroMusicIcons.Artist,
             label = stringResource(R.string.open_artist),
             onClick = { onOpenArtist(id) },
         )
     }
     onRemoveFromCache?.let {
         actions += GridMenuAction(
-            icon = SfIcons.Trash,
+            icon = KuroMusicIcons.Trash,
             label = stringResource(R.string.remove_from_cache),
             onClick = it,
         )
     }
     onRemoveFromHistory?.let {
         actions += GridMenuAction(
-            icon = SfIcons.History,
+            icon = KuroMusicIcons.History,
             label = stringResource(R.string.remove_from_history),
             onClick = it,
         )
     }
     if (showSleepTimer) {
         actions += GridMenuAction(
-            icon = SfIcons.SleepTimer,
+            icon = KuroMusicIcons.SleepTimer,
             label = stringResource(R.string.sleep_timer),
             onClick = onSleepTimer,
         )
     }
     onAutomixOverview?.let {
         actions += GridMenuAction(
-            icon = SfIcons.GraphicEq,
+            icon = KuroMusicIcons.GraphicEq,
             label = stringResource(R.string.automix_overview),
             onClick = it,
         )
     }
     onLyricsOffset?.let {
         actions += GridMenuAction(
-            icon = SfIcons.Sliders,
+            icon = KuroMusicIcons.Sliders,
             label = stringResource(R.string.lyrics_offset),
             onClick = it,
         )
     }
     actions += GridMenuAction(
-        icon = SfIcons.Info,
+        icon = KuroMusicIcons.Info,
         label = stringResource(R.string.song_info),
         onClick = onSongInfo,
     )
     onCopyLog?.let {
         actions += GridMenuAction(
-            icon = SfIcons.Bug,
+            icon = KuroMusicIcons.Bug,
             label = stringResource(R.string.copy_log),
             onClick = it,
         )
@@ -835,14 +835,14 @@ private fun DownloadRow(song: Song, palette: ArtworkPalette, isOffline: Boolean,
 
     when (val state = active[song.videoId]) {
         is DownloadState.Queued -> ActionRow(
-            icon = SfIcons.Download,
+            icon = KuroMusicIcons.Download,
             label = stringResource(R.string.queued),
             value = stringResource(R.string.cancel),
             accent = palette.accent,
         ) { Downloads.cancel(song.videoId) }
 
         is DownloadState.Running -> ActionRow(
-            icon = SfIcons.Download,
+            icon = KuroMusicIcons.Download,
             label = stringResource(R.string.download_notification_title),
             // Indeterminate until the first response names a length; a
             // stuck "0%" reads as broken where a bare label reads as starting.
@@ -852,7 +852,7 @@ private fun DownloadRow(song: Song, palette: ArtworkPalette, isOffline: Boolean,
         ) { Downloads.cancel(song.videoId) }
 
         is DownloadState.Failed -> ActionRow(
-            icon = SfIcons.ErrorOutline,
+            icon = KuroMusicIcons.ErrorOutline,
             label = state.reason,
             value = stringResource(R.string.retry),
             // Not the artwork's colour: a failure has to stay legible as a
@@ -864,7 +864,7 @@ private fun DownloadRow(song: Song, palette: ArtworkPalette, isOffline: Boolean,
 
         null -> if (file != null) {
             ActionRow(
-                icon = SfIcons.Downloaded,
+                icon = KuroMusicIcons.Downloaded,
                 label = stringResource(R.string.saved_to_downloads),
                 value = stringResource(R.string.delete),
                 tint = palette.accent,
@@ -872,7 +872,7 @@ private fun DownloadRow(song: Song, palette: ArtworkPalette, isOffline: Boolean,
             ) { scope.launch { Downloads.delete(context, song.videoId) } }
         } else if (!isOffline) {
             ActionRow(
-                icon = SfIcons.Download,
+                icon = KuroMusicIcons.Download,
                 label = stringResource(R.string.download),
                 accent = palette.accent,
                 onClick = onDownload,
@@ -902,7 +902,7 @@ private fun WebDavUploadRow(
     val active by WebDavUploads.active.collectAsStateWithLifecycle()
     when (val state = active[song.videoId]) {
         is WebDavUploads.TrackState.Running -> ActionRow(
-            icon = SfIcons.Upload,
+            icon = KuroMusicIcons.Upload,
             label = stringResource(R.string.upload_to_webdav),
             value = "${(state.fraction * 100).toInt()}%",
             tint = palette.accent,
@@ -911,7 +911,7 @@ private fun WebDavUploadRow(
             onClick = {},
         )
         is WebDavUploads.TrackState.Failed -> ActionRow(
-            icon = SfIcons.Upload,
+            icon = KuroMusicIcons.Upload,
             label = state.reason,
             value = stringResource(R.string.try_again),
             tint = MaterialTheme.colorScheme.error,
@@ -919,7 +919,7 @@ private fun WebDavUploadRow(
             onClick = onUpload,
         )
         else -> ActionRow(
-            icon = SfIcons.Upload,
+            icon = KuroMusicIcons.Upload,
             label = stringResource(R.string.upload_to_webdav),
             accent = palette.accent,
             onClick = onUpload,
@@ -998,13 +998,13 @@ private fun SleepTimerPicker(palette: ArtworkPalette, onBack: () -> Unit) {
         val fadeOut by AppSettings.sleepTimerFadeOut.collectAsStateWithLifecycle()
         IosMenuRow(
             label = stringResource(R.string.sleep_timer_fade_out),
-            icon = if (fadeOut) SfIcons.Check else null,
+            icon = if (fadeOut) KuroMusicIcons.Check else null,
             onClick = { AppSettings.setSleepTimerFadeOut(!fadeOut) },
             iconTint = palette.accent,
         )
 
         if (chosen != null || afterTrack) {
-            ActionRow(SfIcons.Close, stringResource(R.string.turn_off_timer), accent = palette.accent) {
+            ActionRow(KuroMusicIcons.Close, stringResource(R.string.turn_off_timer), accent = palette.accent) {
                 SleepTimer.cancel()
                 onBack()
             }
@@ -1028,7 +1028,7 @@ private fun SleepTimerHeader(title: String, subtitle: String, onBack: () -> Unit
     ) {
         IconButton(onClick = onBack) {
             Icon(
-                SfIcons.ArrowBack,
+                KuroMusicIcons.ArrowBack,
                 contentDescription = stringResource(R.string.back),
                 tint = colors.label,
             )
@@ -1117,7 +1117,7 @@ private fun CustomSleepTimerPage(
         }
         Spacer(Modifier.height(16.dp))
         HorizontalDivider(thickness = 0.5.dp, color = palette.divider)
-        ActionRow(SfIcons.SleepTimer, stringResource(R.string.start_sleep_timer), accent = palette.accent) {
+        ActionRow(KuroMusicIcons.SleepTimer, stringResource(R.string.start_sleep_timer), accent = palette.accent) {
             onStart(minutes)
         }
     }
@@ -1161,7 +1161,7 @@ private fun SleepOption(
     // The tick leads, in the glyph column, as a menu's picker marks its choice.
     IosMenuRow(
         label = label,
-        icon = if (selected) SfIcons.Check else null,
+        icon = if (selected) KuroMusicIcons.Check else null,
         onClick = onClick,
         iconTint = accent,
     )

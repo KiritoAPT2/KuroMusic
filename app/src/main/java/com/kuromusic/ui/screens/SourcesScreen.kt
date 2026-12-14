@@ -1,6 +1,6 @@
 package com.kuromusic.ui.screens
 
-import com.kuromusic.ui.icons.SfIcons
+import com.kuromusic.ui.icons.KuroMusicIcons
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -391,7 +391,7 @@ fun SourcesScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    imageVector = SfIcons.Language,
+                    imageVector = KuroMusicIcons.Language,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(ICON_SIZE),
@@ -417,7 +417,7 @@ fun SourcesScreen(
         // so it takes no part in the ranking and gets its own group. The
         // editor is raised to the activity like every other alert.
         RemoteLibrarySection(
-            icon = SfIcons.Cloud,
+            icon = KuroMusicIcons.Cloud,
             title = stringResource(R.string.webdav),
             description = stringResource(R.string.webdav_description),
             subtitle = if (webdavUrl.isBlank()) {
@@ -442,7 +442,7 @@ fun SourcesScreen(
         // for the same reason: it holds the listener's own files instead of
         // answering for YouTube's, so it takes no part in the ranking above.
         RemoteLibrarySection(
-            icon = SfIcons.Storage,
+            icon = KuroMusicIcons.Storage,
             title = stringResource(R.string.smb),
             description = stringResource(R.string.smb_description),
             subtitle = if (smbHost.isBlank() || smbShare.isBlank()) {
@@ -474,7 +474,7 @@ fun SourcesScreen(
             footer = stringResource(R.string.upgrade_length_slack_footer),
         ) {
             SliderRow(
-                icon = SfIcons.Tune,
+                icon = KuroMusicIcons.Tune,
                 title = stringResource(R.string.upgrade_length_slack),
                 subtitle = stringResource(R.string.upgrade_length_slack_subtitle),
                 value = stringResource(R.string.seconds_short, upgradeLengthSlackSeconds),
@@ -525,7 +525,7 @@ private fun RemoteLibrarySection(
         if (configured) {
             RowDivider()
             SettingsRow(
-                icon = SfIcons.Dns,
+                icon = KuroMusicIcons.Dns,
                 title = if (testing) {
                     stringResource(R.string.testing)
                 } else {
@@ -554,7 +554,7 @@ private fun RemoteLibrarySection(
             )
             RowDivider()
             SettingsRow(
-                icon = SfIcons.DeleteSweep,
+                icon = KuroMusicIcons.DeleteSweep,
                 title = disconnectTitle,
                 onClick = {
                     onDisconnect()
@@ -647,7 +647,7 @@ private fun ReorderableAddons(
             ) {
                 row(index + 1, config) {
                     Icon(
-                        imageVector = SfIcons.DragHandle,
+                        imageVector = KuroMusicIcons.DragHandle,
                         contentDescription = stringResource(R.string.drag_to_reorder),
                         tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
                         modifier = Modifier
@@ -771,7 +771,7 @@ private fun AddSourceRow(onClick: () -> Unit) {
         // the plus reads as belonging to the same column the list is indexed by.
         Spacer(Modifier.width(24.dp))
         Icon(
-            imageVector = SfIcons.Add,
+            imageVector = KuroMusicIcons.Add,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(ICON_SIZE),
@@ -847,7 +847,7 @@ private fun BluetoothCodecPermissionRow() {
     ) {
         Spacer(Modifier.width(24.dp))
         Icon(
-            imageVector = SfIcons.Bluetooth,
+            imageVector = KuroMusicIcons.Bluetooth,
             contentDescription = null,
             tint = if (denied) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(ICON_SIZE),
@@ -920,7 +920,7 @@ private fun SourceLogo(
         SourceKind.ADDON,
         SourceKind.CUSTOM_MODULE,
         SourceKind.MODULE -> Icon(
-            imageVector = SfIcons.Extension,
+            imageVector = KuroMusicIcons.Extension,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier
@@ -982,7 +982,7 @@ private fun MonochromeModuleDetailView(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Icon(
-                imageVector = SfIcons.ChevronRight,
+                imageVector = KuroMusicIcons.ChevronRight,
                 contentDescription = "Volver",
                 modifier = Modifier
                     .size(18.dp)
@@ -1315,7 +1315,7 @@ private fun SourceRow(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        imageVector = SfIcons.Tune,
+                        imageVector = KuroMusicIcons.Tune,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(14.dp),
@@ -1331,7 +1331,7 @@ private fun SourceRow(
                     )
                     Spacer(Modifier.width(2.dp))
                     Icon(
-                        imageVector = SfIcons.ChevronRight,
+                        imageVector = KuroMusicIcons.ChevronRight,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(10.dp),
@@ -1389,9 +1389,9 @@ private fun SourceRow(
                 ) {
                     Icon(
                         imageVector = if (config.allowDownloads) {
-                            SfIcons.Download
+                            KuroMusicIcons.Download
                         } else {
-                            SfIcons.FileDownloadOff
+                            KuroMusicIcons.FileDownloadOff
                         },
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -23,7 +23,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Settings
-import com.kuromusic.ui.icons.SfIcons
+import com.kuromusic.ui.icons.KuroMusicIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -300,7 +300,7 @@ private fun ProfileRow(
             )
         } else {
             Icon(
-                SfIcons.AccountPlaceholder,
+                KuroMusicIcons.AccountPlaceholder,
                 contentDescription = null,
                 modifier = Modifier.size(38.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,

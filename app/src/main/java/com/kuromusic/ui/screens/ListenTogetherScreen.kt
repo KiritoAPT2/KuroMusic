@@ -1,6 +1,6 @@
 package com.kuromusic.ui.screens
 
-import com.kuromusic.ui.icons.SfIcons
+import com.kuromusic.ui.icons.KuroMusicIcons
 import android.content.Intent
 import android.text.format.DateFormat
 import android.widget.Toast
@@ -481,7 +481,7 @@ fun ListenTogetherScreen(
         if (!signedIn) {
             SettingsGroup(footer = stringResource(R.string.listen_together_sign_in_footer), topSpacing = 0.dp) {
                 SettingsRow(
-                    icon = SfIcons.Login,
+                    icon = KuroMusicIcons.Login,
                     title = stringResource(R.string.sign_in),
                     subtitle = stringResource(R.string.not_signed_in),
                     onClick = onSignIn,
@@ -552,7 +552,7 @@ fun ListenTogetherScreen(
             footer = stringResource(R.string.listen_together_custom_server_footer),
         ) {
             SettingsRow(
-                icon = SfIcons.Dns,
+                icon = KuroMusicIcons.Dns,
                 title = stringResource(R.string.listen_together_custom_server),
                 subtitleContent = {
                     Text(
@@ -603,9 +603,9 @@ private fun ServerHealthRow(
     SettingsGroup {
         SettingsRow(
             icon = when (status.health) {
-                ListenTogether.Health.ONLINE -> SfIcons.CloudDone
-                ListenTogether.Health.OFFLINE -> SfIcons.CloudOff
-                else -> SfIcons.Cloud
+                ListenTogether.Health.ONLINE -> KuroMusicIcons.CloudDone
+                ListenTogether.Health.OFFLINE -> KuroMusicIcons.CloudOff
+                else -> KuroMusicIcons.Cloud
             },
             title = stringResource(R.string.listen_together_server),
             subtitle = when (status.health) {
@@ -646,17 +646,17 @@ private fun ServerConnectionLine(connection: ServerConnectionState) {
             stringResource(R.string.listen_together_server_checking),
         )
         is ServerConnectionState.CustomOnline -> Triple(
-            SfIcons.CloudDone,
+            KuroMusicIcons.CloudDone,
             MaterialTheme.colorScheme.primary,
             stringResource(R.string.listen_together_status_custom_online, connection.latencyMs),
         )
         is ServerConnectionState.CustomFallback -> Triple(
-            SfIcons.CloudOff,
+            KuroMusicIcons.CloudOff,
             MaterialTheme.colorScheme.error,
             stringResource(R.string.listen_together_status_custom_fallback, connection.latencyMs),
         )
         ServerConnectionState.Offline -> Triple(
-            SfIcons.CloudOff,
+            KuroMusicIcons.CloudOff,
             MaterialTheme.colorScheme.error,
             stringResource(R.string.listen_together_status_all_offline),
         )
@@ -859,13 +859,13 @@ private fun InAParty(
         )
         RowDivider()
         SettingsRow(
-            icon = SfIcons.ContentCopy,
+            icon = KuroMusicIcons.ContentCopy,
             title = stringResource(R.string.copy_code),
             onClick = onCopy,
         )
         RowDivider()
         SettingsRow(
-            icon = SfIcons.Share,
+            icon = KuroMusicIcons.Share,
             title = stringResource(R.string.share),
             onClick = onShare,
         )
@@ -900,7 +900,7 @@ private fun InAParty(
             }
             RowDivider()
             SettingsRow(
-                icon = SfIcons.Lock,
+                icon = KuroMusicIcons.Lock,
                 title = stringResource(R.string.listen_together_host_only),
                 subtitle = stringResource(R.string.listen_together_host_only_subtitle),
                 trailing = {
@@ -921,7 +921,7 @@ private fun InAParty(
 
     SettingsGroup {
         SettingsRow(
-            icon = SfIcons.Logout,
+            icon = KuroMusicIcons.Logout,
             title = stringResource(R.string.listen_together_leave),
             subtitle = stringResource(R.string.listen_together_leave_subtitle),
             onClick = onLeave,
@@ -958,7 +958,7 @@ private fun NowPlayingInTheParty(state: ListenTogether.State) {
 
     SettingsGroup(header = stringResource(R.string.listen_together_now_playing)) {
         SettingsRow(
-            icon = SfIcons.MusicNote,
+            icon = KuroMusicIcons.MusicNote,
             title = track?.title?.takeIf { it.isNotBlank() } ?: nothingPlaying,
             subtitle = if (track == null) {
                 connection
@@ -1009,7 +1009,7 @@ private fun PartyAvatar(url: String?, size: Dp = ICON_SIZE) {
         )
     } else {
         Icon(
-            SfIcons.Person,
+            KuroMusicIcons.Person,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.size(size),

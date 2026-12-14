@@ -1,6 +1,6 @@
 package com.kuromusic.ui.screens
 
-import com.kuromusic.ui.icons.SfIcons
+import com.kuromusic.ui.icons.KuroMusicIcons
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -61,7 +61,7 @@ internal fun WearOsSettingsRow(onClick: () -> Unit) {
     LaunchedEffect(Unit) { WatchInstaller.refresh(context) }
     val list = watches.orEmpty()
     SettingsRow(
-        icon = SfIcons.Watch,
+        icon = KuroMusicIcons.Watch,
         title = stringResource(R.string.wear_os_section),
         value = when {
             watches == null -> null
@@ -116,11 +116,11 @@ fun WearOsScreen(contentPadding: PaddingValues, modifier: Modifier = Modifier) {
             val list = watches
             when {
                 list == null -> SettingsRow(
-                    icon = SfIcons.Watch,
+                    icon = KuroMusicIcons.Watch,
                     title = stringResource(R.string.wear_os_looking),
                 )
                 list.isEmpty() -> SettingsRow(
-                    icon = SfIcons.Watch,
+                    icon = KuroMusicIcons.Watch,
                     title = stringResource(R.string.wear_os_no_watch),
                     subtitle = stringResource(R.string.wear_os_no_watch_subtitle),
                 )
@@ -168,7 +168,7 @@ private fun WatchRow(
         }
     }
     SettingsRow(
-        icon = SfIcons.Watch,
+        icon = KuroMusicIcons.Watch,
         title = watch.name,
         subtitle = subtitle,
         trailing = {
@@ -180,7 +180,7 @@ private fun WatchRow(
                 watch.status == WatchAppStatus.UPDATE_AVAILABLE || watch.status == WatchAppStatus.UNKNOWN ->
                     ActionPill(stringResource(R.string.wear_os_update), onUpdate)
                 else -> Icon(
-                    SfIcons.Check,
+                    KuroMusicIcons.Check,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
@@ -309,7 +309,7 @@ private fun StatusLine(state: WatchPairingState) {
             Spacer(Modifier.width(10.dp))
         } else if (state is WatchPairingState.Found || state is WatchPairingState.Installed) {
             Icon(
-                SfIcons.Check,
+                KuroMusicIcons.Check,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.size(18.dp),

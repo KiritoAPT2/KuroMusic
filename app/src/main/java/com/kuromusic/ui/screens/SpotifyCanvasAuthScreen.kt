@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import com.kuromusic.ui.icons.SfIcons
+import com.kuromusic.ui.icons.KuroMusicIcons
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -56,7 +56,7 @@ fun SpotifyCanvasAuthScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateUp) {
                         Icon(
-                            SfIcons.ArrowBack,
+                            KuroMusicIcons.ArrowBack,
                             contentDescription = stringResource(R.string.back),
                         )
                     }
@@ -80,7 +80,7 @@ fun SpotifyCanvasAuthScreen(
             )
 
             SpotifyCanvasSettingToggle(
-                icon = SfIcons.MotionPhotosOff,
+                icon = KuroMusicIcons.MotionPhotosOff,
                 title = stringResource(R.string.disable_spotify_canvas),
                 subtitle = stringResource(R.string.disable_spotify_canvas_subtitle),
                 checked = disableSpotify,
@@ -88,7 +88,7 @@ fun SpotifyCanvasAuthScreen(
             )
 
             SpotifyCanvasSettingToggle(
-                icon = SfIcons.Clock,
+                icon = KuroMusicIcons.Clock,
                 title = stringResource(R.string.spotify_canvas_auto_hide),
                 subtitle = stringResource(R.string.spotify_canvas_auto_hide_subtitle),
                 checked = autoHidePlayer,
@@ -97,7 +97,7 @@ fun SpotifyCanvasAuthScreen(
             )
 
             SpotifyCanvasSettingToggle(
-                icon = SfIcons.StarFill,
+                icon = KuroMusicIcons.StarFill,
                 title = stringResource(R.string.prioritize_spotify_canvas),
                 subtitle = stringResource(R.string.prioritize_spotify_canvas_subtitle),
                 checked = prioritizeSpotify,

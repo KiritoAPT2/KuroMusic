@@ -22,7 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kuromusic.R
 import com.kuromusic.data.backup.DriveBackup
 import com.kuromusic.data.backup.RemoteDevice
-import com.kuromusic.ui.icons.SfIcons
+import com.kuromusic.ui.icons.KuroMusicIcons
 import kotlinx.coroutines.launch
 
 /**
@@ -64,7 +64,7 @@ fun DriveDevicesScreen(
         if (settings.needsDevice) {
             SettingsGroup(topSpacing = 0.dp, footer = stringResource(R.string.drive_new_device_footer)) {
                 SettingsRow(
-                    icon = SfIcons.CloudUpload,
+                    icon = KuroMusicIcons.CloudUpload,
                     title = stringResource(R.string.drive_new_device),
                     subtitle = DriveBackup.deviceName(),
                     onClick = {
@@ -81,24 +81,24 @@ fun DriveDevicesScreen(
         ) {
             when (val d = devices) {
                 DriveBackup.Devices.Unknown, DriveBackup.Devices.Checking -> SettingsRow(
-                    icon = SfIcons.Cloud,
+                    icon = KuroMusicIcons.Cloud,
                     title = stringResource(R.string.drive_devices_checking),
                     trailing = { CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp) },
                 )
                 is DriveBackup.Devices.Failed -> SettingsRow(
-                    icon = SfIcons.ErrorOutline,
+                    icon = KuroMusicIcons.ErrorOutline,
                     title = stringResource(R.string.drive_devices_failed, d.message),
                     onClick = { scope.launch { DriveBackup.refreshDevices(context) } },
                 )
                 is DriveBackup.Devices.Loaded -> {
                     val others = d.list.filter { it.deviceId != settings.identity.deviceId }
                     if (others.isEmpty()) {
-                        SettingsRow(icon = SfIcons.Cloud, title = stringResource(R.string.drive_devices_none_other))
+                        SettingsRow(icon = KuroMusicIcons.Cloud, title = stringResource(R.string.drive_devices_none_other))
                     } else {
                         others.forEachIndexed { index, device ->
                             if (index > 0) RowDivider()
                             SettingsRow(
-                                icon = SfIcons.Phone,
+                                icon = KuroMusicIcons.Phone,
                                 title = device.name,
                                 subtitle = describe(device),
                                 value = stringResource(R.string.drive_restore_action),

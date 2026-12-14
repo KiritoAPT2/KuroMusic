@@ -29,7 +29,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import com.kuromusic.ui.icons.SfIcons
+import com.kuromusic.ui.icons.KuroMusicIcons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
@@ -178,7 +178,7 @@ fun PlaylistPickerSheet(
                 )
             } else {
                 SheetTopBar(
-                    leadingIcon = SfIcons.Close,
+                    leadingIcon = KuroMusicIcons.Close,
                     leadingDescription = stringResource(R.string.close),
                     onLeading = { closeAfter {} },
                     confirmDescription = if (selected.isEmpty()) {
@@ -349,7 +349,7 @@ private fun SheetTopBar(
         title()
         IconButton(onClick = onConfirm, enabled = confirmEnabled) {
             Icon(
-                SfIcons.Check,
+                KuroMusicIcons.Check,
                 contentDescription = confirmDescription,
                 tint = if (confirmEnabled) {
                     MaterialTheme.colorScheme.primary
@@ -437,7 +437,7 @@ private fun NewPlaylistForm(
 
     Column(Modifier.fillMaxWidth()) {
         SheetTopBar(
-            leadingIcon = if (onBack != null) SfIcons.ArrowBack else SfIcons.Close,
+            leadingIcon = if (onBack != null) KuroMusicIcons.ArrowBack else KuroMusicIcons.Close,
             leadingDescription = stringResource(if (onBack != null) R.string.back else R.string.close),
             onLeading = {
                 focusManager.clearFocus()
@@ -578,7 +578,7 @@ internal fun RenamePlaylistForm(
         ) {
             IconButton(onClick = onBack) {
                 Icon(
-                    SfIcons.ArrowBack,
+                    KuroMusicIcons.ArrowBack,
                     contentDescription = stringResource(R.string.back),
                     tint = MaterialTheme.colorScheme.onBackground,
                 )

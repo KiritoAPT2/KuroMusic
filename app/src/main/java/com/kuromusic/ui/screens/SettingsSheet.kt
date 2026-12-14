@@ -1,6 +1,6 @@
 package com.kuromusic.ui.screens
 
-import com.kuromusic.ui.icons.SfIcons
+import com.kuromusic.ui.icons.KuroMusicIcons
 import com.kuromusic.wear.WatchInstaller
 import android.content.Context
 import androidx.annotation.StringRes
@@ -532,7 +532,7 @@ fun SettingsScreen(
                 row(accountTitle, "scrobbling", "last.fm", "listenbrainz") {
                     val avatarUrl = account?.thumbnailUrl?.takeIf { signedIn }
                     SettingsRow(
-                        icon = SfIcons.Person,
+                        icon = KuroMusicIcons.Person,
                         iconContent = avatarUrl?.let { url ->
                             {
                                 AsyncImage(
@@ -555,7 +555,7 @@ fun SettingsScreen(
                 val listenTogetherTitle = stringResource(R.string.listen_together)
                 row(listenTogetherTitle, "jam", "party", "sync", "friends") {
                     SettingsRow(
-                        icon = SfIcons.Groups,
+                        icon = KuroMusicIcons.Groups,
                         title = listenTogetherTitle,
                         subtitle = party.code?.let {
                             stringResource(R.string.listen_together_in_party, it)
@@ -595,7 +595,7 @@ fun SettingsScreen(
             val sourceSubtitle = stringResource(R.string.sources_subtitle)
             row(sourceTitle, sourceSubtitle, "addon", "lossless") {
                 SettingsRow(
-                    icon = SfIcons.Extension,
+                    icon = KuroMusicIcons.Extension,
                     title = sourceTitle,
                     subtitle = sourceSubtitle,
                     onClick = onSources,
@@ -614,7 +614,7 @@ fun SettingsScreen(
             val onWifiTitle = stringResource(R.string.on_wifi)
             row(onWifiTitle, "wi-fi", "streaming quality") {
                 SettingsRow(
-                    icon = SfIcons.Wifi,
+                    icon = KuroMusicIcons.Wifi,
                     title = onWifiTitle,
                     badge = stringResource(R.string.in_use).takeIf { metered == false },
                     value = wifiQuality.localizedLabel(),
@@ -624,7 +624,7 @@ fun SettingsScreen(
             val onMobileDataTitle = stringResource(R.string.on_mobile_data)
             row(onMobileDataTitle, "cellular", "streaming quality") {
                 SettingsRow(
-                    icon = SfIcons.SignalCellularAlt,
+                    icon = KuroMusicIcons.SignalCellularAlt,
                     title = onMobileDataTitle,
                     badge = stringResource(R.string.in_use).takeIf { metered == true },
                     value = cellularQuality.localizedLabel(),
@@ -667,7 +667,7 @@ fun SettingsScreen(
             val downloadQualityTitle = stringResource(R.string.download_quality)
             row(downloadQualityTitle, "offline", "lossless") {
                 SettingsRow(
-                    icon = SfIcons.Download,
+                    icon = KuroMusicIcons.Download,
                     title = downloadQualityTitle,
                     subtitle = stringResource(R.string.download_quality_subtitle, downloadQuality.perTrack),
                     value = downloadQuality.localizedLabel(),
@@ -811,7 +811,7 @@ fun SettingsScreen(
             val outputPrecisionTitle = stringResource(R.string.output_precision)
             row(outputPrecisionTitle, "pcm", "bit depth", "sample rate", "dac") {
                 SettingsRow(
-                    icon = SfIcons.GraphicEq,
+                    icon = KuroMusicIcons.GraphicEq,
                     title = outputPrecisionTitle,
                     subtitle = buildString {
                         append(outputStatus.sink)
@@ -845,7 +845,7 @@ fun SettingsScreen(
                 // go under the title rather than beside it, where they left
                 // the title and status no room.
                 SettingsRow(
-                    icon = SfIcons.Usb,
+                    icon = KuroMusicIcons.Usb,
                     title = bitPerfectTitle,
                     subtitleContent = {
                         Column {
@@ -873,7 +873,7 @@ fun SettingsScreen(
                 val dacVolumeTitle = stringResource(R.string.dac_volume)
                 row(dacVolumeTitle, "volume", "usb", "dac", divided = false) {
                     SliderRow(
-                        icon = SfIcons.VolumeUp,
+                        icon = KuroMusicIcons.VolumeUp,
                         title = dacVolumeTitle,
                         subtitle = stringResource(R.string.dac_volume_subtitle),
                         value = "%.1f dB".format(volume.currentDb),
@@ -912,7 +912,7 @@ fun SettingsScreen(
             row(loudnessTitle, "loudness", "volume", "normalize", "replaygain", "lufs") {
                 BypassedByBitPerfect(bitPerfectReady) {
                     SettingsRow(
-                        icon = SfIcons.VolumeUp,
+                        icon = KuroMusicIcons.VolumeUp,
                         title = loudnessTitle,
                         subtitle = stringResource(R.string.loudness_normalization_subtitle),
                         trailing = {
@@ -943,7 +943,7 @@ fun SettingsScreen(
                 row(crossfadeTitle, "fade", "gapless") {
                     BypassedByBitPerfect(bitPerfectReady) {
                         SliderRow(
-                            icon = SfIcons.Waves,
+                            icon = KuroMusicIcons.Waves,
                             title = crossfadeTitle,
                             subtitle = stringResource(R.string.crossfade_subtitle),
                             value = if (crossfade == 0) stringResource(R.string.off) else "${crossfade}s",
@@ -964,7 +964,7 @@ fun SettingsScreen(
             ) {
                 BypassedByBitPerfect(bitPerfectReady) {
                     SettingsRow(
-                        icon = SfIcons.AutoAwesome,
+                        icon = KuroMusicIcons.AutoAwesome,
                         title = automixTitle,
                         subtitle = stringResource(
                             if (smartFade) R.string.automix_enabled_subtitle else R.string.automix_disabled_subtitle,
@@ -1008,7 +1008,7 @@ fun SettingsScreen(
                 val modelMb = (AutomixModels.totalBytes / 1_000_000).toInt()
                 when (val model = automixModels) {
                     is AutomixModels.State.Downloading -> SettingsRow(
-                        icon = SfIcons.Download,
+                        icon = KuroMusicIcons.Download,
                         title = automixModelTitle,
                         subtitle = stringResource(
                             R.string.automix_models_downloading,
@@ -1019,7 +1019,7 @@ fun SettingsScreen(
                     // The action sits under the description rather than on the
                     // right, where it squeezed the title and the text.
                     AutomixModels.State.Failed -> SettingsRow(
-                        icon = SfIcons.Download,
+                        icon = KuroMusicIcons.Download,
                         title = automixModelTitle,
                         subtitleContent = {
                             SubtitleWithAction(
@@ -1031,7 +1031,7 @@ fun SettingsScreen(
                         trailing = {},
                     )
                     AutomixModels.State.Ready -> SettingsRow(
-                        icon = SfIcons.Downloaded,
+                        icon = KuroMusicIcons.Downloaded,
                         title = automixModelTitle,
                         subtitleContent = {
                             SubtitleWithAction(
@@ -1044,7 +1044,7 @@ fun SettingsScreen(
                         trailing = {},
                     )
                     AutomixModels.State.Missing -> SettingsRow(
-                        icon = SfIcons.Download,
+                        icon = KuroMusicIcons.Download,
                         title = automixModelTitle,
                         subtitleContent = {
                             SubtitleWithAction(
@@ -1061,7 +1061,7 @@ fun SettingsScreen(
             row(automixPerformanceTitle, "cpu", "battery") {
                 BypassedByBitPerfect(bitPerfectReady) {
                     SettingsRow(
-                        icon = SfIcons.Tune,
+                        icon = KuroMusicIcons.Tune,
                         title = automixPerformanceTitle,
                         subtitle = stringResource(R.string.automix_performance_subtitle),
                         value = automixPerformance.localizedLabel(),
@@ -1073,7 +1073,7 @@ fun SettingsScreen(
             row(skipSilenceTitle, "silence") {
                 BypassedByBitPerfect(bitPerfectReady) {
                     SettingsRow(
-                        icon = SfIcons.VolumeOff,
+                        icon = KuroMusicIcons.VolumeOff,
                         title = skipSilenceTitle,
                         // Silence skipping is Media3's own processor, and
                         // `DefaultAudioSink.configure` appends that processor list
@@ -1100,7 +1100,7 @@ fun SettingsScreen(
             val sleepTimerFadeOutTitle = stringResource(R.string.sleep_timer_fade_out)
             row(sleepTimerFadeOutTitle, "sleep", "timer", "fade") {
                 SettingsRow(
-                    icon = SfIcons.SleepTimer,
+                    icon = KuroMusicIcons.SleepTimer,
                     title = sleepTimerFadeOutTitle,
                     subtitle = stringResource(R.string.sleep_timer_fade_out_subtitle),
                     trailing = {
@@ -1116,7 +1116,7 @@ fun SettingsScreen(
             row(spatialAudioTitle, "surround", "3d") {
                 BypassedByBitPerfect(bitPerfectReady) {
                     SettingsRow(
-                        icon = SfIcons.SurroundSound,
+                        icon = KuroMusicIcons.SurroundSound,
                         title = spatialAudioTitle,
                         // Widening a JOC stream would fight the object-based mix
                         // Dolby has already spatialized, so the service holds this
@@ -1149,7 +1149,7 @@ fun SettingsScreen(
             row(equalizerTitle, "eq", "bass", "treble") {
                 BypassedByBitPerfect(bitPerfectReady) {
                     SettingsRow(
-                        icon = SfIcons.Tune,
+                        icon = KuroMusicIcons.Tune,
                         title = equalizerTitle,
                         subtitle = stringResource(R.string.equalizer_subtitle),
                         onClick = onEqualizer,
@@ -1204,7 +1204,7 @@ fun SettingsScreen(
             val preferMusicOnlyTitle = stringResource(R.string.prefer_music_only)
             row(preferMusicOnlyTitle, "video", "audio", "music video", "convert", "song") {
                 SettingsRow(
-                    icon = SfIcons.Video,
+                    icon = KuroMusicIcons.Video,
                     title = preferMusicOnlyTitle,
                     subtitle = stringResource(R.string.prefer_music_only_subtitle),
                     trailing = {
@@ -1219,7 +1219,7 @@ fun SettingsScreen(
             val hideRecentsTitle = stringResource(R.string.hide_recents)
             row(hideRecentsTitle, "recents", "recent", "history", "feed", "home") {
                 SettingsRow(
-                    icon = SfIcons.VisibilityOff,
+                    icon = KuroMusicIcons.VisibilityOff,
                     title = hideRecentsTitle,
                     trailing = {
                         IosSwitch(
@@ -1233,7 +1233,7 @@ fun SettingsScreen(
             val hideHomeVideosTitle = stringResource(R.string.hide_home_videos)
             row(hideHomeVideosTitle, "video", "music video", "feed", "home") {
                 SettingsRow(
-                    icon = SfIcons.VisibilityOff,
+                    icon = KuroMusicIcons.VisibilityOff,
                     title = hideHomeVideosTitle,
                     subtitle = stringResource(R.string.hide_home_videos_subtitle),
                     trailing = {
@@ -1248,7 +1248,7 @@ fun SettingsScreen(
             val hideTopPicksTitle = stringResource(R.string.hide_top_picks)
             row(hideTopPicksTitle, "top picks", "recommendations", "feed", "home") {
                 SettingsRow(
-                    icon = SfIcons.AutoAwesome,
+                    icon = KuroMusicIcons.AutoAwesome,
                     title = hideTopPicksTitle,
                     trailing = {
                         IosSwitch(
@@ -1262,7 +1262,7 @@ fun SettingsScreen(
             val hideHomeMoodsTitle = stringResource(R.string.hide_home_moods)
             row(hideHomeMoodsTitle, "mood", "moods", "find your mood", "feed", "home") {
                 SettingsRow(
-                    icon = SfIcons.Star,
+                    icon = KuroMusicIcons.Star,
                     title = hideHomeMoodsTitle,
                     trailing = {
                         IosSwitch(
@@ -1276,7 +1276,7 @@ fun SettingsScreen(
             val squareVideoThumbnailsTitle = stringResource(R.string.square_video_thumbnails)
             row(squareVideoThumbnailsTitle, "video", "thumbnail", "cover", "artwork", "player") {
                 SettingsRow(
-                    icon = SfIcons.Apps,
+                    icon = KuroMusicIcons.Apps,
                     title = squareVideoThumbnailsTitle,
                     subtitle = stringResource(R.string.square_video_thumbnails_subtitle),
                     trailing = {
@@ -1372,7 +1372,7 @@ fun SettingsScreen(
             val fontTitle = stringResource(R.string.font)
             row(fontTitle, "typeface", "sf pro", "legacy", "fuente", "ttf", "otf") {
                 SettingsRow(
-                    icon = SfIcons.Font,
+                    icon = KuroMusicIcons.Font,
                     title = fontTitle,
                     subtitle = appFont.description(),
                     value = appFont.localizedLabel(),
@@ -1396,7 +1396,7 @@ fun SettingsScreen(
             val songMenuTitle = stringResource(R.string.kuro_song_menu_style)
             row(songMenuTitle, "grid", "cuadricula", "lista", "menu", "cancion") {
                 SettingsRow(
-                    icon = SfIcons.Apps,
+                    icon = KuroMusicIcons.Apps,
                     title = songMenuTitle,
                     subtitle = songMenuStyle.localizedDescription(),
                     value = songMenuStyle.localizedLabel(),
@@ -1407,7 +1407,7 @@ fun SettingsScreen(
             val fastScrollbarTitle = stringResource(R.string.kuro_fast_scrollbar)
             row(fastScrollbarTitle, "scroll", "rapida", "playlist", "biblioteca", "barra") {
                 SettingsRow(
-                    icon = SfIcons.PlaylistPlay,
+                    icon = KuroMusicIcons.PlaylistPlay,
                     title = fastScrollbarTitle,
                     subtitle = stringResource(R.string.kuro_fast_scrollbar_sub),
                     trailing = {
@@ -1446,7 +1446,7 @@ fun SettingsScreen(
             val playerControlsStyle by AppSettings.playerControlsStyle.collectAsStateWithLifecycle()
             row("Botones del reproductor", "pausa", "play", "controles", "iconos", "reproductor") {
                 SettingsRow(
-                    icon = SfIcons.PlayCircle,
+                    icon = KuroMusicIcons.PlayCircle,
                     title = stringResource(R.string.kuro_player_controls_style),
                     subtitle = playerControlsStyle.description,
                     value = playerControlsStyle.label,
@@ -1456,7 +1456,7 @@ fun SettingsScreen(
             val playerThemeTitle = stringResource(R.string.player_theme)
             row(playerThemeTitle, "background", "player", "mesh", "gradient", "legacy", "simple", "blur", "oled") {
                 SettingsRow(
-                    icon = SfIcons.Gradient,
+                    icon = KuroMusicIcons.Gradient,
                     title = playerThemeTitle,
                     subtitle = playerTheme.description(),
                     value = playerTheme.localizedLabel(),
@@ -1468,7 +1468,7 @@ fun SettingsScreen(
             val coverRadiusDp by AppSettings.coverCornerRadiusDp.collectAsStateWithLifecycle()
             row(playerCoverTitle, "caratula", "vinilo", "cover", "borde", "reproductor") {
                 SettingsRow(
-                    icon = SfIcons.Album,
+                    icon = KuroMusicIcons.Album,
                     title = playerCoverTitle,
                     subtitle = playerCoverStyle.localizedDescription(),
                     value = playerCoverStyle.localizedLabel(),
@@ -1506,7 +1506,7 @@ fun SettingsScreen(
                 val fullScreenCoverArtTitle = stringResource(R.string.full_screen_cover_art)
                 row(fullScreenCoverArtTitle, "artwork", "player") {
                     SettingsRow(
-                        icon = SfIcons.Fullscreen,
+                        icon = KuroMusicIcons.Fullscreen,
                         title = fullScreenCoverArtTitle,
                         subtitle = stringResource(R.string.full_screen_cover_art_subtitle),
                         trailing = {
@@ -1522,7 +1522,7 @@ fun SettingsScreen(
             val showTotalDurationTitle = stringResource(R.string.show_total_duration)
             row(showTotalDurationTitle, "seek bar", "remaining time", "duration", "song length") {
                 SettingsRow(
-                    icon = SfIcons.Clock,
+                    icon = KuroMusicIcons.Clock,
                     title = showTotalDurationTitle,
                     subtitle = stringResource(R.string.show_total_duration_subtitle),
                     trailing = {
@@ -1559,7 +1559,7 @@ fun SettingsScreen(
             // the switch that brings the Spotify row back rather than nothing.
             row(animatedCoverArtTitle, "canvas", "video", "spotify") {
                 SettingsRow(
-                    icon = SfIcons.Animation,
+                    icon = KuroMusicIcons.Animation,
                     title = animatedCoverArtTitle,
                     subtitle = stringResource(R.string.animated_cover_art_subtitle),
                     trailing = {
@@ -1609,7 +1609,7 @@ fun SettingsScreen(
             val artistSignaturesTitle = stringResource(R.string.artist_signatures)
             row(artistSignaturesTitle, "signature", "artist", "logo") {
                 SettingsRow(
-                    icon = SfIcons.Draw,
+                    icon = KuroMusicIcons.Draw,
                     title = artistSignaturesTitle,
                     subtitle = stringResource(R.string.artist_signatures_subtitle),
                     trailing = {
@@ -1648,7 +1648,7 @@ fun SettingsScreen(
             val fullScreenDetailCoverTitle = stringResource(R.string.full_screen_detail_cover)
             row(fullScreenDetailCoverTitle, "artwork", "album", "playlist", "cover") {
                 SettingsRow(
-                    icon = SfIcons.Fullscreen,
+                    icon = KuroMusicIcons.Fullscreen,
                     title = fullScreenDetailCoverTitle,
                     subtitle = stringResource(R.string.full_screen_detail_cover_subtitle),
                     trailing = {
@@ -1667,7 +1667,7 @@ fun SettingsScreen(
             val lyricsNotifTitle = stringResource(R.string.kuro_lyrics_in_notification)
             row(lyricsNotifTitle, "lyrics", "notification", "letras", "notificacion") {
                 SettingsRow(
-                    icon = SfIcons.MusicNote,
+                    icon = KuroMusicIcons.MusicNote,
                     title = lyricsNotifTitle,
                     subtitle = stringResource(R.string.kuro_lyrics_in_notification_sub),
                     trailing = {
@@ -1692,7 +1692,7 @@ fun SettingsScreen(
             val hideLyricsTitle = stringResource(R.string.hide_lyrics_preview)
             row(hideLyricsTitle, "lyrics", "hide", "synced", "translation", "lrclib", "musixmatch") {
                 SettingsRow(
-                    icon = SfIcons.VisibilityOff,
+                    icon = KuroMusicIcons.VisibilityOff,
                     title = hideLyricsTitle,
                     subtitle = stringResource(R.string.hide_lyrics_preview_subtitle),
                     trailing = {
@@ -1711,7 +1711,7 @@ fun SettingsScreen(
                 val lyricsBlurTitle = stringResource(R.string.blur_unfocused_lyrics)
                 row(lyricsBlurTitle, "lyrics", "blur") {
                     SettingsRow(
-                        icon = SfIcons.BlurOn,
+                        icon = KuroMusicIcons.BlurOn,
                         title = lyricsBlurTitle,
                         subtitle = stringResource(R.string.blur_unfocused_lyrics_subtitle),
                         trailing = {
@@ -1726,7 +1726,7 @@ fun SettingsScreen(
                 val lyricsHighBloomTitle = stringResource(R.string.lyrics_high_bloom)
                 row(lyricsHighBloomTitle, "lyrics", "bloom") {
                     SettingsRow(
-                        icon = SfIcons.BlurOn,
+                        icon = KuroMusicIcons.BlurOn,
                         title = lyricsHighBloomTitle,
                         subtitle = stringResource(R.string.lyrics_high_bloom_subtitle),
                         trailing = {
@@ -1741,7 +1741,7 @@ fun SettingsScreen(
                 val lyricsSoftLightTitle = stringResource(R.string.lyrics_tinted)
                 row(lyricsSoftLightTitle, "lyrics", "tint", "softlight") {
                     SettingsRow(
-                        icon = SfIcons.Gradient,
+                        icon = KuroMusicIcons.Gradient,
                         title = lyricsSoftLightTitle,
                         subtitle = stringResource(R.string.lyrics_tinted_subtitle),
                         trailing = {
@@ -1755,7 +1755,7 @@ fun SettingsScreen(
                 }
                 row("lyrics", "size", "text size", "font") {
                     SliderRow(
-                        icon = SfIcons.Font,
+                        icon = KuroMusicIcons.Font,
                         title = stringResource(R.string.lyrics_text_size),
                         value = "${(lyricsTextScale * 100).roundToInt()}%",
                         sliderValue = lyricsTextScale,
@@ -1766,7 +1766,7 @@ fun SettingsScreen(
                 }
                 row("lyrics", "spacing", "line spacing", "interlineado") {
                     SliderRow(
-                        icon = SfIcons.DragHandle,
+                        icon = KuroMusicIcons.DragHandle,
                         title = stringResource(R.string.lyrics_line_spacing),
                         value = "${(lyricsLineSpacing * 100).roundToInt()}%",
                         sliderValue = lyricsLineSpacing,
@@ -1778,7 +1778,7 @@ fun SettingsScreen(
                 val lyricsPositionTitle = stringResource(R.string.lyrics_position)
                 row(lyricsPositionTitle, "lyrics", "alignment", "position") {
                     SettingsRow(
-                        icon = SfIcons.Notes,
+                        icon = KuroMusicIcons.Notes,
                         title = lyricsPositionTitle,
                     )
                     SegmentedControl(
@@ -1795,7 +1795,7 @@ fun SettingsScreen(
                 val lyricsMotionTitle = stringResource(R.string.lyrics_motion)
                 row(lyricsMotionTitle, "lyrics", "motion", "animation") {
                     SettingsRow(
-                        icon = SfIcons.Animation,
+                        icon = KuroMusicIcons.Animation,
                         title = lyricsMotionTitle,
                     )
                     SegmentedControl(
@@ -1811,7 +1811,7 @@ fun SettingsScreen(
                 val lyricsSourcesTitle = stringResource(R.string.lyrics_sources)
                 row(lyricsSourcesTitle, "lyrics", "lrclib", "musixmatch") {
                     SettingsRow(
-                        icon = SfIcons.Language,
+                        icon = KuroMusicIcons.Language,
                         title = lyricsSourcesTitle,
                         subtitle = lyricsSources
                             .sortedBy { it.ordinal }
@@ -1824,7 +1824,7 @@ fun SettingsScreen(
                 val translationLanguageTitle = stringResource(R.string.translation_language)
                 row(translationLanguageTitle, "lyrics", "translate") {
                     SettingsRow(
-                        icon = SfIcons.Translate,
+                        icon = KuroMusicIcons.Translate,
                         title = translationLanguageTitle,
                         subtitle = if (translationLanguage.isBlank()) {
                             stringResource(R.string.translation_language_subtitle)
@@ -1845,7 +1845,7 @@ fun SettingsScreen(
             val liquidGlassTitle = stringResource(R.string.liquid_glass)
             row(liquidGlassTitle, "glass", "blur") {
                 SettingsRow(
-                    icon = SfIcons.AutoAwesome,
+                    icon = KuroMusicIcons.AutoAwesome,
                     title = liquidGlassTitle,
                     subtitle = stringResource(
                         if (liquidGlassSupported) {
@@ -1886,7 +1886,7 @@ fun SettingsScreen(
             val reduceAnimationTitle = stringResource(R.string.reduce_animation)
             row(reduceAnimationTitle, "motion") {
                 SettingsRow(
-                    icon = SfIcons.MotionPhotosOff,
+                    icon = KuroMusicIcons.MotionPhotosOff,
                     title = reduceAnimationTitle,
                     subtitle = stringResource(R.string.reduce_animation_subtitle),
                     trailing = {
@@ -1901,7 +1901,7 @@ fun SettingsScreen(
             val reduceDynamicBlurTitle = stringResource(R.string.reduce_dynamic_blur)
             row(reduceDynamicBlurTitle, "blur", "performance") {
                 SettingsRow(
-                    icon = SfIcons.BlurOff,
+                    icon = KuroMusicIcons.BlurOff,
                     title = reduceDynamicBlurTitle,
                     subtitle = stringResource(R.string.reduce_dynamic_blur_subtitle),
                     trailing = {
@@ -1916,7 +1916,7 @@ fun SettingsScreen(
             val disableBlendEffectsTitle = stringResource(R.string.disable_blend_effects)
             row(disableBlendEffectsTitle, "blend", "blending", "colour", "color", "tint", "player", "menu") {
                 SettingsRow(
-                    icon = SfIcons.Gradient,
+                    icon = KuroMusicIcons.Gradient,
                     title = disableBlendEffectsTitle,
                     subtitle = stringResource(R.string.disable_blend_effects_subtitle),
                     trailing = {
@@ -1934,7 +1934,7 @@ fun SettingsScreen(
             val highPerformanceModeTitle = stringResource(R.string.high_performance_mode)
             row(highPerformanceModeTitle, "frame rate", "refresh rate", "hz", "battery", "smooth") {
                 SettingsRow(
-                    icon = SfIcons.Performance,
+                    icon = KuroMusicIcons.Performance,
                     title = highPerformanceModeTitle,
                     subtitle = if (highPerformanceMode) {
                         stringResource(R.string.high_performance_active, selectedPerformanceRefreshRate)
@@ -1966,7 +1966,7 @@ fun SettingsScreen(
                 val refreshRateTitle = stringResource(R.string.refresh_rate)
                 row(refreshRateTitle, "hz", "frame rate") {
                     SettingsRow(
-                        icon = SfIcons.FrameRate,
+                        icon = KuroMusicIcons.FrameRate,
                         title = refreshRateTitle,
                     )
                     SegmentedControl(
@@ -1989,7 +1989,7 @@ fun SettingsScreen(
             val localMusicFolderTitle = stringResource(R.string.local_music_folder)
             row(localMusicFolderTitle, "folder", "offline", "files") {
                 SettingsRow(
-                    icon = SfIcons.Folder,
+                    icon = KuroMusicIcons.Folder,
                     title = localMusicFolderTitle,
                     subtitle = LocalMediaRepository.selectedFolderLabel(localMusicFolderUri)
                         ?: stringResource(R.string.all_audio_folders),
@@ -2000,7 +2000,7 @@ fun SettingsScreen(
                 val useAllAudioFoldersTitle = stringResource(R.string.use_all_audio_folders)
                 row(useAllAudioFoldersTitle, "folder") {
                     SettingsRow(
-                        icon = SfIcons.LibraryMusic,
+                        icon = KuroMusicIcons.LibraryMusic,
                         title = useAllAudioFoldersTitle,
                         subtitle = stringResource(R.string.use_all_audio_folders_subtitle),
                         onClick = { AppSettings.setLocalMusicFolderUri("") },
@@ -2010,7 +2010,7 @@ fun SettingsScreen(
             val filterNonMusicAudioTitle = stringResource(R.string.filter_non_music_audio)
             row(filterNonMusicAudioTitle, "podcast", "recording") {
                 SettingsRow(
-                    icon = SfIcons.FilterAlt,
+                    icon = KuroMusicIcons.FilterAlt,
                     title = filterNonMusicAudioTitle,
                     subtitle = stringResource(R.string.filter_non_music_audio_subtitle),
                     trailing = {
@@ -2034,7 +2034,7 @@ fun SettingsScreen(
             val showCacheFolderTitle = stringResource(R.string.show_cache_folder)
             row(showCacheFolderTitle, "cache", "cached songs", "library", "folder") {
                 SettingsRow(
-                    icon = SfIcons.Cached,
+                    icon = KuroMusicIcons.Cached,
                     title = showCacheFolderTitle,
                     subtitle = stringResource(R.string.show_cache_folder_subtitle),
                     trailing = {
@@ -2049,7 +2049,7 @@ fun SettingsScreen(
             val songCacheLimitTitle = stringResource(R.string.song_cache_limit)
             row(songCacheLimitTitle, "cache", "space", "unlimited") {
                 SliderRow(
-                    icon = SfIcons.Storage,
+                    icon = KuroMusicIcons.Storage,
                     title = songCacheLimitTitle,
                     subtitle = when {
                         cacheUnlimited -> stringResource(R.string.song_cache_unlimited_subtitle)
@@ -2070,7 +2070,7 @@ fun SettingsScreen(
             val clearSongCacheTitle = stringResource(R.string.clear_song_cache)
             row(clearSongCacheTitle, "cache", "free space") {
                 SettingsRow(
-                    icon = SfIcons.DeleteSweep,
+                    icon = KuroMusicIcons.DeleteSweep,
                     title = clearSongCacheTitle,
                     subtitle = stringResource(R.string.clear_song_cache_subtitle),
                     onClick = { confirmClearSongCache = true },
@@ -2079,7 +2079,7 @@ fun SettingsScreen(
             val clearImageCacheTitle = stringResource(R.string.clear_image_cache)
             row(clearImageCacheTitle, "cache", "artwork", "free space") {
                 SettingsRow(
-                    icon = SfIcons.DeleteSweep,
+                    icon = KuroMusicIcons.DeleteSweep,
                     title = clearImageCacheTitle,
                     subtitle = stringResource(R.string.clear_image_cache_subtitle),
                     onClick = {
@@ -2107,7 +2107,7 @@ fun SettingsScreen(
             val replayTitle = stringResource(R.string.replay)
             row(replayTitle, "stats", "history", "wrapped") {
                 SettingsRow(
-                    icon = SfIcons.BarChart,
+                    icon = KuroMusicIcons.BarChart,
                     title = replayTitle,
                     subtitle = stringResource(R.string.replay_subtitle),
                     onClick = onOpenReplay,
@@ -2116,7 +2116,7 @@ fun SettingsScreen(
             val workOutGenresTitle = stringResource(R.string.work_out_genres)
             row(workOutGenresTitle, "genre", "replay") {
                 SettingsRow(
-                    icon = SfIcons.LocalOffer,
+                    icon = KuroMusicIcons.LocalOffer,
                     title = workOutGenresTitle,
                     subtitle = if (replayGenres) {
                         stringResource(R.string.replay_genres_enabled_subtitle)
@@ -2135,7 +2135,7 @@ fun SettingsScreen(
             val exportDataTitle = stringResource(R.string.export_data)
             row(exportDataTitle, "backup") {
                 SettingsRow(
-                    icon = SfIcons.FileUpload,
+                    icon = KuroMusicIcons.FileUpload,
                     title = exportDataTitle,
                     subtitle = exportStatus ?: stringResource(R.string.export_data_subtitle),
                     onClick = { exportPicker.launch(Backup.suggestedName()) },
@@ -2144,7 +2144,7 @@ fun SettingsScreen(
             val importDataTitle = stringResource(R.string.import_data)
             row(importDataTitle, "backup", "restore") {
                 SettingsRow(
-                    icon = SfIcons.FileDownload,
+                    icon = KuroMusicIcons.FileDownload,
                     title = importDataTitle,
                     subtitle = importStatus ?: stringResource(R.string.import_data_subtitle),
                     onClick = { confirmImport = true },
@@ -2162,7 +2162,7 @@ fun SettingsScreen(
             val playNextOnSwipeTitle = stringResource(R.string.play_next_on_swipe)
             row(playNextOnSwipeTitle, "swipe", "queue") {
                 SettingsRow(
-                    icon = SfIcons.PlaylistPlay,
+                    icon = KuroMusicIcons.PlaylistPlay,
                     title = playNextOnSwipeTitle,
                     subtitle = if (swipeToPlayNext) {
                         stringResource(R.string.swipe_plays_next)
@@ -2181,7 +2181,7 @@ fun SettingsScreen(
             val dontRepeatSongsTitle = stringResource(R.string.dont_repeat_songs)
             row(dontRepeatSongsTitle, "radio", "suggestions") {
                 SettingsRow(
-                    icon = SfIcons.History,
+                    icon = KuroMusicIcons.History,
                     title = dontRepeatSongsTitle,
                     subtitle = stringResource(R.string.dont_repeat_songs_subtitle),
                     trailing = {
@@ -2196,7 +2196,7 @@ fun SettingsScreen(
             val stopMusicOnCloseTitle = stringResource(R.string.stop_music_on_close)
             row(stopMusicOnCloseTitle, "notification", "background") {
                 SettingsRow(
-                    icon = SfIcons.MusicOff,
+                    icon = KuroMusicIcons.MusicOff,
                     title = stopMusicOnCloseTitle,
                     subtitle = stringResource(R.string.stop_music_on_close_subtitle),
                     trailing = {
@@ -2211,7 +2211,7 @@ fun SettingsScreen(
             val hideVolumeBarTitle = stringResource(R.string.hide_volume_bar)
             row(hideVolumeBarTitle, "volume", "player") {
                 SettingsRow(
-                    icon = SfIcons.VolumeOff,
+                    icon = KuroMusicIcons.VolumeOff,
                     title = hideVolumeBarTitle,
                     subtitle = stringResource(R.string.hide_volume_bar_subtitle),
                     trailing = {
@@ -2226,7 +2226,7 @@ fun SettingsScreen(
             val listenTogetherButtonTitle = stringResource(R.string.show_listen_together_button)
             row(listenTogetherButtonTitle, "party", "jam", "output", "headphones", "player") {
                 SettingsRow(
-                    icon = SfIcons.Groups,
+                    icon = KuroMusicIcons.Groups,
                     title = listenTogetherButtonTitle,
                     subtitle = stringResource(R.string.show_listen_together_button_subtitle),
                     trailing = {
@@ -2241,7 +2241,7 @@ fun SettingsScreen(
             val hideStatusBarTitle = stringResource(R.string.hide_status_bar_in_player)
             row(hideStatusBarTitle, "status bar", "immersive", "fullscreen", "player") {
                 SettingsRow(
-                    icon = SfIcons.WebAssetOff,
+                    icon = KuroMusicIcons.WebAssetOff,
                     title = hideStatusBarTitle,
                     subtitle = stringResource(R.string.hide_status_bar_in_player_subtitle),
                     trailing = {
@@ -2256,7 +2256,7 @@ fun SettingsScreen(
             val showQueueHistoryTitle = stringResource(R.string.show_queue_history)
             row(showQueueHistoryTitle, "player", "queue", "history", "previously played") {
                 SettingsRow(
-                    icon = SfIcons.History,
+                    icon = KuroMusicIcons.History,
                     title = showQueueHistoryTitle,
                     subtitle = stringResource(R.string.show_queue_history_subtitle),
                     trailing = {
@@ -2271,7 +2271,7 @@ fun SettingsScreen(
             val hideSongStatusTitle = stringResource(R.string.hide_song_status)
             row(hideSongStatusTitle, "player", "playing from", "played by") {
                 SettingsRow(
-                    icon = SfIcons.VisibilityOff,
+                    icon = KuroMusicIcons.VisibilityOff,
                     title = hideSongStatusTitle,
                     subtitle = stringResource(R.string.hide_song_status_subtitle),
                     trailing = {
@@ -2286,7 +2286,7 @@ fun SettingsScreen(
             val smartAlignmentTitle = stringResource(R.string.smart_version_alignment)
             row(smartAlignmentTitle, "alignment", "sync", "waveform", "video", "audio", "skit", "intro") {
                 SettingsRow(
-                    icon = SfIcons.GraphicEq,
+                    icon = KuroMusicIcons.GraphicEq,
                     title = smartAlignmentTitle,
                     subtitle = stringResource(R.string.smart_version_alignment_subtitle),
                     trailing = {
@@ -2301,7 +2301,7 @@ fun SettingsScreen(
             val bestPartTitle = stringResource(R.string.show_best_part)
             row(bestPartTitle, "best part", "chorus", "skip", "replayed", "highlight") {
                 SettingsRow(
-                    icon = SfIcons.MusicNote,
+                    icon = KuroMusicIcons.MusicNote,
                     title = bestPartTitle,
                     subtitle = stringResource(R.string.show_best_part_subtitle),
                     trailing = {
@@ -2316,7 +2316,7 @@ fun SettingsScreen(
             val showNerdStatsTitle = stringResource(R.string.show_nerd_stats)
             row(showNerdStatsTitle, "debug", "bitrate", "codec") {
                 SettingsRow(
-                    icon = SfIcons.BarChart,
+                    icon = KuroMusicIcons.BarChart,
                     title = showNerdStatsTitle,
                     subtitle = stringResource(R.string.show_nerd_stats_subtitle),
                     trailing = {
@@ -2346,7 +2346,7 @@ fun SettingsScreen(
             val appIconTitle = stringResource(R.string.app_icon)
             row(appIconTitle, "icon", "launcher", "logo") {
                 var selectedIcon by remember { mutableStateOf(AppIcon.current(context)) }
-                SettingsRow(icon = SfIcons.Apps, title = appIconTitle)
+                SettingsRow(icon = KuroMusicIcons.Apps, title = appIconTitle)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -2412,7 +2412,7 @@ fun SettingsScreen(
                 val selectedLanguage = AppCompatDelegate.getApplicationLocales().get(0)?.toLanguageTag()
                     ?: Locale.getDefault().toLanguageTag()
                 SettingsRow(
-                    icon = SfIcons.Language,
+                    icon = KuroMusicIcons.Language,
                     title = appLanguageTitle,
                     subtitle = stringResource(languageDisplayNameRes(selectedLanguage)),
                     onClick = onAppLanguage,
@@ -2943,7 +2943,7 @@ internal fun AccountCard(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    SfIcons.Person,
+                    KuroMusicIcons.Person,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -3345,7 +3345,7 @@ private fun KuroControlHub(
                     modifier = Modifier.weight(1f),
                 )
                 KuroQuickTile(
-                    icon = SfIcons.Groups,
+                    icon = KuroMusicIcons.Groups,
                     title = stringResource(R.string.listen_together),
                     subtitle = partyCode?.let {
                         if (partyCount != null) "Sala $it • $partyCount" else "Sala $it"
@@ -3454,7 +3454,7 @@ private fun KuroAboutCard(version: String) {
             ) {
                 listOf(
                     Triple(Icons.AutoMirrored.Rounded.Send, "Telegram", "https://t.me/KiritoAPT2"),
-                    Triple(SfIcons.Language, "Web", "https://kiritoapt2.github.io/KuroMusic-Web/"),
+                    Triple(KuroMusicIcons.Language, "Web", "https://kiritoapt2.github.io/KuroMusic-Web/"),
                     Triple(Icons.Rounded.Favorite, "Donar", ""),
                 ).forEach { (icon, label, url) ->
                     Row(
@@ -4047,7 +4047,7 @@ internal fun Badge(text: String) {
 @Composable
 internal fun Chevron() {
     Icon(
-        SfIcons.ChevronRight,
+        KuroMusicIcons.ChevronRight,
         contentDescription = null,
         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
         modifier = Modifier.size(20.dp),
@@ -4185,16 +4185,16 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     val icon: ImageVector
         get() = when (this) {
             AUDIO_QUALITY -> Icons.Rounded.GraphicEq
-            DOWNLOADS -> SfIcons.Download
-            PLAYBACK -> SfIcons.PlayCircle
-            CONTENT_PREFERENCES -> SfIcons.Video
-            APPEARANCE -> SfIcons.Appearance
-            PERFORMANCE -> SfIcons.Performance
-            LOCAL_MUSIC -> SfIcons.LibraryMusic
-            STORAGE -> SfIcons.Storage
-            YOUR_DATA -> SfIcons.YourData
-            MISCELLANEOUS -> SfIcons.Miscellaneous
-            LANGUAGE -> SfIcons.Language
+            DOWNLOADS -> KuroMusicIcons.Download
+            PLAYBACK -> KuroMusicIcons.PlayCircle
+            CONTENT_PREFERENCES -> KuroMusicIcons.Video
+            APPEARANCE -> KuroMusicIcons.Appearance
+            PERFORMANCE -> KuroMusicIcons.Performance
+            LOCAL_MUSIC -> KuroMusicIcons.LibraryMusic
+            STORAGE -> KuroMusicIcons.Storage
+            YOUR_DATA -> KuroMusicIcons.YourData
+            MISCELLANEOUS -> KuroMusicIcons.Miscellaneous
+            LANGUAGE -> KuroMusicIcons.Language
         }
 }
 
@@ -4468,7 +4468,7 @@ fun SettingsChoicePage(
                 }
                 SettingsGroup(header = "Fuente externa") {
                     SettingsRow(
-                        icon = SfIcons.Font,
+                        icon = KuroMusicIcons.Font,
                         title = "Importar archivo (.ttf / .otf)",
                         subtitle = "Carga una tipografía desde tu dispositivo",
                         onClick = {
@@ -4814,7 +4814,7 @@ private fun PlayerMiniPreviewCard() {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = SfIcons.MusicNote,
+                imageVector = KuroMusicIcons.MusicNote,
                 contentDescription = null,
                 tint = Color.White,
                 modifier = Modifier.size(28.dp),
@@ -5000,7 +5000,7 @@ internal fun <T> ChoiceGroup(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            SfIcons.Check,
+                            KuroMusicIcons.Check,
                             contentDescription = stringResource(R.string.selected),
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(14.dp),
