@@ -35,6 +35,18 @@ keystore.properties
 *.jks
 *.keystore
 
+# Nostr / Zapstore / local key backups — never commit
+nsec.txt
+*.nsec
+zsp-publish.sh
+KuroMusic-Keys-Backup/
+KuroMusic-Backup/
+
+# Local secrets / environment files — never commit
+.env
+.env.*
+secrets/
+
 # Project scratch / debug artifacts
 .shots/
 .tmp_verify/
