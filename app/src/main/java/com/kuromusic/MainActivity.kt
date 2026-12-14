@@ -67,22 +67,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.LocalOverscrollFactory
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.CloudOff
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.IosShare
-import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Sort
-import androidx.compose.material.icons.rounded.Upgrade
 import com.kuromusic.data.listentogether.ServerConnectionState
 import com.kuromusic.ui.haptics.Haptic
 import com.kuromusic.ui.haptics.rememberHaptics
@@ -322,6 +306,7 @@ import com.kuromusic.ui.components.UpdateAvailableDialog
 import com.kuromusic.ui.components.WebDavConflictAlert
 import com.kuromusic.ui.components.FieldConfig
 import com.kuromusic.ui.icons.BitChordIcons
+import com.kuromusic.ui.icons.KuroMusicIcons
 import androidx.media3.common.Player
 import com.kuromusic.data.YtMusicRepository
 import com.kuromusic.data.TopPicks
@@ -1506,11 +1491,11 @@ private fun BitChordApp(
     val openedFileLabel = stringResource(R.string.opened_file)
     val tabs = remember(homeLabel, exploreLabel, radioLabel, libraryLabel, searchLabel) {
         listOf(
-            BottomTab(homeLabel, androidx.compose.material.icons.Icons.Rounded.Home),
-            BottomTab(exploreLabel, androidx.compose.material.icons.Icons.Rounded.Explore),
-            BottomTab(radioLabel, androidx.compose.material.icons.Icons.Rounded.GraphicEq),
-            BottomTab(libraryLabel, androidx.compose.material.icons.Icons.Rounded.LibraryMusic),
-            BottomTab(searchLabel, androidx.compose.material.icons.Icons.Rounded.Search),
+            BottomTab(homeLabel, KuroMusicIcons.Home),
+            BottomTab(exploreLabel, KuroMusicIcons.Explore),
+            BottomTab(radioLabel, KuroMusicIcons.GraphicEq),
+            BottomTab(libraryLabel, KuroMusicIcons.LibraryMusic),
+            BottomTab(searchLabel, KuroMusicIcons.Search),
         )
     }
 
@@ -4146,7 +4131,7 @@ private fun BitChordApp(
                                 when (val state = partyServerStatus) {
                                     is ServerConnectionState.CustomFallback -> {
                                         Icon(
-                                            Icons.Rounded.CloudOff,
+                                            KuroMusicIcons.CloudOff,
                                             contentDescription = stringResource(R.string.listen_together_top_bar_fallback, stringResource(R.string.listen_together_ping, state.latencyMs)),
                                             tint = MaterialTheme.colorScheme.error,
                                             modifier = Modifier.size(14.dp),
@@ -4205,7 +4190,7 @@ private fun BitChordApp(
                                         // handset outline is mush, and the glyph
                                         // has to read as "newer version" rather
                                         // than as "something about your device".
-                                        Icons.Rounded.Upgrade,
+                                        KuroMusicIcons.Upgrade,
                                         contentDescription = stringResource(R.string.update_available, update.version),
                                         tint = MaterialTheme.colorScheme.primary,
                                     )
@@ -4226,7 +4211,7 @@ private fun BitChordApp(
                                     },
                                 ) {
                                     Icon(
-                                        Icons.Rounded.History,
+                                        KuroMusicIcons.History,
                                         contentDescription = stringResource(R.string.listening_history),
                                         tint = MaterialTheme.colorScheme.onSurface,
                                     )
@@ -4241,7 +4226,7 @@ private fun BitChordApp(
                                 Box {
                                     IconButton(onClick = { librarySortMenuOpen = true }) {
                                         Icon(
-                                            Icons.Rounded.Sort,
+                                            KuroMusicIcons.Sort,
                                             contentDescription = stringResource(R.string.sort_library),
                                             tint = MaterialTheme.colorScheme.onSurface,
                                         )
@@ -4254,7 +4239,7 @@ private fun BitChordApp(
                                             DropdownMenuItem(
                                                 text = { Text(option.localizedLabel()) },
                                                 trailingIcon = if (option == librarySort) {
-                                                    { Icon(Icons.Rounded.Check, contentDescription = null) }
+                                                    { Icon(KuroMusicIcons.Check, contentDescription = null) }
                                                 } else null,
                                                 onClick = {
                                                     AppSettings.setLibrarySort(option)
@@ -4279,7 +4264,7 @@ private fun BitChordApp(
                                 if (releaseSongs.isNotEmpty()) {
                                     IconButton(onClick = { detailSearching = !detailSearching }) {
                                         Icon(
-                                            if (detailSearching) Icons.Rounded.Close else BitChordIcons.Search,
+                                            if (detailSearching) KuroMusicIcons.Close else KuroMusicIcons.Search,
                                             contentDescription = stringResource(
                                                 if (detailSearching) R.string.close_search else R.string.search_this_list,
                                             ),
@@ -4295,7 +4280,7 @@ private fun BitChordApp(
                                     onClick = { if (isLocalDetail) folderMenuOpen = true else songSortMenuOpen = true },
                                 ) {
                                     Icon(
-                                        Icons.Rounded.Sort,
+                                        KuroMusicIcons.Sort,
                                         contentDescription = stringResource(
                                             if (isLocalDetail) R.string.sort_music else R.string.sort_songs,
                                         ),
@@ -4333,7 +4318,7 @@ private fun BitChordApp(
                                         },
                                     ) {
                                         Icon(
-                                            Icons.Rounded.MoreHoriz,
+                                            KuroMusicIcons.MoreHoriz,
                                             contentDescription = stringResource(R.string.more),
                                             tint = MaterialTheme.colorScheme.onSurface,
                                         )
@@ -4359,7 +4344,7 @@ private fun BitChordApp(
                                     },
                                 ) {
                                     Icon(
-                                        Icons.Rounded.IosShare,
+                                        KuroMusicIcons.IosShare,
                                         contentDescription = stringResource(R.string.share),
                                         tint = MaterialTheme.colorScheme.onSurface,
                                     )
@@ -5789,7 +5774,7 @@ private fun BitChordApp(
                     ) {
                         IconButton(onClick = { webSession = null }) {
                             Icon(
-                                Icons.Rounded.Close,
+                                KuroMusicIcons.Close,
                                 contentDescription = stringResource(R.string.close),
                                 tint = MaterialTheme.colorScheme.onBackground,
                             )
@@ -6137,7 +6122,7 @@ private fun BitChordApp(
                     ) {
                         IconButton(onClick = { showDiscordLogin = false }) {
                             Icon(
-                                Icons.Rounded.Close,
+                                KuroMusicIcons.Close,
                                 contentDescription = stringResource(R.string.close),
                                 tint = MaterialTheme.colorScheme.onBackground,
                             )
@@ -6174,7 +6159,7 @@ private fun BitChordApp(
                     ) {
                         IconButton(onClick = { showSpotifyLogin = false }) {
                             Icon(
-                                Icons.Rounded.Close,
+                                KuroMusicIcons.Close,
                                 contentDescription = stringResource(R.string.close),
                                 tint = MaterialTheme.colorScheme.onBackground,
                             )
@@ -6703,7 +6688,7 @@ private fun FrostedSortMenu(
             )
             if (dateActive) {
                 Icon(
-                    Icons.Rounded.ArrowUpward,
+                    KuroMusicIcons.ArrowUpward,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.rotate(arrowRotation),
@@ -6824,7 +6809,7 @@ private fun FrostedMenuRow(
         )
         if (checked) {
             Icon(
-                Icons.Rounded.Check,
+                KuroMusicIcons.Check,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
             )
