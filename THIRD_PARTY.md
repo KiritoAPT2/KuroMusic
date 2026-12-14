@@ -26,6 +26,13 @@ so every glyph matches the rest of the UI, and the colour, which is left to the
 - Used for the glyphs Solar does not carry (plus, check, close, puzzle,
   paintbrush, pointer, signal, wifi, eye-off, blend, list actions, waves).
 
+### Phosphor Icons
+
+- Upstream: https://phosphoricons.com — https://github.com/phosphor-icons/core
+- Licence: MIT License
+  https://github.com/phosphor-icons/core/blob/main/LICENSE
+- Used for the home glyph (`Home`).
+
 ### Material Symbols
 
 - Upstream: https://fonts.google.com/icons

@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
  *  - Solar Icon Set (Linear, Outline, Bold styles) by 480 Design — CC BY 4.0
  *    https://github.com/480-Design/Solar-Icon-Set — https://solar-icons.dev
  *  - Lucide Icons — ISC License — https://lucide.dev
+ *  - Phosphor Icons — MIT License — https://phosphoricons.com
  *  - Material Symbols (Rounded) — Apache License 2.0 — https://fonts.google.com/icons
  *
  * See THIRD_PARTY.md for the full notices. Icons are single-colour vectors:
@@ -1073,12 +1074,9 @@ object KuroMusicIcons {
     }
 
     val Home: ImageVector by lazy {
-        bold(
-            canvas("home", 24f, 24f) {
-                iconPath("M2 12.2039C2 9.91549 2 8.77128 2.5192 7.82274C3.0384 6.87421 3.98695 6.28551 5.88403 5.10813L7.88403 3.86687C9.88939 2.62229 10.8921 2 12 2C13.1079 2 14.1106 2.62229 16.116 3.86687L18.116 5.10812C20.0131 6.28551 20.9616 6.87421 21.4808 7.82274C22 8.77128 22 9.91549 22 12.2039V13.725C22 17.6258 22 19.5763 20.8284 20.7881C19.6569 22 17.7712 22 14 22H10C6.22876 22 4.34315 22 3.17157 20.7881C2 19.5763 2 17.6258 2 13.725V12.2039Z", stroke = true, strokeWidth = 1.5f)
-                iconPath("M15 18H9", stroke = true, strokeWidth = 1.5f, cap = StrokeCap.Round)
-            }
-        )
+        canvas("home", 256f, 256f) {
+            iconPath("M219.31,108.68l-80-80a16,16,0,0,0-22.62,0l-80,80A15.87,15.87,0,0,0,32,120v96a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V160h32v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V120A15.87,15.87,0,0,0,219.31,108.68ZM208,208H160V152a8,8,0,0,0-8-8H104a8,8,0,0,0-8,8v56H48V120l80-80,80,80Z", fill = true)
+        }
     }
 
     val Explore: ImageVector by lazy {
@@ -1094,7 +1092,7 @@ object KuroMusicIcons {
         bold(
             canvas("search", 24f, 24f) {
                 iconPath("M2 11.5a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0 -19 0Z", stroke = true, strokeWidth = 1.5f)
-                iconPath("M18.5 18.5L22 22", stroke = true, strokeWidth = 1.5f, cap = StrokeCap.Round)
+                iconPath("M20 20L22 22", stroke = true, strokeWidth = 1.5f, cap = StrokeCap.Round)
             }
         )
     }
