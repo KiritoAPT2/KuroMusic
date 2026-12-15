@@ -26,6 +26,8 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
@@ -403,6 +405,20 @@ private const val SCROLL_TO_TOP_DURATION_MS = 550
 
 /** Number of items above which we treat a list as "far" and do a bounded jump near the top. */
 private const val FAR_LIST_THRESHOLD = 15
+
+/**
+ * How long a pushed page takes to settle: the distance is short enough that
+ * anything above 300 ms reads as a pause rather than a movement.
+ */
+private const val PAGE_TRAVEL_MS = 260
+
+/** The incoming page's fade, delayed so it is already visible as it arrives. */
+private const val PAGE_FADE_IN_MS = 150
+private const val PAGE_FADE_IN_DELAY_MS = 40
+
+/** The page being left behind fades out only at the end, once it is covered. */
+private const val PAGE_FADE_OUT_MS = 150
+private const val PAGE_FADE_OUT_DELAY_MS = 90
 
 internal fun shouldSkipAfterDislike(
     previousStatus: LikeStatus,
@@ -3150,6 +3166,17 @@ private fun BitChordApp(
         ) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 MochySkinAppBackground(Modifier.fillMaxSize())
+                // Which way the page travels: deeper is forward. Both stacks
+                // count — pushed routes and the release pages interleaved under
+                // them — so an album opened from a shelf and Settings opened
+                // from the sheet are the same kind of move. Read before the
+                // switcher is composed, so its transition spec is handed the
+                // direction of the change it is about to animate; a tab swap
+                // does not change the depth and never reads it.
+                val pageDepth = navigator.entries.size + detailStack.size
+                var lastPageDepth by remember { mutableIntStateOf(pageDepth) }
+                val pushing = pageDepth >= lastPageDepth
+                androidx.compose.runtime.SideEffect { lastPageDepth = pageDepth }
                 AnimatedContent(
                     // Whatever is on top of the back stack — see [AppNavigator].
                     targetState = when {
@@ -3190,8 +3217,31 @@ private fun BitChordApp(
                             (target.isShowAll() && initial == libraryTab)
                         if (tabSwap || libraryShowAllSwap) {
                             EnterTransition.None togetherWith ExitTransition.None
+                        } else if (reducePlayerMotion) {
+                            // The setting keeps its promise: the page still
+                            // changes, it just does not travel.
+                            fadeIn(tween(120)) togetherWith fadeOut(tween(120))
                         } else {
-                            fadeIn(tween(180)) togetherWith fadeOut(tween(180))
+                            // A page opened from a list comes in from the side
+                            // it will leave by, and closes back the way it came.
+                            // Both pages move, in opposite directions, so the
+                            // text of one never sits on top of the other's; the
+                            // skin behind them is what fills the gap.
+                            //
+                            // The outgoing page moves a quarter as far as the
+                            // incoming one and fades out last: it is the frame
+                            // the new page arrives over, so it must not vanish
+                            // before the new one has covered it.
+                            val travel = if (pushing) 1 else -1
+                            val enter = slideInHorizontally(
+                                animationSpec = tween(PAGE_TRAVEL_MS, easing = FastOutSlowInEasing),
+                            ) { width -> travel * width / 4 } +
+                                fadeIn(tween(PAGE_FADE_IN_MS, delayMillis = PAGE_FADE_IN_DELAY_MS))
+                            val exit = slideOutHorizontally(
+                                animationSpec = tween(PAGE_TRAVEL_MS, easing = FastOutSlowInEasing),
+                            ) { width -> -travel * width / 12 } +
+                                fadeOut(tween(PAGE_FADE_OUT_MS, delayMillis = PAGE_FADE_OUT_DELAY_MS))
+                            enter togetherWith exit
                         }
                     },
                     modifier = Modifier
@@ -5921,6 +5971,16 @@ private fun BitChordApp(
 
         if (showAccountSelector) {
             BackHandler { showAccountSelector = false }
+        }
+        // Kept mounted for the length of the exit fade instead of adding and
+        // removing it: the sheet is the one overlay opened from the avatar,
+        // and a hard cut both to and from it was the most visible thing the
+        // app did without motion.
+        AnimatedVisibility(
+            visible = showAccountSelector,
+            enter = fadeIn(tween(170)),
+            exit = fadeOut(tween(140)),
+        ) {
             AccountProfileSelector(
                 accounts = googleAccounts,
                 activeAccountId = activeAccountId,

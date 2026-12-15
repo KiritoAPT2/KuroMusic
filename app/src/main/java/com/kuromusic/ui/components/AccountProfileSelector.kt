@@ -1,5 +1,12 @@
 package com.kuromusic.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -76,6 +85,18 @@ fun AccountProfileSelector(
     modifier: Modifier = Modifier,
 ) {
     var managing by remember { mutableStateOf(false) }
+    // Set on the frame after the sheet enters: the panel grows from 0.94 to
+    // its full size while the scrim fades in underneath it, so it reads as
+    // coming forward from the page rather than as a cut. The host keeps the
+    // sheet mounted under an [AnimatedVisibility] for the fade out.
+    var entered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { entered = true }
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val panelScale by animateFloatAsState(
+        targetValue = if (entered) 1f else 0.94f,
+        animationSpec = if (reduceMotion) snap() else tween(220, easing = FastOutSlowInEasing),
+        label = "profilePanelScale",
+    )
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val shape = RoundedCornerShape(24.dp)
     val surface = MaterialTheme.colorScheme.surface
@@ -107,6 +128,10 @@ fun AccountProfileSelector(
             contentColor = MaterialTheme.colorScheme.onSurface,
             shape = shape,
             modifier = Modifier
+                .graphicsLayer {
+                    scaleX = panelScale
+                    scaleY = panelScale
+                }
                 .padding(top = 56.dp, start = 20.dp, end = 20.dp)
                 .fillMaxWidth()
                 .clip(shape)
