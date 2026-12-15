@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,6 +62,7 @@ import com.kuromusic.data.model.artworkAt
 import com.kuromusic.data.stats.ArtistFacts
 import com.kuromusic.data.stats.ReplayPeriod
 import com.kuromusic.data.stats.ReplaySummary
+import com.kuromusic.data.settings.AppSettings
 import com.kuromusic.ui.components.PAGE_GUTTER
 import com.kuromusic.ui.icons.BitChordIcons
 import com.kuromusic.ui.player.MeshGradientBackground
@@ -115,7 +117,12 @@ fun ReplayScreen(
     val context = LocalContext.current
     val summary = state.summary
     val leadArtwork = summary?.songs?.firstOrNull()?.song?.thumbnailUrl
-    val palette = rememberArtworkColors(leadArtwork)
+    val dynamicAurora by AppSettings.dynamicAurora.collectAsStateWithLifecycle()
+    // The app's violet unless the dynamic aurora is on. Replay is a page of
+    // its own before it is a page about one song, and its backdrop following
+    // whichever track happens to be first in the year made the page change
+    // colour from listener to listener.
+    val palette = rememberArtworkColors(if (dynamicAurora) leadArtwork else null)
     val topSongs = stringResource(R.string.top_songs)
     val topArtists = stringResource(R.string.top_artists)
     val topAlbums = stringResource(R.string.top_albums)

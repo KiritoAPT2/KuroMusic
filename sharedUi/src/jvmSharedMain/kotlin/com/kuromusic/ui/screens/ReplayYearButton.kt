@@ -86,8 +86,13 @@ class ReplayYearBadge(
 @Composable
 fun ReplayYearButton(badge: ReplayYearBadge, height: Dp, modifier: Modifier = Modifier) {
     val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    // Without the dynamic aurora the pill keeps the app's violet: the same
+    // colour as the Home aurora it sits next to, and one every cover of the
+    // year can't move. With it on it takes the year's top song's colour, which
+    // is what makes it read as a door into that story.
+    val dynamicAurora by PlayerSettings.dynamicAurora.collectAsStateWithLifecycle()
     val glyphs = remember(badge.year) { "REPLAY'" + (badge.year % 100).toString().padStart(2, '0') }
-    val fill = pillColor(rememberArtworkColors(badge.artworkUrl).colors)
+    val fill = pillColor(rememberArtworkColors(if (dynamicAurora) badge.artworkUrl else null).colors)
 
     // Time into the roll-in and the roll-out, in ms.
     val rollIn = remember { Animatable(0f) }

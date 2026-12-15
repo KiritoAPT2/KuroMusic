@@ -318,6 +318,11 @@ interface PlayerSettingsSource {
     val prioritizeSpotifyCanvas: StateFlow<Boolean>
     val reduceAnimation: StateFlow<Boolean>
     val reduceDynamicBlur: StateFlow<Boolean>
+    /**
+     * Tints the Home Aurora and Replay's artwork palette with the colours of
+     * what is playing. Off, both keep the app's own violet.
+     */
+    val dynamicAurora: StateFlow<Boolean> get() = MutableStateFlow(false)
     /** Turns [LocalPlayerChrome] off: glyphs and text over the artwork in plain white. */
     val disableBlendEffects: StateFlow<Boolean>
     val showNerdStats: StateFlow<Boolean>
