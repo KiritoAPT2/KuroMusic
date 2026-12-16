@@ -16,7 +16,8 @@ The following behaviors are unacceptable within the project:
 
 ## Reporting
 If you experience or witness unacceptable behavior, report it privately to the project maintainer:
-- Email: `kushagrasinghx@gmail.com`
+- Email: `kuromusicoficial@gmail.com`
+- Telegram: [@KiritoAPT2](https://t.me/KiritoAPT2)
 
 Reports will be handled privately and with appropriate discretion.
 
