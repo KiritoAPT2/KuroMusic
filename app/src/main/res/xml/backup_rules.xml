@@ -7,19 +7,30 @@
    Android Keystore key that never leaves the device: restored anywhere, they
    can't be decrypted (see EncryptedPrefs). Their plain fallbacks are excluded
    because they hold the same credentials in cleartext.
+
+   Every store is listed under its current name and under the bitchord_ name
+   older installs still migrate from: the app was renamed, and a rule that keeps
+   naming only the old file lets the real one into a cloud backup.
 -->
 <full-backup-content>
+    <exclude domain="sharedpref" path="kuromusic_auth.xml" />
+    <exclude domain="sharedpref" path="kuromusic_auth_plain.xml" />
     <exclude domain="sharedpref" path="bitchord_auth.xml" />
     <exclude domain="sharedpref" path="bitchord_auth_plain.xml" />
+    <exclude domain="sharedpref" path="kuromusic_sources.xml" />
+    <exclude domain="sharedpref" path="kuromusic_sources_plain.xml" />
     <exclude domain="sharedpref" path="bitchord_sources.xml" />
     <exclude domain="sharedpref" path="bitchord_sources_plain.xml" />
     <!-- Tester code: a credential for this phone's owner (see AddonAuth). -->
+    <exclude domain="sharedpref" path="kuromusic_tester.xml" />
+    <exclude domain="sharedpref" path="kuromusic_addon_auth.xml" />
     <exclude domain="sharedpref" path="bitchord_tester.xml" />
     <!-- Playback queues are local session state; do not resurrect them after reinstall. -->
     <exclude domain="sharedpref" path="bitchord_last_played.xml" />
     <exclude domain="sharedpref" path="bitchord_bounded_context.xml" />
     <exclude domain="sharedpref" path="bitchord_party_queue_stash.xml" />
     <!-- Drive backup: the account grant belongs to this phone (see DriveBackup). -->
+    <exclude domain="sharedpref" path="kuromusic_drive_backup.xml" />
     <exclude domain="sharedpref" path="bitchord_drive_backup.xml" />
     <!-- Other devices' listening and what this one last uploaded: Drive sync's, and re-fetched from Drive. -->
     <exclude domain="file" path="listening-peers/" />
