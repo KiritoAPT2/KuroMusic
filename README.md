@@ -82,6 +82,9 @@ La variante `foss` es la que se publica en IzzyOnDroid y F-Droid.
 Puedes [descargar](https://github.com/KiritoAPT2/KuroMusic/releases) la última versión instalable (APK) de **KuroMusic** o visitar la [página web oficial](https://kiritoapt2.github.io/KuroMusic-Web/).
 
 > [!TIP]
+> **KuroMusic también está disponible para Windows y Linux:** descarga **KuroMusic Desktop** desde su [repositorio oficial](https://github.com/KiritoAPT2/KuroMusic-Desktop/releases/latest) — mismo estilo, Aurora dinámica y letras sincronizadas, renderizado nativo en la GPU.
+
+> [!TIP]
 > **¿No sabes qué APK descargar?** Descarga **`KuroMusic.apk`** (es la versión universal, funciona en todos los teléfonos Android). Si quieres una descarga más ligera (~40 MB) para celulares modernos de 64 bits, usa **`KuroMusic-arm64-v8a.apk`**.
 
 ### Instalar y actualizar con Zapstore
@@ -119,6 +122,8 @@ Las donaciones son voluntarias y no desbloquean funciones ni contenido exclusivo
 5. Envíe una pull request :D
 
 El proyecto está mantenido por [KiritoAPT2](https://github.com/KiritoAPT2).
+
+Antes de abrir un issue o una Pull Request, consulta la [guía de contribución](CONTRIBUTING.md), el [Código de Conducta](CODE_OF_CONDUCT.md) y la [Política de Seguridad](SECURITY.md).
 
 <a href="https://github.com/KiritoAPT2/KuroMusic/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=KiritoAPT2/KuroMusic" />
