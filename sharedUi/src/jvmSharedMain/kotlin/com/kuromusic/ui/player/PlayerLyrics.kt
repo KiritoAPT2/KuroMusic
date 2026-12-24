@@ -136,6 +136,7 @@ import com.kuromusic.data.lyrics.GrowingWord
 import com.kuromusic.data.lyrics.LyricAlignment
 import com.kuromusic.data.lyrics.LyricLine
 import com.kuromusic.data.lyrics.LyricsSource
+import com.kuromusic.data.lyrics.LyricsTranslation
 import com.kuromusic.data.lyrics.translationLanguageName
 import com.kuromusic.data.settings.LyricsMotion
 import com.kuromusic.data.settings.LyricsTextPosition
@@ -3283,8 +3284,48 @@ internal fun rememberLyricsTranslation(
             }
         }
     }
+    val autoRomanize by PlayerSettings.lyricsAutoRomanize.collectAsStateWithLifecycle()
+    val startRomanization: (Boolean) -> Unit = startRomanization@{ automatic ->
+        val source = lyrics.orEmpty()
+        if (source.isEmpty() || romanizationState !is LyricsTranslationUiState.Idle) return@startRomanization
+        if (!automatic) haptics.play(Haptic.Tap)
+        romanizationState = LyricsTranslationUiState.Loading
+        translationJob?.cancel()
+        if (translationState is LyricsTranslationUiState.Loading) {
+            translationState = LyricsTranslationUiState.Idle
+        }
+        romanizationJob?.cancel()
+        romanizationJob = translationScope.launch {
+            when (
+                val result = PlayerPlatform.host.romanizeLyrics(
+                    trackId = trackId,
+                    lines = source,
+                    targetLanguageTag = translationLanguage,
+                )
+            ) {
+                is LyricsRomanizationResult.Romanized -> {
+                    romanizationState = LyricsTranslationUiState.Ready(result.lines)
+                    lyricsDisplayMode = LyricsDisplayMode.Romanized
+                    translationTransition++
+                    if (!automatic) haptics.play(Haptic.ToggleOn)
+                }
+                LyricsRomanizationResult.AlreadyRomanized -> {
+                    romanizationState = if (automatic) {
+                        LyricsTranslationUiState.Idle
+                    } else {
+                        LyricsTranslationUiState.SameLanguage
+                    }
+                    if (!automatic) PlayerPlatform.host.showMessage(alreadyRomanizedMessage)
+                }
+                LyricsRomanizationResult.Unavailable -> {
+                    romanizationState = LyricsTranslationUiState.Idle
+                    if (!automatic) PlayerPlatform.host.showMessage(romanizationUnavailableMessage)
+                }
+            }
+        }
+    }
     val toggleRomanization: () -> Unit = toggleRomanization@{
-        when (val state = romanizationState) {
+        when (romanizationState) {
             is LyricsTranslationUiState.Ready -> {
                 lyricsDisplayMode = if (showingRomanization) {
                     LyricsDisplayMode.Original
@@ -3299,42 +3340,19 @@ internal fun rememberLyricsTranslation(
                 haptics.play(Haptic.Tap)
                 PlayerPlatform.host.showMessage(alreadyRomanizedMessage)
             }
-            LyricsTranslationUiState.Idle -> {
-                val source = lyrics.orEmpty()
-                if (source.isEmpty()) return@toggleRomanization
-                haptics.play(Haptic.Tap)
-                romanizationState = LyricsTranslationUiState.Loading
-                translationJob?.cancel()
-                if (translationState is LyricsTranslationUiState.Loading) {
-                    translationState = LyricsTranslationUiState.Idle
-                }
-                romanizationJob?.cancel()
-                romanizationJob = translationScope.launch {
-                    when (
-                        val result = PlayerPlatform.host.romanizeLyrics(
-                            trackId = trackId,
-                            lines = source,
-                            targetLanguageTag = translationLanguage,
-                        )
-                    ) {
-                        is LyricsRomanizationResult.Romanized -> {
-                            romanizationState = LyricsTranslationUiState.Ready(result.lines)
-                            lyricsDisplayMode = LyricsDisplayMode.Romanized
-                            translationTransition++
-                            haptics.play(Haptic.ToggleOn)
-                        }
-                        LyricsRomanizationResult.AlreadyRomanized -> {
-                            romanizationState = LyricsTranslationUiState.SameLanguage
-                            PlayerPlatform.host.showMessage(alreadyRomanizedMessage)
-                        }
-                        LyricsRomanizationResult.Unavailable -> {
-                            romanizationState = LyricsTranslationUiState.Idle
-                            PlayerPlatform.host.showMessage(romanizationUnavailableMessage)
-                        }
-                    }
-                }
-            }
+            LyricsTranslationUiState.Idle -> startRomanization(false)
         }
+    }
+    // Song in another script: romanize it on its own, leaving the words in
+    // place and the pronunciation underneath. Only once per lyric set, and
+    // never over a translation the listener is already reading.
+    LaunchedEffect(trackId, lyrics, autoRomanize) {
+        val source = lyrics
+        if (!autoRomanize || source.isNullOrEmpty()) return@LaunchedEffect
+        if (romanizationState !is LyricsTranslationUiState.Idle) return@LaunchedEffect
+        if (translationState !is LyricsTranslationUiState.Idle) return@LaunchedEffect
+        if (!LyricsTranslation.needsRomanization(source)) return@LaunchedEffect
+        startRomanization(true)
     }
     // The one line that sits above the scrubber while the lyrics are open: which
     // of the providers the timings came from, or what the translation is doing.

@@ -2,6 +2,10 @@ package com.kuromusic.ui.components
 
 import com.kuromusic.R
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,6 +29,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -36,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +56,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -1004,13 +1011,25 @@ internal fun AlertScaffold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val shape = RoundedCornerShape(28.dp)
     val primary = MaterialTheme.colorScheme.primary
+    // Panels rise into place instead of being cut on. `entered` flips on the
+    // frame after the alert is mounted, so the first frame is the resting
+    // state of the animation and the card slides the last few dp up to its
+    // seat with the scrim fading in underneath.
+    var entered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { entered = true }
+    val panel by animateFloatAsState(
+        targetValue = if (entered) 1f else 0f,
+        animationSpec = if (reduceMotion) snap() else tween(220, easing = FastOutSlowInEasing),
+        label = "alertPanel",
+    )
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(SCRIM_COLOR)
+            .drawBehind { drawRect(SCRIM_COLOR.copy(alpha = SCRIM_COLOR.alpha * panel)) }
             .clickable(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() },
@@ -1023,6 +1042,10 @@ internal fun AlertScaffold(
     ) {
         Column(
             modifier = Modifier
+                .graphicsLayer {
+                    translationY = (1f - panel) * 48.dp.toPx()
+                    alpha = panel
+                }
                 .fillMaxWidth()
                 .widthIn(max = 420.dp)
                 .clip(shape)

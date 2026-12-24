@@ -1091,8 +1091,8 @@ object KuroMusicIcons {
     val Search: ImageVector by lazy {
         bold(
             canvas("search", 24f, 24f) {
-                iconPath("M2 11.5a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0 -19 0Z", stroke = true, strokeWidth = 1.5f)
-                iconPath("M20 20L22 22", stroke = true, strokeWidth = 1.5f, cap = StrokeCap.Round)
+                iconPath("M3 11a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z", stroke = true, strokeWidth = 1.5f)
+                iconPath("M21 21L16.65 16.65", stroke = true, strokeWidth = 1.5f, cap = StrokeCap.Round)
             }
         )
     }

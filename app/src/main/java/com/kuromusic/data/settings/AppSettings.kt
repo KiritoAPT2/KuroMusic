@@ -667,6 +667,9 @@ object AppSettings {
     /** Tints inactive lyric lines with the cover's own colours. On by default. */
     val lyricsSoftLight = MutableStateFlow(true)
 
+    /** Romanizes lyrics written in non-Latin scripts without being asked. */
+    val lyricsAutoRomanize = MutableStateFlow(true)
+
     /** Positive values delay synced lyrics; negative values bring them forward. */
     val lyricsOffsetMs = MutableStateFlow(0)
 
@@ -1364,6 +1367,7 @@ object AppSettings {
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
         lyricsHighBloom.value = prefs.getBoolean(KEY_LYRICS_HIGH_BLOOM, true)
         lyricsSoftLight.value = prefs.getBoolean(KEY_LYRICS_SOFT_LIGHT, true)
+        lyricsAutoRomanize.value = prefs.getBoolean(KEY_LYRICS_AUTO_ROMANIZE, true)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
             .coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
         lyricsTextScale.value = prefs.getFloat(KEY_LYRICS_TEXT_SCALE, 1f)
@@ -2093,6 +2097,11 @@ object AppSettings {
     fun setLyricsSoftLight(value: Boolean) {
         lyricsSoftLight.value = value
         prefs.edit().putBoolean(KEY_LYRICS_SOFT_LIGHT, value).apply()
+    }
+
+    fun setLyricsAutoRomanize(value: Boolean) {
+        lyricsAutoRomanize.value = value
+        prefs.edit().putBoolean(KEY_LYRICS_AUTO_ROMANIZE, value).apply()
     }
 
     fun setLyricsOffsetMs(value: Int) {
@@ -2991,6 +3000,7 @@ object AppSettings {
     private const val KEY_LYRICS_BLUR = "lyrics_blur"
     private const val KEY_LYRICS_HIGH_BLOOM = "lyrics_high_bloom"
     private const val KEY_LYRICS_SOFT_LIGHT = "lyrics_soft_light"
+    private const val KEY_LYRICS_AUTO_ROMANIZE = "lyrics_auto_romanize"
     private const val KEY_LYRICS_OFFSET_MS = "lyrics_offset_ms"
     private const val KEY_LYRICS_TEXT_SCALE = "lyrics_text_scale"
     private const val KEY_LYRICS_LINE_SPACING = "lyrics_line_spacing"

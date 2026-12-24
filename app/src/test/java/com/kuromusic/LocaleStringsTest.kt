@@ -64,6 +64,24 @@ class LocaleStringsTest(private val tag: String) {
             "zh-TW" -> "zh-rTW"
             else -> tag
         }
+
+        private val placeholder = Regex("""%(\d+)\$[a-zA-Z]""")
+
+        private fun formatPlaceholders(doc: Document): Map<String, Set<String>> {
+            val out = mutableMapOf<String, Set<String>>()
+            for (tagName in listOf("string", "plurals", "string-array")) {
+                val nodes = doc.getElementsByTagName(tagName)
+                for (i in 0 until nodes.length) {
+                    val element = nodes.item(i) as Element
+                    if (element.getAttribute("translatable") == "false") continue
+                    val name = element.getAttribute("name")
+                    if (name.isNotEmpty()) {
+                        out[name] = placeholder.findAll(element.textContent).map { it.value }.toSet()
+                    }
+                }
+            }
+            return out
+        }
     }
 
     @Test
@@ -76,6 +94,22 @@ class LocaleStringsTest(private val tag: String) {
         assertTrue(
             "values-$qualifier/strings.xml (language $tag) is missing ${missingKeys.size} keys from values/strings.xml: $missingKeys",
             missingKeys.isEmpty(),
+        )
+    }
+
+    @Test
+    fun strings_keepFormatPlaceholders() {
+        val qualifier = tagToQualifier(tag)
+        val localeFile = File(resDir, "values-$qualifier/strings.xml")
+        val base = formatPlaceholders(parse(File(resDir, "values/strings.xml")))
+        val locale = formatPlaceholders(parse(localeFile))
+        val mismatched = base.mapNotNull { (name, expected) ->
+            val found = locale[name] ?: return@mapNotNull null
+            if (found == expected) null else "$name: expected $expected, found $found"
+        }
+        assertTrue(
+            "values-$qualifier/strings.xml (language $tag) changes format placeholders: $mismatched",
+            mismatched.isEmpty(),
         )
     }
 }

@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -98,6 +101,9 @@ fun AccountProfileSelector(
         label = "profilePanelScale",
     )
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    // Keep the panel below the top bar so the avatar that opened it stays
+    // visible and can be tapped again to dismiss.
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val shape = RoundedCornerShape(24.dp)
     val surface = MaterialTheme.colorScheme.surface
     val dark = surface.luminance() < 0.5f
@@ -132,7 +138,7 @@ fun AccountProfileSelector(
                     scaleX = panelScale
                     scaleY = panelScale
                 }
-                .padding(top = 56.dp, start = 20.dp, end = 20.dp)
+                .padding(top = statusBarTop + TopBarContentHeight + 22.dp, start = 20.dp, end = 20.dp)
                 .fillMaxWidth()
                 .clip(shape)
                 .then(
@@ -163,7 +169,7 @@ fun AccountProfileSelector(
                     ) {
                         Column {
                             Text(
-                                text = "Perfil KuroMusic",
+                                text = stringResource(R.string.kuro_profile_title),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,

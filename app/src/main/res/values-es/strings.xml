@@ -849,6 +849,8 @@
     <string name="lyrics_tinted">Letras tintadas</string>
 
     <string name="lyrics_tinted_subtitle">Deja que los colores de la portada tiñan las líneas que no cantas</string>
+    <string name="lyrics_auto_romanize">Romanizar letras en otros alfabetos</string>
+    <string name="lyrics_auto_romanize_subtitle">Muestra la pronunciación bajo las letras en japonés, coreano y otros alfabetos</string>
 
     <string name="lyrics_text_size">Tamaño del texto de las letras</string>
 
@@ -1703,4 +1705,40 @@
     <string name="replay_year_summary_minutes">Minutos escuchados</string>
     <string name="replay_year_mute">Silenciar la historia</string>
     <string name="replay_year_unmute">Activar el sonido de la historia</string>
+    <string name="kuro_settings_theme_section">Tema y Colores</string>
+    <string name="kuro_settings_interface_section">Interfaz</string>
+    <string name="kuro_settings_player_section">Reproductor</string>
+    <string name="kuro_settings_covers_section">Carátulas y Canvas</string>
+    <string name="kuro_settings_lyrics_section">Letras</string>
+    <string name="kuro_settings_effects_section">Efectos y Rendimiento</string>
+    <string name="kuro_profile_title">Perfil KuroMusic</string>
+    <string name="kuro_account_active">Cuenta y Scrobbling • Activo</string>
+    <string name="kuro_account_tap_signin">Toca para iniciar sesión y scrobbling</string>
+    <string name="kuro_quick_audio_dsp">Audio &amp; DSP</string>
+    <string name="kuro_quick_group">Escuchar en grupo</string>
+    <string name="kuro_quick_room">Sala %1$s</string>
+    <string name="kuro_quick_room_count">Sala %1$s • %2$d</string>
+    <string name="kuro_quick_replay_summary">Tu resumen</string>
+    <string name="kuro_quick_addons_streams">Addons &amp; Streams</string>
+    <string name="kuro_about_tagline">Tu espacio para disfrutar y escuchar tu música</string>
+    <string name="kuro_update_checking">Buscando actualizaciones...</string>
+    <string name="kuro_update_check">Buscar actualizaciones</string>
+    <string name="kuro_update_uptodate">KuroMusic está actualizado (v%1$s)</string>
+    <string name="kuro_update_direct">Canal directo • GitHub Releases</string>
+    <string name="kuro_update_foss">Canal FOSS • v%1$s</string>
+    <string name="kuro_update_foss_managed">Actualizaciones gestionadas por IzzyOnDroid / F-Droid</string>
+    <string name="kuro_donate">Donar</string>
+    <string name="kuro_theme_dynamic_subtitle">Colores vibrantes según la carátula</string>
+    <string name="kuro_cat_audio_quality">Streaming Wi-Fi, datos, fuentes y Atmos</string>
+    <string name="kuro_cat_downloads">Offline, formato y calidad de descarga</string>
+    <string name="kuro_cat_playback">MiniReproductor, reproductor y audio</string>
+    <string name="kuro_cat_content">Pestaña inicial, barra inferior e inicio</string>
+    <string name="kuro_cat_appearance_dynamic">Aurora dinámica • Colores de carátula</string>
+    <string name="kuro_cat_appearance_theme">%1$s • Oscuro/Claro y barra</string>
+    <string name="kuro_cat_performance">FPS, blur y caché de audio</string>
+    <string name="kuro_cat_local_music">Carpetas del dispositivo y filtros</string>
+    <string name="kuro_cat_storage">Espacio usado y limpieza</string>
+    <string name="kuro_cat_your_data">Backup JSON, historial y privacidad</string>
+    <string name="kuro_cat_miscellaneous">Opciones avanzadas del sistema</string>
+    <string name="kuro_cat_language">Idioma de la interfaz</string>
 </resources>

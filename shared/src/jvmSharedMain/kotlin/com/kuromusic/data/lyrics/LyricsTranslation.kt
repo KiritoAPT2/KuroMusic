@@ -230,6 +230,13 @@ object LyricsTranslation {
         }
     }
 
+    /** True when any line is written in a script other than Latin. */
+    fun needsRomanization(lines: List<LyricLine>): Boolean {
+        if (lines.isEmpty()) return false
+        val slots = flatten(lines)
+        return slots.isNotEmpty() && hasNonLatinLetters(slots)
+    }
+
     suspend fun romanize(
         trackId: String,
         lines: List<LyricLine>,

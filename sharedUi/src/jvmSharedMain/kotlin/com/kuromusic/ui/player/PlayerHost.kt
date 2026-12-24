@@ -300,6 +300,9 @@ interface PlayerSettingsSource {
         get() = MutableStateFlow(true)
     val lyricsSoftLight: StateFlow<Boolean>
         get() = MutableStateFlow(true)
+    /** Romanizes lyrics in non-Latin scripts without the user asking. */
+    val lyricsAutoRomanize: StateFlow<Boolean>
+        get() = MutableStateFlow(true)
     val lyricsOffsetMs: StateFlow<Int>
     val lyricsTextScale: StateFlow<Float>
         get() = MutableStateFlow(1f)

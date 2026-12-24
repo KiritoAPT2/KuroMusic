@@ -68,6 +68,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kuromusic.data.settings.AppBarStyle
 import com.kuromusic.data.settings.AppSettings
+import com.kuromusic.data.settings.AudioQuality
 import com.kuromusic.data.settings.KuroTheme
 import com.kuromusic.data.settings.PlayerControlsStyle
 import com.kuromusic.data.settings.ThemeMode
@@ -123,6 +124,18 @@ fun OnboardingScreen(
     var page by rememberSaveable { mutableIntStateOf(PAGE_NAME) }
     var name by rememberSaveable { mutableStateOf(initialName) }
     val focusManager = LocalFocusManager.current
+
+    // New installs land on the recommended quality mix. It is applied once, on
+    // the page that shows it, so the pills already tell the truth when the
+    // reader arrives — and a choice they make there is never overwritten by
+    // coming back from the terms page.
+    var dataPresetDefaulted by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(page) {
+        if (page == PAGE_CUSTOMIZE && !dataPresetDefaulted) {
+            DataPreset.RECOMMENDED.apply()
+            dataPresetDefaulted = true
+        }
+    }
 
     BackHandler(enabled = page > PAGE_NAME) {
         page = when (page) {
@@ -478,6 +491,70 @@ private const val PAGE_TERMS = 1
 private const val PAGE_CUSTOMIZE = 2
 private const val PAGE_CONNECT = 3
 
+/**
+ * The quality mixes the welcome page offers, in the app's own terms.
+ *
+ * A preset is not a new setting: it is the three settings the reader would
+ * otherwise have to find one by one, applied together. Nothing is stored — the
+ * pills read their selection back from [AppSettings], so changing quality later
+ * in Settings can never leave a stale favourite lit up here.
+ */
+private enum class DataPreset(
+    val label: String,
+    val detail: String,
+    private val wifi: AudioQuality,
+    private val cellular: AudioQuality,
+) {
+    /**
+     * Lossless at home, and on mobile data everything that stops short of
+     * lossless. [AudioQuality.HIGH] per [AudioQuality.permits] still allows the
+     * ordinary sources, so this is the one that costs data without taking
+     * features away.
+     */
+    RECOMMENDED(
+        label = "Recomendado",
+        detail = "Wi-Fi sin pérdida · datos móviles sin lossless",
+        wifi = AudioQuality.LOSSLESS,
+        cellular = AudioQuality.HIGH,
+    ),
+
+    /** What the app shipped before: lossless everywhere, mobile plan included. */
+    BEST(
+        label = "Máxima",
+        detail = "Sin pérdida en cualquier conexión · más datos",
+        wifi = AudioQuality.LOSSLESS,
+        cellular = AudioQuality.LOSSLESS,
+    ),
+
+    /** For a metered or slow connection: the smallest streams on offer. */
+    SAVER(
+        label = "Ahorro",
+        detail = "Medium en Wi-Fi · Low en datos móviles",
+        wifi = AudioQuality.MEDIUM,
+        cellular = AudioQuality.LOW,
+    ),
+    ;
+
+    fun apply() {
+        AppSettings.setAudioQualityWifi(wifi)
+        AppSettings.setAudioQualityCellular(cellular)
+        // Downloads were already Wi-Fi only by default. The preset keeps them
+        // there, so "Ahorro" cannot be read as "spend data in the background".
+        AppSettings.setWifiOnlyDownloads(true)
+    }
+
+    companion object {
+        /** The preset these settings spell, or null once they are a custom mix. */
+        fun matching(
+            wifi: AudioQuality,
+            cellular: AudioQuality,
+            wifiOnlyDownloads: Boolean,
+        ): DataPreset? = entries.firstOrNull {
+            it.wifi == wifi && it.cellular == cellular && wifiOnlyDownloads
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ColumnScope.CustomizePage(
@@ -489,6 +566,10 @@ private fun ColumnScope.CustomizePage(
     val kuroTheme by AppSettings.kuroTheme.collectAsStateWithLifecycle()
     val themeMode by AppSettings.themeMode.collectAsStateWithLifecycle()
     val controlsStyle by AppSettings.playerControlsStyle.collectAsStateWithLifecycle()
+    val audioQualityWifi by AppSettings.audioQualityWifi.collectAsStateWithLifecycle()
+    val audioQualityCellular by AppSettings.audioQualityCellular.collectAsStateWithLifecycle()
+    val wifiOnlyDownloads by AppSettings.wifiOnlyDownloads.collectAsStateWithLifecycle()
+    val dataPreset = DataPreset.matching(audioQualityWifi, audioQualityCellular, wifiOnlyDownloads)
 
     Spacer(Modifier.height(16.dp))
     BackButton(onClick = onBack)
@@ -689,6 +770,46 @@ private fun ColumnScope.CustomizePage(
                     }
                 }
             }
+        }
+
+        // 6. Datos y reproducción
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "Datos y reproducción",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White.copy(alpha = 0.9f),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                DataPreset.entries.forEach { preset ->
+                    val selected = preset == dataPreset
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (selected) Color.White else Color.White.copy(alpha = 0.14f))
+                            .clickable { preset.apply() }
+                            .padding(horizontal = 6.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = preset.label,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (selected) Color.Black else Color.White,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+            Text(
+                text = dataPreset?.detail ?: "Ajustado a mano en Ajustes",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.72f),
+            )
         }
     }
 

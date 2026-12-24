@@ -293,6 +293,7 @@ fun SettingsScreen(
     val lyricsBlur by AppSettings.lyricsBlur.collectAsStateWithLifecycle()
     val lyricsHighBloom by AppSettings.lyricsHighBloom.collectAsStateWithLifecycle()
     val lyricsSoftLight by AppSettings.lyricsSoftLight.collectAsStateWithLifecycle()
+    val lyricsAutoRomanize by AppSettings.lyricsAutoRomanize.collectAsStateWithLifecycle()
     val lyricsMotion by AppSettings.lyricsMotion.collectAsStateWithLifecycle()
     val lyricsTextScale by AppSettings.lyricsTextScale.collectAsStateWithLifecycle()
     val lyricsLineSpacing by AppSettings.lyricsLineSpacing.collectAsStateWithLifecycle()
@@ -1290,7 +1291,7 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = "Tema y Colores", showHeaderInPage = true, topSpacing = 8.dp) {
+        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.kuro_settings_theme_section), showHeaderInPage = true, topSpacing = 8.dp) {
             val themeTitle = stringResource(R.string.theme)
             row(themeTitle, "dark mode", "light mode") {
                 SettingsRow(icon = Icons.Rounded.Brightness4, title = themeTitle)
@@ -1326,7 +1327,7 @@ fun SettingsScreen(
                         icon = Icons.Rounded.Gradient,
                         title = "Kuro Theme",
                         subtitle = if (dynamicAurora) {
-                            "Colores vibrantes según la carátula"
+                            stringResource(R.string.kuro_theme_dynamic_subtitle)
                         } else {
                             "${kuroTheme.group} • ${kuroTheme.label}"
                         },
@@ -1381,7 +1382,7 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = "Interfaz", showHeaderInPage = true, topSpacing = 22.dp) {
+        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.kuro_settings_interface_section), showHeaderInPage = true, topSpacing = 22.dp) {
             val appBarStyle by AppSettings.appBarStyle.collectAsStateWithLifecycle()
             row("Estilo de barra inferior", "appbar", "dock", "barra", "forma", "pill") {
                 SettingsRow(
@@ -1432,7 +1433,7 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = "Reproductor", showHeaderInPage = true, topSpacing = 22.dp) {
+        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.kuro_settings_player_section), showHeaderInPage = true, topSpacing = 22.dp) {
             val playerSeekBarStyle by AppSettings.playerSeekBarStyle.collectAsStateWithLifecycle()
             row("Barra de progreso del reproductor", "barra", "seekbar", "onda", "glow", "reproductor") {
                 SettingsRow(
@@ -1552,7 +1553,7 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = "Carátulas y Canvas", showHeaderInPage = true, topSpacing = 22.dp) {
+        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.kuro_settings_covers_section), showHeaderInPage = true, topSpacing = 22.dp) {
             val animatedCoverArtTitle = stringResource(R.string.animated_cover_art)
             // Carries the keywords of the rows that only appear once it is on,
             // so searching "spotify" with animated covers switched off turns up
@@ -1662,7 +1663,7 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = "Letras", showHeaderInPage = true, topSpacing = 22.dp) {
+        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.kuro_settings_lyrics_section), showHeaderInPage = true, topSpacing = 22.dp) {
             val lyricsInNotification by AppSettings.lyricsInNotification.collectAsStateWithLifecycle()
             val lyricsNotifTitle = stringResource(R.string.kuro_lyrics_in_notification)
             row(lyricsNotifTitle, "lyrics", "notification", "letras", "notificacion") {
@@ -1753,6 +1754,21 @@ fun SettingsScreen(
                         onClick = { AppSettings.setLyricsSoftLight(!lyricsSoftLight) },
                     )
                 }
+                val lyricsAutoRomanizeTitle = stringResource(R.string.lyrics_auto_romanize)
+                row(lyricsAutoRomanizeTitle, "lyrics", "romanize", "japanese", "korean", "chinese") {
+                    SettingsRow(
+                        icon = KuroMusicIcons.Language,
+                        title = lyricsAutoRomanizeTitle,
+                        subtitle = stringResource(R.string.lyrics_auto_romanize_subtitle),
+                        trailing = {
+                            IosSwitch(
+                                checked = lyricsAutoRomanize,
+                                onCheckedChange = AppSettings::setLyricsAutoRomanize,
+                            )
+                        },
+                        onClick = { AppSettings.setLyricsAutoRomanize(!lyricsAutoRomanize) },
+                    )
+                }
                 row("lyrics", "size", "text size", "font") {
                     SliderRow(
                         icon = KuroMusicIcons.Font,
@@ -1841,7 +1857,7 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = "Efectos y Rendimiento", showHeaderInPage = true, topSpacing = 22.dp) {
+        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.kuro_settings_effects_section), showHeaderInPage = true, topSpacing = 22.dp) {
             val liquidGlassTitle = stringResource(R.string.liquid_glass)
             row(liquidGlassTitle, "glass", "blur") {
                 SettingsRow(
@@ -3316,7 +3332,9 @@ private fun KuroControlHub(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = if (signedIn) "Cuenta y Scrobbling • Activo" else "Toca para iniciar sesión y scrobbling",
+                    text = stringResource(
+                        if (signedIn) R.string.kuro_account_active else R.string.kuro_account_tap_signin,
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = primary,
                     maxLines = 1,
@@ -3340,7 +3358,7 @@ private fun KuroControlHub(
                 KuroQuickTile(
                     icon = Icons.Rounded.GraphicEq,
                     title = stringResource(R.string.equalizer),
-                    subtitle = "Audio & DSP",
+                    subtitle = stringResource(R.string.kuro_quick_audio_dsp),
                     onClick = onEqualizer,
                     modifier = Modifier.weight(1f),
                 )
@@ -3348,8 +3366,12 @@ private fun KuroControlHub(
                     icon = KuroMusicIcons.Groups,
                     title = stringResource(R.string.listen_together),
                     subtitle = partyCode?.let {
-                        if (partyCount != null) "Sala $it • $partyCount" else "Sala $it"
-                    } ?: "Escuchar en grupo",
+                        if (partyCount != null) {
+                            stringResource(R.string.kuro_quick_room_count, it, partyCount)
+                        } else {
+                            stringResource(R.string.kuro_quick_room, it)
+                        }
+                    } ?: stringResource(R.string.kuro_quick_group),
                     badge = partyCount?.toString(),
                     onClick = onListenTogether,
                     modifier = Modifier.weight(1f),
@@ -3361,15 +3383,15 @@ private fun KuroControlHub(
             ) {
                 KuroQuickTile(
                     icon = Icons.Rounded.BarChart,
-                    title = "Replay",
-                    subtitle = "Tu resumen",
+                    title = stringResource(R.string.replay),
+                    subtitle = stringResource(R.string.kuro_quick_replay_summary),
                     onClick = onOpenReplay,
                     modifier = Modifier.weight(1f),
                 )
                 KuroQuickTile(
                     icon = Icons.Rounded.Extension,
                     title = stringResource(R.string.sources),
-                    subtitle = "Addons & Streams",
+                    subtitle = stringResource(R.string.kuro_quick_addons_streams),
                     onClick = onSources,
                     modifier = Modifier.weight(1f),
                 )
@@ -3440,7 +3462,7 @@ private fun KuroAboutCard(version: String) {
                         )
                     }
                     Text(
-                        text = "Tu espacio para disfrutar y escuchar tu música",
+                        text = stringResource(R.string.kuro_about_tagline),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -3455,8 +3477,9 @@ private fun KuroAboutCard(version: String) {
                 listOf(
                     Triple(Icons.AutoMirrored.Rounded.Send, "Telegram", "https://t.me/KiritoAPT2"),
                     Triple(KuroMusicIcons.Language, "Web", "https://kiritoapt2.github.io/KuroMusic-Web/"),
-                    Triple(Icons.Rounded.Favorite, "Donar", ""),
+                    Triple(Icons.Rounded.Favorite, stringResource(R.string.kuro_donate), ""),
                 ).forEach { (icon, label, url) ->
+                    val isDonate = url.isEmpty()
                     Row(
                         modifier = Modifier
                             .weight(1f)
@@ -3464,7 +3487,7 @@ private fun KuroAboutCard(version: String) {
                             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f))
                             .border(0.75.dp, primary.copy(alpha = 0.24f), RoundedCornerShape(50))
                             .clickable {
-                                if (label == "Donar") showDonateDialog = true else openLink(url)
+                                if (isDonate) showDonateDialog = true else openLink(url)
                             }
                             .padding(horizontal = 10.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -3526,7 +3549,11 @@ private fun KuroAboutCard(version: String) {
                                     com.kuromusic.data.AppUpdateChecker.check()
                                     checkingUpdates = false
                                     if (com.kuromusic.data.AppUpdateChecker.available.value == null) {
-                                        Toast.makeText(context, "KuroMusic está actualizado (v$version)", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.kuro_update_uptodate, version),
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
                                     }
                                 }
                             }
@@ -3543,13 +3570,15 @@ private fun KuroAboutCard(version: String) {
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (checkingUpdates) "Buscando actualizaciones..." else "Buscar actualizaciones",
+                            text = stringResource(
+                                if (checkingUpdates) R.string.kuro_update_checking else R.string.kuro_update_check,
+                            ),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = "Canal directo • GitHub Releases",
+                            text = stringResource(R.string.kuro_update_direct),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -3577,13 +3606,13 @@ private fun KuroAboutCard(version: String) {
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Canal FOSS • v$version",
+                            text = stringResource(R.string.kuro_update_foss, version),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = "Actualizaciones gestionadas por IzzyOnDroid / F-Droid",
+                            text = stringResource(R.string.kuro_update_foss_managed),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -4249,21 +4278,21 @@ private fun SettingsCategoryList(
     ) {
         SettingsCategory.entries.forEach { category ->
             val subtitle = when (category) {
-                SettingsCategory.AUDIO_QUALITY -> "Streaming Wi-Fi, datos, fuentes y Atmos"
-                SettingsCategory.DOWNLOADS -> "Offline, formato y calidad de descarga"
-                SettingsCategory.PLAYBACK -> "MiniReproductor, reproductor y audio"
-                SettingsCategory.CONTENT_PREFERENCES -> "Pestaña inicial, barra inferior e inicio"
+                SettingsCategory.AUDIO_QUALITY -> stringResource(R.string.kuro_cat_audio_quality)
+                SettingsCategory.DOWNLOADS -> stringResource(R.string.kuro_cat_downloads)
+                SettingsCategory.PLAYBACK -> stringResource(R.string.kuro_cat_playback)
+                SettingsCategory.CONTENT_PREFERENCES -> stringResource(R.string.kuro_cat_content)
                 SettingsCategory.APPEARANCE -> if (dynamicAurora) {
-                    "Aurora dinámica • Colores de carátula"
+                    stringResource(R.string.kuro_cat_appearance_dynamic)
                 } else {
-                    "${kuroTheme.label} • Oscuro/Claro y barra"
+                    stringResource(R.string.kuro_cat_appearance_theme, kuroTheme.label)
                 }
-                SettingsCategory.PERFORMANCE -> "FPS, blur y caché de audio"
-                SettingsCategory.LOCAL_MUSIC -> "Carpetas del dispositivo y filtros"
-                SettingsCategory.STORAGE -> "Espacio usado y limpieza"
-                SettingsCategory.YOUR_DATA -> "Backup JSON, historial y privacidad"
-                SettingsCategory.MISCELLANEOUS -> "Opciones avanzadas del sistema"
-                SettingsCategory.LANGUAGE -> "Idioma de la interfaz"
+                SettingsCategory.PERFORMANCE -> stringResource(R.string.kuro_cat_performance)
+                SettingsCategory.LOCAL_MUSIC -> stringResource(R.string.kuro_cat_local_music)
+                SettingsCategory.STORAGE -> stringResource(R.string.kuro_cat_storage)
+                SettingsCategory.YOUR_DATA -> stringResource(R.string.kuro_cat_your_data)
+                SettingsCategory.MISCELLANEOUS -> stringResource(R.string.kuro_cat_miscellaneous)
+                SettingsCategory.LANGUAGE -> stringResource(R.string.kuro_cat_language)
             }
             Row(
                 modifier = Modifier

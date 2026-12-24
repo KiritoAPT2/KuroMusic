@@ -94,6 +94,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val lyricsBlur get() = AppSettings.lyricsBlur
         override val lyricsHighBloom get() = AppSettings.lyricsHighBloom
         override val lyricsSoftLight get() = AppSettings.lyricsSoftLight
+        override val lyricsAutoRomanize get() = AppSettings.lyricsAutoRomanize
         override val lyricsOffsetMs get() = AppSettings.lyricsOffsetMs
         override val lyricsTextScale get() = AppSettings.lyricsTextScale
         override val lyricsLineSpacing get() = AppSettings.lyricsLineSpacing

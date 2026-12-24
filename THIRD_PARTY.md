@@ -24,7 +24,8 @@ so every glyph matches the rest of the UI, and the colour, which is left to the
 - Licence: ISC License
   https://github.com/lucide-icons/lucide/blob/main/LICENSE
 - Used for the glyphs Solar does not carry (plus, check, close, puzzle,
-  paintbrush, pointer, signal, wifi, eye-off, blend, list actions, waves).
+  paintbrush, pointer, signal, wifi, eye-off, blend, list actions, waves,
+  search).
 
 ### Phosphor Icons
 
