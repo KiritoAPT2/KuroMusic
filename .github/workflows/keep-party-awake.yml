@@ -1,0 +1,17 @@
+name: Keep party server awake
+
+on:
+  schedule:
+    # Render Free sleeps after ~15 minutes without traffic.
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping Render health endpoint
+        run: curl --fail --silent --show-error --max-time 60 https://kuromusic-party-kirito.onrender.com/healthz
