@@ -255,7 +255,7 @@ fun SourcesScreen(
                 skin = configuringSkin!!,
                 activeSkinId = activeSkinId,
                 onBack = { configuringSkin = null },
-                backTitle = "Volver a Addons y Módulos",
+                backTitle = stringResource(R.string.sources_back_to_addons),
             )
             return
         }
@@ -399,12 +399,12 @@ fun SourcesScreen(
                 Spacer(Modifier.width(ICON_GAP))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = "Explorar repositorios",
+                        text = stringResource(R.string.sources_explore_repos),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(
-                        text = "Descubre índices de la comunidad en KuroMusic Web",
+                        text = stringResource(R.string.sources_explore_repos_sub),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -936,6 +936,7 @@ private fun MonochromeModuleDetailView(
     health: SourceHealth?,
     onBack: () -> Unit,
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var link by remember(config.id) { mutableStateOf("") }
     var adding by remember(config.id) { mutableStateOf(false) }
@@ -950,7 +951,7 @@ private fun MonochromeModuleDetailView(
             val found = probeMonochromeServer(text)
             adding = false
             if (found == null) {
-                addError = "No es un servidor Monochrome"
+                addError = context.getString(R.string.sources_monochrome_invalid)
                 return@launch
             }
             val current = SourceRegistry.config(config.id) ?: config
@@ -958,7 +959,7 @@ private fun MonochromeModuleDetailView(
                 found.url == DEFAULT_MONOCHROME_SERVER.url ||
                 current.monochromeServers.any { it.url == found.url }
             ) {
-                addError = "Ese servidor ya está añadido"
+                addError = context.getString(R.string.sources_monochrome_exists)
                 return@launch
             }
             SourceRegistry.update(
@@ -983,13 +984,13 @@ private fun MonochromeModuleDetailView(
         ) {
             Icon(
                 imageVector = KuroMusicIcons.ChevronRight,
-                contentDescription = "Volver",
+                contentDescription = stringResource(R.string.back),
                 modifier = Modifier
                     .size(18.dp)
                     .graphicsLayer { rotationZ = 180f },
             )
             Text(
-                text = "Addons y Módulos",
+                text = stringResource(R.string.sources_addons_modules),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -1031,21 +1032,23 @@ private fun MonochromeModuleDetailView(
                             ),
                     )
                     Text(
-                        text = if (config.enabled) "Activado · No account needed" else "Desactivado · No account needed",
+                        text = stringResource(
+                            if (config.enabled) R.string.sources_monochrome_status_on else R.string.sources_monochrome_status_off,
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "Audio  |  v2.1",
+                    text = stringResource(R.string.sources_monochrome_audio),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
                 )
             }
         }
 
-        SettingsGroup(header = "Estado") {
+        SettingsGroup(header = stringResource(R.string.status)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1055,11 +1058,11 @@ private fun MonochromeModuleDetailView(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = "Activar Monochrome",
+                        text = stringResource(R.string.sources_monochrome_enable),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                     Text(
-                        text = "Lossless FLAC, sin cuenta. Se activa solo cuando tú lo decides.",
+                        text = stringResource(R.string.sources_monochrome_enable_sub),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1072,15 +1075,15 @@ private fun MonochromeModuleDetailView(
             }
         }
 
-        SettingsGroup(header = "Información") {
-            MonochromeInfoLine("Versión", "2.1")
-            MonochromeInfoLine("Cuenta", "No account needed")
-            MonochromeInfoLine("Fuente", "monochrome-music/monochrome")
+        SettingsGroup(header = stringResource(R.string.sources_information)) {
+            MonochromeInfoLine(stringResource(R.string.sources_version), "2.1")
+            MonochromeInfoLine(stringResource(R.string.sources_account), stringResource(R.string.sources_no_account_needed))
+            MonochromeInfoLine(stringResource(R.string.sources_source), "monochrome-music/monochrome")
             MonochromeInfoLine(
-                "Estado",
+                stringResource(R.string.status),
                 when (val h = health) {
-                    null -> if (config.enabled) "Activado" else "Desactivado"
-                    is SourceHealth.Ok -> h.detail ?: "Servidor disponible"
+                    null -> stringResource(if (config.enabled) R.string.enabled else R.string.disabled)
+                    is SourceHealth.Ok -> h.detail ?: stringResource(R.string.sources_server_available)
                     is SourceHealth.Unreachable -> h.reason
                     is SourceHealth.Rejected -> h.reason
                 },
@@ -1088,8 +1091,8 @@ private fun MonochromeModuleDetailView(
         }
 
         SettingsGroup(
-            header = "Servidores",
-            footer = "El servidor integrado siempre está disponible. Los que añadas se prueban antes que él.",
+            header = stringResource(R.string.sources_servers),
+            footer = stringResource(R.string.sources_servers_footer),
         ) {
             MonochromeServerRow(DEFAULT_MONOCHROME_SERVER, builtIn = true, onRemove = null)
             config.monochromeServers.forEach { server ->
@@ -1122,8 +1125,8 @@ private fun MonochromeModuleDetailView(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text("URL del servidor") },
-                    placeholder = { Text("https://tracks.ejemplo.dev") },
+                    label = { Text(stringResource(R.string.sources_server_url)) },
+                    placeholder = { Text(stringResource(R.string.sources_server_url_placeholder)) },
                     trailingIcon = {
                         if (adding) {
                             CircularProgressIndicator(
@@ -1134,7 +1137,7 @@ private fun MonochromeModuleDetailView(
                             IconButton(onClick = ::addServer, enabled = link.isNotBlank()) {
                                 Icon(
                                     imageVector = Icons.Rounded.Add,
-                                    contentDescription = "Añadir servidor",
+                                    contentDescription = stringResource(R.string.sources_add_server),
                                 )
                             }
                         }
@@ -1205,7 +1208,11 @@ private fun MonochromeServerRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = if (builtIn) "Integrado · $kindLabel" else "$kindLabel · ${server.url}",
+                text = if (builtIn) {
+                    stringResource(R.string.sources_builtin_server, kindLabel)
+                } else {
+                    "$kindLabel · ${server.url}"
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
@@ -1216,7 +1223,7 @@ private fun MonochromeServerRow(
             IconButton(onClick = onRemove) {
                 Icon(
                     imageVector = Icons.Rounded.DeleteOutline,
-                    contentDescription = "Quitar servidor",
+                    contentDescription = stringResource(R.string.sources_remove_server),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -1448,7 +1455,7 @@ private fun SourceRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
-                    text = "Módulos ($activeCount/${modules.size})",
+                    text = stringResource(R.string.sources_modules_count, activeCount, modules.size),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -1497,7 +1504,7 @@ private fun SourceRow(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.DeleteOutline,
-                                contentDescription = "Eliminar módulo",
+                                contentDescription = stringResource(R.string.sources_remove_module),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp),
                             )

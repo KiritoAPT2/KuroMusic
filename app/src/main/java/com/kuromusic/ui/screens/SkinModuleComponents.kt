@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -131,7 +132,7 @@ internal fun AppearanceModulesHub(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = "Módulos de apariencia",
+            text = stringResource(R.string.skin_modules_title),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
@@ -201,7 +202,9 @@ internal fun AppearanceModulesHub(
                                     .background(if (isActive) Color(0xFF22C55E) else MaterialTheme.colorScheme.outline),
                             )
                             Text(
-                                text = if (isActive) "Activado · No account needed" else "Desactivado · No account needed",
+                                text = stringResource(
+                                    if (isActive) R.string.skin_modules_status_on else R.string.skin_modules_status_off,
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -214,7 +217,7 @@ internal fun AppearanceModulesHub(
                             horizontalArrangement = Arrangement.End,
                         ) {
                             Text(
-                                text = "Apariencia  |  v${skin.version}",
+                                text = stringResource(R.string.skin_modules_version_line, skin.version),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
                             )
@@ -262,7 +265,7 @@ internal fun AppearanceModulesHub(
                     )
                 }
                 Text(
-                    text = "Añadir un módulo",
+                    text = stringResource(R.string.skin_modules_add),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -277,7 +280,7 @@ internal fun SkinModuleDetailView(
     skin: InstalledSkinPack,
     activeSkinId: String?,
     onBack: () -> Unit,
-    backTitle: String = "Volver a Módulos",
+    backTitle: String = stringResource(R.string.skin_modules_back),
 ) {
     val context = LocalContext.current
     var values by remember(skin.id) { mutableStateOf(KuroSkinManager.getSettingsValues(skin)) }
@@ -364,8 +367,8 @@ internal fun SkinModuleDetailView(
         SettingsGroup {
             SettingsRow(
                 icon = Icons.Rounded.Check,
-                title = "Habilitar",
-                subtitle = "Su apariencia reemplaza tus ajustes mientras esté activo.",
+                title = stringResource(R.string.skin_modules_enable),
+                subtitle = stringResource(R.string.skin_modules_enable_sub),
                 trailing = {
                     Switch(
                         checked = isEnabled,
@@ -384,19 +387,19 @@ internal fun SkinModuleDetailView(
             SettingsRow(
                 icon = Icons.Rounded.Palette,
                 title = backTitle,
-                subtitle = "Guardar cambios y regresar",
-                value = "Volver",
+                subtitle = stringResource(R.string.skin_modules_save_back),
+                value = stringResource(R.string.back),
                 onClick = onBack,
             )
         }
-        SettingsGroup(header = "Información del módulo") {
+        SettingsGroup(header = stringResource(R.string.skin_modules_info_header)) {
             if (skin.installedAtMs > 0L) {
                 val dateStr = remember(skin.installedAtMs) {
                     DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(skin.installedAtMs))
                 }
                 SettingsRow(
                     icon = Icons.Rounded.Palette,
-                    title = "Añadido",
+                    title = stringResource(R.string.skin_modules_added),
                     value = dateStr,
                     onClick = {},
                 )
@@ -405,7 +408,7 @@ internal fun SkinModuleDetailView(
             if (skin.sourceFile.isNotBlank()) {
                 SettingsRow(
                     icon = Icons.Rounded.Tune,
-                    title = "Fuente",
+                    title = stringResource(R.string.skin_modules_source),
                     value = skin.sourceFile,
                     onClick = {},
                 )
@@ -413,7 +416,7 @@ internal fun SkinModuleDetailView(
             }
             SettingsRow(
                 icon = Icons.Rounded.Tune,
-                title = "Versión",
+                title = stringResource(R.string.skin_modules_version),
                 value = skin.version,
                 onClick = {},
             )
@@ -421,14 +424,14 @@ internal fun SkinModuleDetailView(
                 RowDivider()
                 SettingsRow(
                     icon = Icons.Rounded.Person,
-                    title = "Autor",
+                    title = stringResource(R.string.skin_modules_author),
                     value = skin.author,
                     onClick = {},
                 )
             }
         }
         if (skin.settings.isNotEmpty()) {
-            SettingsGroup(header = "Opciones del paquete") {
+            SettingsGroup(header = stringResource(R.string.skin_modules_options_header)) {
                 skin.settings.forEachIndexed { idx, spec ->
                     if (idx > 0) RowDivider()
                     val curVal = values[spec.key] ?: spec.defaultValue
@@ -497,15 +500,13 @@ internal fun SkinModuleDetailView(
                 }
             }
         }
-        SettingsGroup(header = "Módulo") {
+        SettingsGroup(header = stringResource(R.string.skin_modules_section)) {
             SettingsRow(
                 icon = Icons.Rounded.Delete,
-                title = "Eliminar módulo",
-                subtitle = if (isEnabled) {
-                    "Se desactiva y se borran la apariencia y sus archivos."
-                } else {
-                    "Borra la apariencia y sus archivos de este dispositivo."
-                },
+                title = stringResource(R.string.skin_modules_delete),
+                subtitle = stringResource(
+                    if (isEnabled) R.string.skin_modules_delete_sub_enabled else R.string.skin_modules_delete_sub_disabled,
+                ),
                 onClick = { confirmingDelete = true },
             )
         }
@@ -513,9 +514,9 @@ internal fun SkinModuleDetailView(
     if (confirmingDelete) {
         AlertDialog(
             onDismissRequest = { confirmingDelete = false },
-            title = { Text("Eliminar ${skin.name}?") },
+            title = { Text(stringResource(R.string.skin_modules_delete_title, skin.name)) },
             text = {
-                Text("Se borrarán la apariencia y sus archivos. Esta acción no se puede deshacer.")
+                Text(stringResource(R.string.skin_modules_delete_body))
             },
             confirmButton = {
                 TextButton(
@@ -525,12 +526,12 @@ internal fun SkinModuleDetailView(
                         onBack()
                     },
                 ) {
-                    Text("Eliminar", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmingDelete = false }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.cancel))
                 }
             },
         )

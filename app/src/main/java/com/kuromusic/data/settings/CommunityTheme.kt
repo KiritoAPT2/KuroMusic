@@ -63,7 +63,7 @@ object CommunityThemeManager {
         val isZip = bytes.size >= 2 && bytes[0] == 0x50.toByte() && bytes[1] == 0x4B.toByte()
         val jsonText = if (isZip) {
             extractManifestJsonFromZip(bytes)
-                ?: error("El archivo .zip no contiene manifest.json ni un tema JSON válido")
+                ?: error("The .zip file does not contain manifest.json or a valid JSON theme")
         } else {
             bytes.toString(Charsets.UTF_8)
         }
@@ -98,14 +98,14 @@ object CommunityThemeManager {
         // 1. Native KuroMusic format
         if ("primaryColorHex" in obj && "secondaryColorHex" in obj) {
             val parsed = json.decodeFromString(KuroCommunityTheme.serializer(), trimmed)
-            require(parsed.name.isNotBlank()) { "El tema debe tener un nombre" }
-            parseHexArgb(parsed.primaryColorHex) ?: error("Color primario inválido: ${parsed.primaryColorHex}")
-            parseHexArgb(parsed.secondaryColorHex) ?: error("Color secundario inválido: ${parsed.secondaryColorHex}")
+            require(parsed.name.isNotBlank()) { "Theme must have a name" }
+            parseHexArgb(parsed.primaryColorHex) ?: error("Invalid primary color: ${parsed.primaryColorHex}")
+            parseHexArgb(parsed.secondaryColorHex) ?: error("Invalid secondary color: ${parsed.secondaryColorHex}")
             return@runCatching parsed
         }
 
         // 2. Mochy theme / skin JSON compatibility
-        parseMochyTheme(obj) ?: error("Formato JSON de tema no reconocido")
+        parseMochyTheme(obj) ?: error("Unrecognised theme JSON format")
     }
 
     private fun parseMochyTheme(root: JsonObject): KuroCommunityTheme? {
@@ -259,8 +259,8 @@ object PlayerSkinPresets {
     val builtIn: List<BuiltInPlayerSkin> = listOf(
         BuiltInPlayerSkin(
             id = "kuro_classic",
-            name = "Kuro Clásico",
-            subtitle = "Fondo dinámico, carátula completa, barra clásica y controles limpios",
+            name = "Kuro Classic",
+            subtitle = "Dynamic background, full cover, classic bar and clean controls",
             accentHex = 0xFFFF2D55L,
             playerTheme = PlayerTheme.DEFAULT,
             coverStyle = PlayerCoverStyle.CLASSIC,
@@ -270,8 +270,8 @@ object PlayerSkinPresets {
         ),
         BuiltInPlayerSkin(
             id = "kuro_velvet",
-            name = "Kuro Terciopelo",
-            subtitle = "Degradado oscuro, carátula en caja, barra cápsula y Play blanco",
+            name = "Kuro Velvet",
+            subtitle = "Dark gradient, boxed cover, capsule bar and white Play",
             accentHex = 0xFF1DB954L,
             playerTheme = PlayerTheme.DARK_GRADIENT,
             coverStyle = PlayerCoverStyle.CLASSIC,
@@ -281,8 +281,8 @@ object PlayerSkinPresets {
         ),
         BuiltInPlayerSkin(
             id = "kuro_crimson",
-            name = "Kuro Carmesí",
-            subtitle = "Fondo difuminado, borde a borde, barra con punto y botones cristal",
+            name = "Kuro Crimson",
+            subtitle = "Blurred background, edge to edge, dot bar and glass buttons",
             accentHex = 0xFFFF0033L,
             playerTheme = PlayerTheme.SIMPLE,
             coverStyle = PlayerCoverStyle.EDGE_TO_EDGE,
@@ -292,8 +292,8 @@ object PlayerSkinPresets {
         ),
         BuiltInPlayerSkin(
             id = "kuro_obsidian",
-            name = "Kuro Obsidiana",
-            subtitle = "Negro OLED puro, carátula en caja, barra neón y botones estudio",
+            name = "Kuro Obsidian",
+            subtitle = "Pure OLED black, boxed cover, neon bar and studio buttons",
             accentHex = 0xFF00E5FFL,
             playerTheme = PlayerTheme.OLED,
             coverStyle = PlayerCoverStyle.CLASSIC,
@@ -304,7 +304,7 @@ object PlayerSkinPresets {
         BuiltInPlayerSkin(
             id = "kuro_aurora",
             name = "Kuro Aurora",
-            subtitle = "Malla animada, carátula completa, barra de onda y Play cápsula",
+            subtitle = "Animated mesh, full cover, wave bar and capsule Play",
             accentHex = 0xFF8B5CF6L,
             playerTheme = PlayerTheme.LEGACY,
             coverStyle = PlayerCoverStyle.CLASSIC,
@@ -314,8 +314,8 @@ object PlayerSkinPresets {
         ),
         BuiltInPlayerSkin(
             id = "kuro_vinyl",
-            name = "Kuro Vinilo",
-            subtitle = "Degradado oscuro, disco giratorio, barra fina y botones cristal",
+            name = "Kuro Vinyl",
+            subtitle = "Dark gradient, spinning disc, thin bar and glass buttons",
             accentHex = 0xFFF59E0BL,
             playerTheme = PlayerTheme.DARK_GRADIENT,
             coverStyle = PlayerCoverStyle.VINYL,

@@ -4094,7 +4094,7 @@ private fun BitChordApp(
                         AppRoute.Equalizer -> stringResource(R.string.equalizer)
                         AppRoute.Settings -> stringResource(R.string.settings)
                         is AppRoute.SettingsSection -> stringResource(route.category.title)
-                        is AppRoute.SettingsChoice -> route.choice.customTitle ?: stringResource(route.choice.title)
+                        is AppRoute.SettingsChoice -> stringResource(route.choice.customTitle ?: route.choice.title)
                         AppRoute.EqualizerPresets -> stringResource(R.string.equalizer_preset)
                         AppRoute.Replay -> stringResource(R.string.replay)
                         null -> when {
@@ -6326,8 +6326,8 @@ private fun BitChordApp(
         confirmModuleId?.let { targetModuleId ->
             ConfirmationAlert(
                 hazeState = hazeState,
-                title = "Advertencia de seguridad",
-                description = "Los módulos externos ejecutan código JavaScript de terceros y pueden realizar peticiones de red. Activa únicamente módulos de fuentes en las que confíes.",
+                title = stringResource(R.string.security_warning_title),
+                description = stringResource(R.string.security_warning_description),
                 confirmLabel = stringResource(R.string.enable),
                 onConfirm = {
                     SourceRegistry.setEnabled(targetModuleId, true)

@@ -1,6 +1,7 @@
 package com.kuromusic.ui.onboarding
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -91,6 +92,7 @@ import com.kuromusic.sharedui.resources.ic_google_g
 import com.kuromusic.sharedui.resources.ic_logo
 import org.jetbrains.compose.resources.painterResource
 import com.kuromusic.ui.icons.BitChordIcons
+import com.kuromusic.ui.screens.localizedLabel
 import com.kuromusic.ui.player.MeshGradientBackground
 import com.kuromusic.ui.player.MESH_CYCLE_MILLIS
 import com.kuromusic.ui.player.MeshPalette
@@ -500,8 +502,8 @@ private const val PAGE_CONNECT = 3
  * in Settings can never leave a stale favourite lit up here.
  */
 private enum class DataPreset(
-    val label: String,
-    val detail: String,
+    @param:StringRes val labelRes: Int,
+    @param:StringRes val detailRes: Int,
     private val wifi: AudioQuality,
     private val cellular: AudioQuality,
 ) {
@@ -512,24 +514,24 @@ private enum class DataPreset(
      * features away.
      */
     RECOMMENDED(
-        label = "Recomendado",
-        detail = "Wi-Fi sin pérdida · datos móviles sin lossless",
+        labelRes = R.string.onboarding_preset_recommended,
+        detailRes = R.string.onboarding_preset_recommended_detail,
         wifi = AudioQuality.LOSSLESS,
         cellular = AudioQuality.HIGH,
     ),
 
     /** What the app shipped before: lossless everywhere, mobile plan included. */
     BEST(
-        label = "Máxima",
-        detail = "Sin pérdida en cualquier conexión · más datos",
+        labelRes = R.string.onboarding_preset_best,
+        detailRes = R.string.onboarding_preset_best_detail,
         wifi = AudioQuality.LOSSLESS,
         cellular = AudioQuality.LOSSLESS,
     ),
 
     /** For a metered or slow connection: the smallest streams on offer. */
     SAVER(
-        label = "Ahorro",
-        detail = "Medium en Wi-Fi · Low en datos móviles",
+        labelRes = R.string.onboarding_preset_saver,
+        detailRes = R.string.onboarding_preset_saver_detail,
         wifi = AudioQuality.MEDIUM,
         cellular = AudioQuality.LOW,
     ),
@@ -539,7 +541,7 @@ private enum class DataPreset(
         AppSettings.setAudioQualityWifi(wifi)
         AppSettings.setAudioQualityCellular(cellular)
         // Downloads were already Wi-Fi only by default. The preset keeps them
-        // there, so "Ahorro" cannot be read as "spend data in the background".
+        // there, so "Saver" cannot be read as "spend data in the background".
         AppSettings.setWifiOnlyDownloads(true)
     }
 
@@ -576,14 +578,14 @@ private fun ColumnScope.CustomizePage(
     Spacer(Modifier.height(18.dp))
 
     Text(
-        text = "Personaliza tu KuroMusic",
+        text = stringResource(R.string.onboarding_customize_title),
         style = MaterialTheme.typography.headlineMedium,
         fontWeight = FontWeight.Bold,
         color = Color.White,
     )
     Spacer(Modifier.height(6.dp))
     Text(
-        text = "Elige cómo se ve tu app antes de empezar. Siempre puedes cambiarlo en Ajustes.",
+        text = stringResource(R.string.onboarding_customize_subtitle),
         style = MaterialTheme.typography.bodyMedium,
         color = Color.White.copy(alpha = 0.78f),
     )
@@ -599,10 +601,10 @@ private fun ColumnScope.CustomizePage(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // 1. Estilo de barra inferior (AppBar)
+        // 1. Bottom bar style (AppBar)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "Estilo de barra inferior",
+                text = stringResource(R.string.kuro_app_bar_style),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White.copy(alpha = 0.9f),
@@ -623,7 +625,7 @@ private fun ColumnScope.CustomizePage(
                             .padding(horizontal = 14.dp, vertical = 9.dp),
                     ) {
                         Text(
-                            text = style.label,
+                            text = style.localizedLabel(),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = if (selected) Color.Black else Color.White,
@@ -646,13 +648,13 @@ private fun ColumnScope.CustomizePage(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Aurora dinámica",
+                    text = stringResource(R.string.kuro_dynamic_aurora),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White,
                 )
                 Text(
-                    text = "Adapta los colores y la aurora a la carátula actual",
+                    text = stringResource(R.string.onboarding_aurora_sub),
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.72f),
                 )
@@ -669,7 +671,9 @@ private fun ColumnScope.CustomizePage(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = if (dynamicAurora) "Color base (desactiva Aurora para elegir)" else "Color de acento",
+                text = stringResource(
+                    if (dynamicAurora) R.string.onboarding_color_base_disabled else R.string.onboarding_color_accent,
+                ),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White.copy(alpha = 0.9f),
@@ -699,10 +703,10 @@ private fun ColumnScope.CustomizePage(
             }
         }
 
-        // 4. Modo de interfaz (Oscuro / Claro / Sistema)
+        // 4. Interface mode (Dark / Light / System)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "Apariencia",
+                text = stringResource(R.string.appearance),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White.copy(alpha = 0.9f),
@@ -712,9 +716,9 @@ private fun ColumnScope.CustomizePage(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 listOf(
-                    ThemeMode.DARK to "Oscuro",
-                    ThemeMode.LIGHT to "Claro",
-                    ThemeMode.SYSTEM to "Sistema",
+                    ThemeMode.DARK to stringResource(R.string.dark),
+                    ThemeMode.LIGHT to stringResource(R.string.light),
+                    ThemeMode.SYSTEM to stringResource(R.string.system),
                 ).forEach { (mode, label) ->
                     val selected = mode == themeMode
                     Box(
@@ -737,10 +741,10 @@ private fun ColumnScope.CustomizePage(
             }
         }
 
-        // 5. Estilo de botones del reproductor
+        // 5. Player button style
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "Controles del reproductor",
+                text = stringResource(R.string.onboarding_controls),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White.copy(alpha = 0.9f),
@@ -761,7 +765,7 @@ private fun ColumnScope.CustomizePage(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = style.label,
+                            text = style.localizedLabel(),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = if (selected) Color.Black else Color.White,
@@ -772,10 +776,10 @@ private fun ColumnScope.CustomizePage(
             }
         }
 
-        // 6. Datos y reproducción
+        // 6. Data & playback
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "Datos y reproducción",
+                text = stringResource(R.string.onboarding_data_playback),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White.copy(alpha = 0.9f),
@@ -796,7 +800,7 @@ private fun ColumnScope.CustomizePage(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = preset.label,
+                            text = stringResource(preset.labelRes),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = if (selected) Color.Black else Color.White,
@@ -806,7 +810,7 @@ private fun ColumnScope.CustomizePage(
                 }
             }
             Text(
-                text = dataPreset?.detail ?: "Ajustado a mano en Ajustes",
+                text = dataPreset?.let { stringResource(it.detailRes) } ?: stringResource(R.string.onboarding_preset_custom_detail),
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.72f),
             )

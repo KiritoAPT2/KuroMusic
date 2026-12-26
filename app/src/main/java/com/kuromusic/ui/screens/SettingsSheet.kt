@@ -1170,7 +1170,7 @@ fun SettingsScreen(
                     subtitle = stringResource(R.string.kuro_start_tab_sub),
                 )
                 SegmentedControl(
-                    options = StartTab.entries.map(StartTab::label),
+                    options = StartTab.entries.map { it.localizedLabel() },
                     selectedIndex = StartTab.entries.indexOf(startTab),
                     onSelect = { AppSettings.setStartTab(StartTab.entries[it]) },
                     modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 14.dp),
@@ -1329,7 +1329,7 @@ fun SettingsScreen(
                         subtitle = if (dynamicAurora) {
                             stringResource(R.string.kuro_theme_dynamic_subtitle)
                         } else {
-                            "${kuroTheme.group} • ${kuroTheme.label}"
+                            "${kuroTheme.localizedGroup()} • ${kuroTheme.localizedLabel()}"
                         },
                         trailing = {
                             Row(
@@ -1375,7 +1375,7 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = KuroMusicIcons.Font,
                     title = fontTitle,
-                    subtitle = appFont.description(),
+                    subtitle = appFont.localizedDescription(),
                     value = appFont.localizedLabel(),
                     onClick = { onOpenChoice(SettingsChoiceKind.FONT) },
                 )
@@ -1388,8 +1388,8 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = Icons.Rounded.Apps,
                     title = stringResource(R.string.kuro_app_bar_style),
-                    subtitle = appBarStyle.description,
-                    value = appBarStyle.label,
+                    subtitle = appBarStyle.localizedDescription(),
+                    value = appBarStyle.localizedLabel(),
                     onClick = { onOpenChoice(SettingsChoiceKind.APP_BAR_STYLE) },
                 )
             }
@@ -1439,8 +1439,8 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = Icons.Rounded.GraphicEq,
                     title = stringResource(R.string.kuro_player_seek_style),
-                    subtitle = playerSeekBarStyle.description,
-                    value = playerSeekBarStyle.label,
+                    subtitle = playerSeekBarStyle.localizedDescription(),
+                    value = playerSeekBarStyle.localizedLabel(),
                     onClick = { onOpenChoice(SettingsChoiceKind.PLAYER_SEEK_BAR_STYLE) },
                 )
             }
@@ -1449,8 +1449,8 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = KuroMusicIcons.PlayCircle,
                     title = stringResource(R.string.kuro_player_controls_style),
-                    subtitle = playerControlsStyle.description,
-                    value = playerControlsStyle.label,
+                    subtitle = playerControlsStyle.localizedDescription(),
+                    value = playerControlsStyle.localizedLabel(),
                     onClick = { onOpenChoice(SettingsChoiceKind.PLAYER_CONTROLS_STYLE) },
                 )
             }
@@ -1539,11 +1539,15 @@ fun SettingsScreen(
             row("BeatBuddy (MiniPlayer)", "beatbuddy", "gato", "oso", "cat", "bear") {
                 SettingsRow(
                     icon = Icons.Rounded.AutoAwesome,
-                    title = "BeatBuddy en MiniPlayer",
-                    subtitle = "Mascota animada bailando al ritmo de la música",
+                    title = stringResource(R.string.kuro_beatbuddy_title),
+                    subtitle = stringResource(R.string.kuro_beatbuddy_subtitle),
                 )
                 val buddyKeys = listOf("NONE", "CAT", "BEAR")
-                val buddyLabels = listOf("Ninguno", "Gato", "Oso")
+                val buddyLabels = listOf(
+                    stringResource(R.string.kuro_beatbuddy_none),
+                    stringResource(R.string.kuro_beatbuddy_cat),
+                    stringResource(R.string.kuro_beatbuddy_bear),
+                )
                 SegmentedControl(
                     options = buddyLabels,
                     selectedIndex = buddyKeys.indexOf(beatBuddyType).coerceAtLeast(0),
@@ -2777,24 +2781,6 @@ private fun PlayerTheme.description(): String = stringResource(
 )
 
 @Composable
-private fun PlayerCoverStyle.localizedLabel(): String = stringResource(
-    when (this) {
-        PlayerCoverStyle.CLASSIC -> R.string.kuro_cover_classic
-        PlayerCoverStyle.EDGE_TO_EDGE -> R.string.kuro_cover_edge
-        PlayerCoverStyle.VINYL -> R.string.kuro_cover_vinyl
-    },
-)
-
-@Composable
-private fun PlayerCoverStyle.localizedDescription(): String = stringResource(
-    when (this) {
-        PlayerCoverStyle.CLASSIC -> R.string.kuro_cover_classic_sub
-        PlayerCoverStyle.EDGE_TO_EDGE -> R.string.kuro_cover_edge_sub
-        PlayerCoverStyle.VINYL -> R.string.kuro_cover_vinyl_sub
-    },
-)
-
-@Composable
 private fun PlayerQuickAction.localizedLabel(): String = stringResource(
     when (this) {
         PlayerQuickAction.DOWNLOAD -> R.string.kuro_qa_download
@@ -2817,55 +2803,6 @@ private fun PlayerQuickAction.localizedDescription(): String = stringResource(
         PlayerQuickAction.NONE -> R.string.kuro_qa_none_sub
     },
 )
-
-@Composable
-private fun HomeHeaderStyle.localizedLabel(): String = when (this) {
-    HomeHeaderStyle.AURORA -> stringResource(R.string.kuro_home_aurora)
-    HomeHeaderStyle.TOP_GLOW_CAROUSEL -> "Hero inmersivo (sin Aurora)"
-    HomeHeaderStyle.HERO_AURORA -> "Hero inmersivo + Aurora"
-}
-
-@Composable
-private fun HomeHeaderStyle.localizedDescription(): String = when (this) {
-    HomeHeaderStyle.AURORA -> stringResource(R.string.kuro_home_aurora_sub)
-    HomeHeaderStyle.TOP_GLOW_CAROUSEL -> "Portada a pantalla completa con degradado limpio"
-    HomeHeaderStyle.HERO_AURORA -> "Portada a pantalla completa combinada con brillo Aurora"
-}
-
-@Composable
-private fun SongMenuStyle.localizedLabel(): String = stringResource(
-    when (this) {
-        SongMenuStyle.LIST -> R.string.kuro_menu_list
-        SongMenuStyle.GRID -> R.string.kuro_menu_grid
-    },
-)
-
-@Composable
-private fun SongMenuStyle.localizedDescription(): String = stringResource(
-    when (this) {
-        SongMenuStyle.LIST -> R.string.kuro_menu_list_sub
-        SongMenuStyle.GRID -> R.string.kuro_menu_grid_sub
-    },
-)
-
-@Composable
-private fun AppFont.localizedLabel(): String = when (this) {
-    AppFont.DEFAULT -> stringResource(R.string.font_default)
-    AppFont.LEGACY -> stringResource(R.string.font_legacy)
-    AppFont.SYSTEM, AppFont.SERIF, AppFont.MONO, AppFont.CURSIVE, AppFont.CUSTOM -> label
-}
-
-/** The typeface each [AppFont] sets, named under its label. */
-@Composable
-private fun AppFont.description(): String = when (this) {
-    AppFont.DEFAULT -> stringResource(R.string.font_default_subtitle)
-    AppFont.LEGACY -> stringResource(R.string.font_legacy_subtitle)
-    AppFont.SYSTEM -> "Tipografía predeterminada de Android"
-    AppFont.SERIF -> "Estilo editorial con serifas clásicas"
-    AppFont.MONO -> "Estilo técnico de ancho fijo"
-    AppFont.CURSIVE -> "Trazo manuscrito expresivo"
-    AppFont.CUSTOM -> "Archivo .ttf / .otf importado desde tu dispositivo"
-}
 
 @Composable
 private fun AutomixPerformanceMode.localizedLabel(): String = stringResource(
@@ -3750,7 +3687,7 @@ private fun KuroThemeStrip(
                     }
                 }
                 Text(
-                    text = item.label.substringAfter(" ").ifEmpty { item.label },
+                    text = item.localizedLabel().substringAfter(" ").ifEmpty { item.localizedLabel() },
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                     color = if (active) p else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -4230,7 +4167,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
 /** The settings whose options are a page of their own — see [SettingsChoicePage]. */
 enum class SettingsChoiceKind(
     @param:StringRes val title: Int,
-    val customTitle: String? = null,
+    @param:StringRes val customTitle: Int? = null,
 ) {
     AUDIO_QUALITY_WIFI(R.string.on_wifi),
     AUDIO_QUALITY_CELLULAR(R.string.on_mobile_data),
@@ -4239,9 +4176,9 @@ enum class SettingsChoiceKind(
     BIT_PERFECT(R.string.bit_perfect_output),
     FONT(R.string.font),
     KURO_THEME(R.string.theme),
-    APP_BAR_STYLE(R.string.appearance, "Estilo de barra inferior"),
-    PLAYER_SEEK_BAR_STYLE(R.string.appearance, "Barra de progreso del reproductor"),
-    PLAYER_CONTROLS_STYLE(R.string.appearance, "Botones del reproductor"),
+    APP_BAR_STYLE(R.string.appearance, R.string.kuro_app_bar_style),
+    PLAYER_SEEK_BAR_STYLE(R.string.appearance, R.string.kuro_player_seek_style),
+    PLAYER_CONTROLS_STYLE(R.string.appearance, R.string.kuro_player_controls_style),
     PLAYER_THEME(R.string.player_theme),
     PLAYER_COVER_STYLE(R.string.kuro_player_cover_style),
     PLAYER_QUICK_ACTION(R.string.kuro_player_quick_action),
@@ -4285,7 +4222,7 @@ private fun SettingsCategoryList(
                 SettingsCategory.APPEARANCE -> if (dynamicAurora) {
                     stringResource(R.string.kuro_cat_appearance_dynamic)
                 } else {
-                    stringResource(R.string.kuro_cat_appearance_theme, kuroTheme.label)
+                    stringResource(R.string.kuro_cat_appearance_theme, kuroTheme.localizedLabel())
                 }
                 SettingsCategory.PERFORMANCE -> stringResource(R.string.kuro_cat_performance)
                 SettingsCategory.LOCAL_MUSIC -> stringResource(R.string.kuro_cat_local_music)
@@ -4368,7 +4305,7 @@ fun SettingsChoicePage(
             .verticalScroll(rememberScrollState())
             .padding(contentPadding),
     ) {
-        SettingsPageTitle(choice.customTitle ?: stringResource(choice.title))
+        SettingsPageTitle(stringResource(choice.customTitle ?: choice.title))
         when (choice) {
             SettingsChoiceKind.AUDIO_QUALITY_WIFI, SettingsChoiceKind.AUDIO_QUALITY_CELLULAR -> {
                 val wifi = choice == SettingsChoiceKind.AUDIO_QUALITY_WIFI
@@ -4459,22 +4396,22 @@ fun SettingsChoicePage(
                     val ok = AppSettings.setCustomFont(context, uri)
                     Toast.makeText(
                         context,
-                        if (ok) "Fuente personalizada aplicada" else "No se pudo cargar ese archivo de fuente",
+                        if (ok) context.getString(R.string.kuro_font_applied) else context.getString(R.string.kuro_font_load_failed),
                         Toast.LENGTH_SHORT,
                     ).show()
                 }
-                SettingsGroup(header = "Vista previa") {
+                SettingsGroup(header = stringResource(R.string.kuro_font_preview_header)) {
                     Column(
                         modifier = Modifier.padding(horizontal = ROW_INSET, vertical = 14.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
-                            text = "KuroMusic — Aa Bb Cc 123",
+                            text = stringResource(R.string.kuro_font_preview_title),
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = "Audio Lossless · Letras sincronizadas",
+                            text = stringResource(R.string.kuro_font_preview_subtitle),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -4485,7 +4422,7 @@ fun SettingsChoicePage(
                     options = AppFont.entries,
                     selected = selected,
                     label = { it.localizedLabel() },
-                    detail = { it.description() },
+                    detail = { it.localizedDescription() },
                     footer = stringResource(R.string.font_footer),
                 ) { font ->
                     if (font == AppFont.CUSTOM && !AppSettings.customFontFile(context).isFile) {
@@ -4495,11 +4432,11 @@ fun SettingsChoicePage(
                         onChosen()
                     }
                 }
-                SettingsGroup(header = "Fuente externa") {
+                SettingsGroup(header = stringResource(R.string.kuro_font_external_header)) {
                     SettingsRow(
                         icon = KuroMusicIcons.Font,
-                        title = "Importar archivo (.ttf / .otf)",
-                        subtitle = "Carga una tipografía desde tu dispositivo",
+                        title = stringResource(R.string.kuro_font_import_title),
+                        subtitle = stringResource(R.string.kuro_font_import_subtitle),
                         onClick = {
                             fontPicker.launch(arrayOf("font/ttf", "font/otf", "application/x-font-ttf", "application/octet-stream", "*/*"))
                         },
@@ -4520,11 +4457,16 @@ fun SettingsChoicePage(
                     ThemeMode.LIGHT -> false
                     ThemeMode.DARK -> true
                 }
-                val groups = remember {
-                    KuroTheme.entries.groupBy { it.group }
-                }
-                groups.forEach { (groupName, themes) ->
-                    SettingsGroup(header = groupName) {
+                val groups = KuroTheme.entries.groupBy { it.group }
+                groups.forEach { (groupKey, themes) ->
+                    val groupTitle = when (groupKey) {
+                        "pastel" -> stringResource(R.string.kuro_theme_group_pastel)
+                        "electric" -> stringResource(R.string.kuro_theme_group_electric)
+                        "universal" -> stringResource(R.string.kuro_theme_group_universal)
+                        "custom" -> stringResource(R.string.kuro_theme_group_custom)
+                        else -> stringResource(R.string.kuro_theme_group_default)
+                    }
+                    SettingsGroup(header = groupTitle) {
                         themes.forEachIndexed { index, item ->
                             if (index > 0) RowDivider()
                             val (p, s) = kuroThemePalette(
@@ -4560,14 +4502,14 @@ fun SettingsChoicePage(
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = item.label,
+                                        text = item.localizedLabel(),
                                         style = MaterialTheme.typography.bodyLarge,
                                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.onSurface,
                                     )
                                     if (item == KuroTheme.CUSTOM) {
                                         Text(
-                                            text = "Elige tus propios colores primario y secundario",
+                                            text = stringResource(R.string.kuro_theme_custom_subtitle),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -4602,7 +4544,7 @@ fun SettingsChoicePage(
                 val selectedSize by AppSettings.appBarSize.collectAsStateWithLifecycle()
                 val selectedCorner by AppSettings.appBarCornerStyle.collectAsStateWithLifecycle()
                 val selectedLabelMode by AppSettings.appBarLabelMode.collectAsStateWithLifecycle()
-                SettingsGroup(header = "Diseños Kuro") {
+                SettingsGroup(header = stringResource(R.string.kuro_appbar_designs_header)) {
                     AppBarStyle.entries.forEachIndexed { index, style ->
                         if (index > 0) RowDivider()
                         val active = style == selected
@@ -4619,13 +4561,13 @@ fun SettingsChoicePage(
                             AppBarStyleMiniPreview(style = style, active = active)
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = style.label,
+                                    text = style.localizedLabel(),
                                     style = MaterialTheme.typography.bodyLarge,
                                     fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 Text(
-                                    text = style.description,
+                                    text = style.localizedDescription(),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -4641,7 +4583,7 @@ fun SettingsChoicePage(
                         }
                     }
                 }
-                SettingsGroup(header = "Ajuste manual de barra") {
+                SettingsGroup(header = stringResource(R.string.kuro_appbar_manual_header)) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -4649,32 +4591,32 @@ fun SettingsChoicePage(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text(
-                            text = "Tamaño y altura",
+                            text = stringResource(R.string.kuro_appbar_size_height),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         SegmentedControl(
-                            options = AppBarSize.entries.map { it.label },
+                            options = AppBarSize.entries.map { it.localizedLabel() },
                             selectedIndex = selectedSize.ordinal,
                             onSelect = { AppSettings.setAppBarSize(AppBarSize.entries[it]) },
                         )
                         Text(
-                            text = "Esquinas y forma",
+                            text = stringResource(R.string.kuro_appbar_corners_shape),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         SegmentedControl(
-                            options = AppBarCornerStyle.entries.map { it.label },
+                            options = AppBarCornerStyle.entries.map { it.localizedLabel() },
                             selectedIndex = selectedCorner.ordinal,
                             onSelect = { AppSettings.setAppBarCornerStyle(AppBarCornerStyle.entries[it]) },
                         )
                         Text(
-                            text = "Etiquetas de texto",
+                            text = stringResource(R.string.kuro_appbar_text_labels),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         SegmentedControl(
-                            options = AppBarLabelMode.entries.map { it.label },
+                            options = AppBarLabelMode.entries.map { it.localizedLabel() },
                             selectedIndex = selectedLabelMode.ordinal,
                             onSelect = { AppSettings.setAppBarLabelMode(AppBarLabelMode.entries[it]) },
                         )
@@ -4689,9 +4631,9 @@ fun SettingsChoicePage(
                 ChoiceGroup(
                     options = PlayerSeekBarStyle.entries,
                     selected = selected,
-                    label = { it.label },
-                    detail = { it.description },
-                    footer = "Se aplica en la barra de progreso del reproductor expandido.",
+                    label = { it.localizedLabel() },
+                    detail = { it.localizedDescription() },
+                    footer = stringResource(R.string.kuro_player_seek_footer),
                 ) { style ->
                     AppSettings.setPlayerSeekBarStyle(style)
                 }
@@ -4704,9 +4646,9 @@ fun SettingsChoicePage(
                 ChoiceGroup(
                     options = PlayerControlsStyle.entries,
                     selected = selected,
-                    label = { it.label },
-                    detail = { it.description },
-                    footer = "Personaliza el estilo de los botones Play/Pausa, Anterior y Siguiente.",
+                    label = { it.localizedLabel() },
+                    detail = { it.localizedDescription() },
+                    footer = stringResource(R.string.kuro_player_controls_footer),
                 ) { style ->
                     AppSettings.setPlayerControlsStyle(style)
                 }
@@ -5067,9 +5009,8 @@ private fun CustomThemeColorEditor(
         if (effectiveEditingPrimary) onPrimaryChange(color) else onSecondaryChange(color)
     }
 
-    val swatchCategories = remember {
-        listOf(
-            "Pasteles" to listOf(
+    val swatchCategories = listOf(
+            stringResource(R.string.kuro_swatches_pastel) to listOf(
                 Color(0xFFD8B4FE),
                 Color(0xFFE9D5FF),
                 Color(0xFFFBCFE8),
@@ -5079,7 +5020,7 @@ private fun CustomThemeColorEditor(
                 Color(0xFFA7F3D0),
                 Color(0xFFBAE6FD),
             ),
-            "Eléctricos & Neón" to listOf(
+            stringResource(R.string.kuro_swatches_electric) to listOf(
                 Color(0xFFA855F7),
                 Color(0xFFFF2A85),
                 Color(0xFFFF1744),
@@ -5089,7 +5030,7 @@ private fun CustomThemeColorEditor(
                 Color(0xFF00F0FF),
                 Color(0xFF3B82F6),
             ),
-            "Kuro & Clásicos" to listOf(
+            stringResource(R.string.kuro_swatches_classic) to listOf(
                 Color(0xFF7C3AED),
                 Color(0xFF6366F1),
                 Color(0xFF2563EB),
@@ -5097,10 +5038,9 @@ private fun CustomThemeColorEditor(
                 Color(0xFFF472B6),
                 Color(0xFFF4F4F5),
             ),
-        )
-    }
+    )
 
-    SettingsGroup(header = "Personaliza tus colores") {
+    SettingsGroup(header = stringResource(R.string.kuro_custom_colors_header)) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -5108,7 +5048,10 @@ private fun CustomThemeColorEditor(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             SegmentedControl(
-                options = listOf("1 Color", "2 Colores"),
+                options = listOf(
+                    stringResource(R.string.kuro_color_count_one),
+                    stringResource(R.string.kuro_color_count_two),
+                ),
                 selectedIndex = if (singleColor) 0 else 1,
                 onSelect = { onSingleColorChange(it == 0) },
             )
@@ -5128,7 +5071,7 @@ private fun CustomThemeColorEditor(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "Vista previa KuroMusic",
+                    text = stringResource(R.string.kuro_color_preview),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = if (primaryColor.luminance() > 0.55f) Color.Black else Color.White,
@@ -5141,8 +5084,8 @@ private fun CustomThemeColorEditor(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     listOf(
-                        true to ("Primario / Aurora" to primaryColor),
-                        false to ("Secundario" to secondaryColor),
+                        true to (stringResource(R.string.kuro_color_primary) to primaryColor),
+                        false to (stringResource(R.string.kuro_color_secondary) to secondaryColor),
                     ).forEach { (isPrim, labelAndColor) ->
                         val (label, chipColor) = labelAndColor
                         val selectedSlot = editingPrimary == isPrim
@@ -5219,7 +5162,7 @@ private fun CustomThemeColorEditor(
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "Matiz (${hue.toInt()}°)",
+                    text = stringResource(R.string.kuro_color_hue, hue.toInt()),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -5236,7 +5179,7 @@ private fun CustomThemeColorEditor(
                     ),
                 )
                 Text(
-                    text = "Saturación (${(sat * 100).toInt()}%)",
+                    text = stringResource(R.string.kuro_color_saturation, (sat * 100).toInt()),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -5253,7 +5196,7 @@ private fun CustomThemeColorEditor(
                     ),
                 )
                 Text(
-                    text = "Brillo (${(value * 100).toInt()}%)",
+                    text = stringResource(R.string.kuro_color_brightness, (value * 100).toInt()),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

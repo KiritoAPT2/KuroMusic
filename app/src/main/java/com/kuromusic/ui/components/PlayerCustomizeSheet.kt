@@ -65,6 +65,7 @@ import com.kuromusic.data.settings.PlayerQuickAction
 import com.kuromusic.data.settings.PlayerSeekBarStyle
 import com.kuromusic.data.settings.PlayerSkinPresets
 import com.kuromusic.data.settings.PlayerTheme
+import com.kuromusic.ui.screens.localizedLabel
 import kotlin.math.roundToInt
 
 /**
@@ -192,7 +193,7 @@ private fun StudioTopHeader(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                contentDescription = "Volver",
+                contentDescription = stringResource(R.string.back),
                 tint = Color.White,
                 modifier = Modifier.size(22.dp),
             )
@@ -202,13 +203,19 @@ private fun StudioTopHeader(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = if (editingDetails) "Editar Reproductor" else "Estilos",
+                text = stringResource(
+                    if (editingDetails) R.string.player_studio_title_edit else R.string.player_studio_title_styles,
+                ),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White,
             )
             Text(
-                text = if (editingDetails) "Toca una zona para editar" else layoutStyle.label,
+                text = if (editingDetails) {
+                    stringResource(R.string.player_studio_hint_edit)
+                } else {
+                    layoutStyle.localizedLabel()
+                },
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.White.copy(alpha = 0.70f),
             )
@@ -230,28 +237,28 @@ private fun StudioZoneOutlines(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ZoneFrame(
-            label = "Carátula",
+            label = stringResource(R.string.player_studio_zone_cover),
             modifier = Modifier
                 .fillMaxWidth(0.58f)
                 .weight(0.46f),
             onClick = { onSelectZone(PlayerEditSection.COVER) },
         )
         ZoneFrame(
-            label = "Barra",
+            label = stringResource(R.string.player_studio_zone_bar),
             modifier = Modifier
                 .fillMaxWidth(0.58f)
                 .weight(0.20f),
             onClick = { onSelectZone(PlayerEditSection.SEEKBAR) },
         )
         ZoneFrame(
-            label = "Controles",
+            label = stringResource(R.string.player_studio_zone_controls),
             modifier = Modifier
                 .fillMaxWidth(0.58f)
                 .weight(0.18f),
             onClick = { onSelectZone(PlayerEditSection.CONTROLS) },
         )
         ZoneFrame(
-            label = "Inferior",
+            label = stringResource(R.string.player_studio_zone_bottom),
             modifier = Modifier
                 .fillMaxWidth(0.58f)
                 .weight(0.16f),
@@ -334,7 +341,7 @@ private fun StylesCarouselDock(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "Editar",
+                    text = stringResource(R.string.player_studio_edit),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White,
@@ -350,7 +357,7 @@ private fun StylesCarouselDock(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "Establecer",
+                    text = stringResource(R.string.player_studio_set),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White,
@@ -377,17 +384,15 @@ private fun PlayerCustomizePanel(
     val quickAction by AppSettings.playerQuickAction.collectAsStateWithLifecycle()
     val primary = MaterialTheme.colorScheme.primary
 
-    val sections = remember {
-        listOf(
-            PlayerEditSection.SKINS to "Presets",
-            PlayerEditSection.BACKGROUND to "Fondo",
-            PlayerEditSection.COVER to "Carátula",
-            PlayerEditSection.SEEKBAR to "Barra",
-            PlayerEditSection.CONTROLS to "Controles",
-            PlayerEditSection.BOTTOM_BAR to "Inferior",
-            PlayerEditSection.QUICK_ACTION to "Botón",
-        )
-    }
+    val sections = listOf(
+        PlayerEditSection.SKINS to stringResource(R.string.player_studio_section_presets),
+        PlayerEditSection.BACKGROUND to stringResource(R.string.player_studio_section_background),
+        PlayerEditSection.COVER to stringResource(R.string.player_studio_section_cover),
+        PlayerEditSection.SEEKBAR to stringResource(R.string.player_studio_section_bar),
+        PlayerEditSection.CONTROLS to stringResource(R.string.player_studio_section_controls),
+        PlayerEditSection.BOTTOM_BAR to stringResource(R.string.player_studio_section_bottom),
+        PlayerEditSection.QUICK_ACTION to stringResource(R.string.player_studio_section_button),
+    )
 
     Column(
         modifier = Modifier
@@ -456,7 +461,7 @@ private fun PlayerCustomizePanel(
                     .padding(horizontal = 14.dp, vertical = 7.dp),
             ) {
                 Text(
-                    text = "Listo",
+                    text = stringResource(R.string.done),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = Color.Black,
@@ -476,7 +481,7 @@ private fun PlayerCustomizePanel(
                     val accentColor by AppSettings.customPrimaryColor.collectAsStateWithLifecycle()
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = "Presets de color y acabado",
+                            text = stringResource(R.string.player_studio_presets_header),
                             style = MaterialTheme.typography.labelMedium,
                             color = Color.White.copy(alpha = 0.72f),
                             modifier = Modifier.padding(horizontal = 20.dp),
@@ -518,7 +523,7 @@ private fun PlayerCustomizePanel(
                                             .background(Color(skin.accentHex)),
                                     )
                                     Text(
-                                        text = skin.name,
+                                        text = skin.localizedLabel(),
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
                                         color = Color.White,
@@ -531,7 +536,7 @@ private fun PlayerCustomizePanel(
 
                 PlayerEditSection.BACKGROUND -> {
                     CustomizeChipRow(
-                        title = "Estilo de fondo",
+                        title = stringResource(R.string.player_studio_background_title),
                         options = PlayerTheme.entries,
                         selected = playerTheme,
                         label = { theme ->
@@ -551,7 +556,7 @@ private fun PlayerCustomizePanel(
                 PlayerEditSection.COVER -> {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         CustomizeChipRow(
-                            title = "Estilo de carátula",
+                            title = stringResource(R.string.player_studio_cover_title),
                             options = PlayerCoverStyle.entries,
                             selected = coverStyle,
                             label = { style ->
@@ -572,7 +577,7 @@ private fun PlayerCustomizePanel(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = "Carátula completa (Full-bleed)",
+                                    text = stringResource(R.string.player_studio_full_bleed),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = Color.White.copy(alpha = 0.85f),
                                 )
@@ -617,20 +622,20 @@ private fun PlayerCustomizePanel(
 
                 PlayerEditSection.SEEKBAR -> {
                     CustomizeChipRow(
-                        title = "Barra de progreso",
+                        title = stringResource(R.string.player_studio_seek_title),
                         options = PlayerSeekBarStyle.entries,
                         selected = seekBarStyle,
-                        label = { it.label },
+                        label = { it.localizedLabel() },
                         onSelect = AppSettings::setPlayerSeekBarStyle,
                     )
                 }
 
                 PlayerEditSection.CONTROLS -> {
                     CustomizeChipRow(
-                        title = "Estilo de controles",
+                        title = stringResource(R.string.player_studio_controls_title),
                         options = PlayerControlsStyle.entries,
                         selected = controlsStyle,
-                        label = { it.label },
+                        label = { it.localizedLabel() },
                         onSelect = AppSettings::setPlayerControlsStyle,
                     )
                 }
@@ -638,15 +643,10 @@ private fun PlayerCustomizePanel(
                 PlayerEditSection.BOTTOM_BAR -> {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         CustomizeChipRow(
-                            title = "Estilo de barra inferior",
+                            title = stringResource(R.string.kuro_app_bar_style),
                             options = PlayerBottomBarStyle.entries,
                             selected = bottomBarStyle,
-                            label = { style ->
-                                when (style) {
-                                    PlayerBottomBarStyle.VOLUME -> "Volumen y atajos"
-                                    PlayerBottomBarStyle.UP_NEXT_STACK -> "Tarjeta Siguiente"
-                                }
-                            },
+                            label = { style -> style.localizedLabel() },
                             onSelect = AppSettings::setPlayerBottomBarStyle,
                         )
                         if (bottomBarStyle == PlayerBottomBarStyle.VOLUME) {
@@ -658,7 +658,7 @@ private fun PlayerCustomizePanel(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = "Mostrar barra de volumen",
+                                    text = stringResource(R.string.player_studio_show_volume_bar),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = Color.White.copy(alpha = 0.9f),
                                 )
@@ -673,7 +673,7 @@ private fun PlayerCustomizePanel(
 
                 PlayerEditSection.QUICK_ACTION -> {
                     CustomizeChipRow(
-                        title = "Botón rápido",
+                        title = stringResource(R.string.player_studio_quick_action_title),
                         options = PlayerQuickAction.entries,
                         selected = quickAction,
                         label = { action ->

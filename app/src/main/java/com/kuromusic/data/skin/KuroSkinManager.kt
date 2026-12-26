@@ -124,7 +124,7 @@ object KuroSkinManager {
                 while (entry != null) {
                     val outFile = File(tempDir, entry.name)
                     if (!outFile.canonicalPath.startsWith(tempCanonical + File.separator)) {
-                        error("Entrada zip inválida: ${entry.name}")
+                        error("Invalid zip entry: ${entry.name}")
                     }
                     if (entry.isDirectory) {
                         outFile.mkdirs()
@@ -138,7 +138,7 @@ object KuroSkinManager {
 
             val manifestFile = File(tempDir, "manifest.json").takeIf { it.exists() }
                 ?: tempDir.walkTopDown().firstOrNull { it.isFile && it.name.equals("manifest.json", ignoreCase = true) }
-                ?: error("El paquete .zip no contiene manifest.json")
+                ?: error("The .zip package does not contain manifest.json")
 
             val rootDir = manifestFile.parentFile ?: tempDir
             val parsed = parseManifest(manifestFile.readText(Charsets.UTF_8)).getOrThrow()
@@ -164,7 +164,7 @@ object KuroSkinManager {
 
     fun parseManifest(rawJson: String): Result<InstalledSkinPack> = runCatching {
         val obj = json.parseToJsonElement(rawJson.trim()).jsonObject
-        val name = obj.str("name", "title") ?: error("El manifest.json no tiene nombre")
+        val name = obj.str("name", "title") ?: error("manifest.json has no name")
         val rawId = obj.str("id") ?: name.lowercase().replace(Regex("[^a-z0-9_-]+"), "_")
         val version = obj.str("version") ?: "1.0"
         val author = obj.str("author", "creator") ?: ""

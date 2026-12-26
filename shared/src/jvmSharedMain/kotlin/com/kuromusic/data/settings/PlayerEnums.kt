@@ -50,15 +50,15 @@ enum class PlayerTheme {
 
 /** Visual style of the artwork in the expanded player. */
 enum class PlayerCoverStyle(val label: String, val description: String) {
-    CLASSIC("Clásica", "Carátula centrada con esquinas suaves"),
-    EDGE_TO_EDGE("Amplia", "Carátula grande casi de borde a borde"),
-    VINYL("Vinilo giratorio", "Disco circular giratorio con etiqueta central"),
+    CLASSIC("Classic", "Centered cover with soft corners"),
+    EDGE_TO_EDGE("Edge to edge", "Large cover, nearly edge to edge"),
+    VINYL("Spinning vinyl", "Circular spinning disc with a center label"),
 }
 
 /** Visual layout of the song / player actions menu. */
 enum class SongMenuStyle(val label: String, val description: String) {
-    LIST("Clásico (Lista)", "Lista vertical tradicional"),
-    GRID("Cuadrícula (Grid)", "Botones rápidos en cuadrícula de 3 columnas"),
+    LIST("Classic (List)", "Traditional vertical list"),
+    GRID("Grid", "Quick buttons in a 3-column grid"),
 }
 
 /** The surface that was last open inside the expanded player. */
@@ -70,21 +70,21 @@ enum class LastPlayerScreen {
 
 /** Visual style of the progress scrubber in the expanded player. */
 enum class PlayerSeekBarStyle(val label: String, val description: String) {
-    CLASSIC("Kuro Clásica", "Barra cápsula suave original"),
-    SPOTIFY_PILL("Kuro Cápsula", "Barra gruesa con degradado y borde definido"),
-    YOUTUBE_DOT("Kuro Punto", "Línea estilizada con punto indicador visible"),
-    THIN("Kuro Minimal", "Línea ultrafina y elegante"),
-    GLOW("Kuro Neón", "Degradado luminoso con aura en el cabezal"),
-    WAVE("Kuro Onda", "Barras dinámicas estilo ecualizador"),
+    CLASSIC("Kuro Classic", "Original soft capsule bar"),
+    SPOTIFY_PILL("Kuro Capsule", "Thick bar with gradient and defined border"),
+    YOUTUBE_DOT("Kuro Dot", "Stylized line with a visible indicator dot"),
+    THIN("Kuro Minimal", "Ultra-thin, elegant line"),
+    GLOW("Kuro Neon", "Glowing gradient with an aura on the thumb"),
+    WAVE("Kuro Wave", "Dynamic equalizer-style bars"),
 }
 
 /** Visual style of the Play/Pause and Skip buttons in the expanded player. */
 enum class PlayerControlsStyle(val label: String, val description: String) {
-    CLASSIC("Kuro Clásico", "Iconos limpios sin fondo (original)"),
-    PILL_ACCENT("Kuro Cápsula", "Botón Play en cápsula con degradado del tema"),
-    SPOTIFY_CIRCLE("Kuro Contraste", "Play circular sólido blanco de alto contraste"),
-    CIRCLE_GLASS("Kuro Cristal", "Botones en círculos translúcidos con borde"),
-    SQUIRCLE_PRO("Kuro Estudio", "Botones cuadrados redondeados estilo estudio"),
+    CLASSIC("Kuro Classic", "Clean icons with no background (original)"),
+    PILL_ACCENT("Kuro Capsule", "Capsule Play button with theme gradient"),
+    SPOTIFY_CIRCLE("Kuro Contrast", "Solid white high-contrast circular Play button"),
+    CIRCLE_GLASS("Kuro Glass", "Translucent circular buttons with border"),
+    SQUIRCLE_PRO("Kuro Studio", "Rounded square buttons with a studio look"),
 }
 
 /** Visual style of the Home screen header and background. */
@@ -124,6 +124,6 @@ enum class PlayerBottomBarStyle {
 
 /** Overall expanded player layout skin: Classic (original) or Studio (compact pills). */
 enum class PlayerLayoutStyle(val label: String, val subtitle: String) {
-    CLASSIC("Kuro Clásico", "El reproductor original de KuroMusic"),
-    STUDIO("Kuro Estudio", "Carátula amplia, barra compacta y píldoras inferiores"),
+    CLASSIC("Kuro Classic", "The original KuroMusic player"),
+    STUDIO("Kuro Studio", "Large cover, compact bar and bottom pills"),
 }

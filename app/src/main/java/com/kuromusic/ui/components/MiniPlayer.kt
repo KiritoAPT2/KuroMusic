@@ -597,7 +597,7 @@ fun MiniPlayer(
                 ) {
                     Icon(
                         imageVector = icon,
-                        contentDescription = "Repetir / Aleatorio",
+                        contentDescription = stringResource(R.string.kuro_miniplayer_quick_btn),
                         tint = when {
                             controlsLocked -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
                             anyActive -> MaterialTheme.colorScheme.primary

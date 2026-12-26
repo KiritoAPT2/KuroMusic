@@ -133,64 +133,64 @@ enum class ThemeMode(val label: String) {
 
 /** Curated accent & Aurora palettes for KuroMusic: 1 default + 2 pastel + 2 electric + 2 universal. */
 enum class KuroTheme(val label: String, val group: String) {
-    NEON("Kuro Aurora (Predeterminado)", "Predeterminado"),
-    PASTEL_ROSE("Pastel Rose", "Pasteles"),
-    PASTEL_MINT("Pastel Mint", "Pasteles"),
-    ELECTRIC_CYAN("Cyber Cyan", "Eléctricos"),
-    ELECTRIC_CRIMSON("Neon Crimson", "Eléctricos"),
-    GOLD("Midnight Gold", "Universales"),
-    MONO("Monochrome", "Universales"),
-    CUSTOM("Personalizado", "Tu estilo"),
+    NEON("Kuro Aurora (Default)", "default"),
+    PASTEL_ROSE("Pastel Rose", "pastel"),
+    PASTEL_MINT("Pastel Mint", "pastel"),
+    ELECTRIC_CYAN("Cyber Cyan", "electric"),
+    ELECTRIC_CRIMSON("Neon Crimson", "electric"),
+    GOLD("Midnight Gold", "universal"),
+    MONO("Monochrome", "universal"),
+    CUSTOM("Custom", "custom"),
 }
 
 /** Visual style of the floating bottom navigation bar. */
 enum class AppBarStyle(val label: String, val description: String) {
-    KURO_PILL("Kuro Aurora", "Cápsula expandible con degradado y etiqueta activa"),
-    CLASSIC("Kuro Clásica", "Barra flotante equilibrada con iconos y etiquetas"),
-    SPLIT_DOCK("Kuro Split", "Barra principal + botón de búsqueda flotante"),
-    FULL_BAR("Kuro Completa", "Barra de borde a borde sin márgenes ni espacios"),
-    FULL_ROUNDED("Kuro Curva", "Barra completa de lado a lado con tope redondeado"),
-    SQUARE_DOCK("Kuro Cuadrada", "Dock flotante rectangular con esquinas definidas"),
-    NEON_GLOW("Kuro Pulse", "Aura luminosa con indicador inferior estilizado"),
-    COMPACT("Kuro Minimal", "Solo iconos centrados con píldora activa limpia"),
-    MODERN_DOCK("Kuro Eclipse", "Dock oscuro con acento superior minimalista"),
+    KURO_PILL("Kuro Aurora", "Expandable capsule with gradient and active label"),
+    CLASSIC("Kuro Classic", "Balanced floating bar with icons and labels"),
+    SPLIT_DOCK("Kuro Split", "Main bar plus floating search button"),
+    FULL_BAR("Kuro Full", "Edge-to-edge bar with no margins or gaps"),
+    FULL_ROUNDED("Kuro Rounded", "Full-width bar with rounded top corners"),
+    SQUARE_DOCK("Kuro Square", "Floating rectangular dock with defined corners"),
+    NEON_GLOW("Kuro Pulse", "Glowing aura with stylized bottom indicator"),
+    COMPACT("Kuro Minimal", "Centered icons only with a clean active pill"),
+    MODERN_DOCK("Kuro Eclipse", "Dark dock with minimal top accent"),
 }
 
 enum class AppBarSize(val label: String) {
-    COMPACT("Compacta"),
+    COMPACT("Compact"),
     NORMAL("Normal"),
-    LARGE("Amplia"),
+    LARGE("Large"),
 }
 
 enum class AppBarCornerStyle(val label: String) {
-    AUTO("Automático"),
-    PILL("Cápsula"),
-    SOFT("Suave"),
+    AUTO("Automatic"),
+    PILL("Capsule"),
+    SOFT("Soft"),
     DOCK("Dock"),
 }
 
 enum class AppBarLabelMode(val label: String) {
-    AUTO("Según diseño"),
-    ALWAYS("Siempre"),
-    ACTIVE_ONLY("Solo activa"),
-    HIDDEN("Ocultas"),
+    AUTO("Match design"),
+    ALWAYS("Always"),
+    ACTIVE_ONLY("Active only"),
+    HIDDEN("Hidden"),
 }
 
 /** Extra quick transport controls shown in the MiniPlayer alongside Play/Pause and Next. */
 enum class MiniPlayerControlsMode(val label: String) {
-    NONE("Clásico"),
-    REPEAT("Repetir"),
-    SHUFFLE("Aleatorio"),
-    BOTH("Ambos"),
+    NONE("Classic"),
+    REPEAT("Repeat"),
+    SHUFFLE("Shuffle"),
+    BOTH("Both"),
 }
 
 /** Which root tab the app lands on at cold start. */
 enum class StartTab(val index: Int, val label: String) {
-    HOME(0, "Inicio"),
-    EXPLORE(1, "Novedades"),
+    HOME(0, "Home"),
+    EXPLORE(1, "Explore"),
     RADIO(2, "Radio"),
-    LIBRARY(3, "Biblioteca"),
-    SEARCH(4, "Buscar"),
+    LIBRARY(3, "Library"),
+    SEARCH(4, "Search"),
 }
 
 /**
@@ -200,12 +200,12 @@ enum class StartTab(val index: Int, val label: String) {
  */
 enum class AppFont(val label: String) {
     DEFAULT("SF Pro"),
-    LEGACY("SF Pro Clásica"),
-    SYSTEM("Sistema"),
+    LEGACY("SF Pro Classic"),
+    SYSTEM("System"),
     SERIF("Serif"),
     MONO("Monospace"),
-    CURSIVE("Cursiva"),
-    CUSTOM("Personalizada"),
+    CURSIVE("Cursive"),
+    CUSTOM("Custom"),
 }
 
 /**

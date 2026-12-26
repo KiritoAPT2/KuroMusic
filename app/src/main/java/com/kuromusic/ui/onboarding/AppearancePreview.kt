@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -89,12 +90,16 @@ internal fun AppearancePreview(modifier: Modifier = Modifier) {
         }
     }
     val hazeState = remember { HazeState() }
-    val tabs = remember {
+    val homeLabel = stringResource(R.string.home)
+    val exploreLabel = stringResource(R.string.explore)
+    val libraryLabel = stringResource(R.string.library)
+    val searchLabel = stringResource(R.string.search)
+    val tabs = remember(homeLabel, exploreLabel, libraryLabel, searchLabel) {
         listOf(
-            BottomTab("Inicio", Icons.Rounded.Home),
-            BottomTab("Explorar", Icons.Rounded.Explore),
-            BottomTab("Biblioteca", Icons.Rounded.LibraryMusic),
-            BottomTab("Buscar", Icons.Rounded.Search),
+            BottomTab(homeLabel, Icons.Rounded.Home),
+            BottomTab(exploreLabel, Icons.Rounded.Explore),
+            BottomTab(libraryLabel, Icons.Rounded.LibraryMusic),
+            BottomTab(searchLabel, Icons.Rounded.Search),
         )
     }
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -177,7 +182,7 @@ internal fun AppearancePreview(modifier: Modifier = Modifier) {
                         color = Color.White,
                     )
                     Text(
-                        text = "KuroMusic · Vista previa",
+                        text = stringResource(R.string.onboarding_preview_badge),
                         style = MaterialTheme.typography.bodySmall,
                         fontSize = 9.sp,
                         color = Color.White.copy(alpha = 0.66f),
