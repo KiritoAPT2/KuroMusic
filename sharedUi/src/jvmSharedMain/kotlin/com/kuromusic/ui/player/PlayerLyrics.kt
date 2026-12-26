@@ -1815,6 +1815,8 @@ internal fun LyricsPanel(
     controlsOpen: Boolean,
     onRevealControls: () -> Unit,
     onHideControls: () -> Unit,
+    /** Where the sung line sits from the panel's top: below whatever fade is laid over it. */
+    focusTop: Dp? = null,
     translationProgress: State<Float>? = null,
     /** Reports whether the lyric list is mid-scroll, so the player above it
      * can stand down its own swipe gestures for as long as it is. */
@@ -2110,7 +2112,7 @@ internal fun LyricsPanel(
             top = if (centered) {
                 with(LocalDensity.current) { viewportHeight.toDp() } * 0.5f
             } else {
-                40.dp - GLOW_ROOM
+                (focusTop ?: 40.dp) - GLOW_ROOM
             },
             bottom = with(LocalDensity.current) { viewportHeight.toDp() } * 0.8f,
             start = PLAYER_GUTTER - GLOW_ROOM,

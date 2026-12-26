@@ -1930,6 +1930,18 @@ class PlaybackService : MediaLibraryService() {
         // through, and again at every handoff.
         sparePlayer.audioSessionId = exoPlayer.audioSessionId
         audioManager?.registerAudioDeviceCallback(outputDeviceCallback, null)
+        // The lock screen player: up over the keyguard when the screen goes off
+        // mid-song, gone again once the phone unlocks. See LockScreenController.
+        androidx.core.content.ContextCompat.registerReceiver(
+            this,
+            screenStateReceiver,
+            android.content.IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_USER_PRESENT)
+            },
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         applyOutputRoute()
 
         AppSettings.audioSessionId.value = exoPlayer.audioSessionId
@@ -8613,6 +8625,19 @@ class PlaybackService : MediaLibraryService() {
     }
 
 
+    private val screenStateReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context, intent: Intent) {
+            val playing = player?.let {
+                it.mediaItemCount > 0 && (it.playWhenReady || AppSettings.lockScreenWhenPaused.value)
+            } == true
+            when (intent.action) {
+                Intent.ACTION_SCREEN_OFF -> com.kuromusic.ui.lockscreen.LockScreenController.onScreenOff(context, playing)
+                Intent.ACTION_SCREEN_ON -> com.kuromusic.ui.lockscreen.LockScreenController.onScreenOn(context, playing)
+                Intent.ACTION_USER_PRESENT -> com.kuromusic.ui.lockscreen.LockScreenController.onUserPresent()
+            }
+        }
+    }
+
     override fun onDestroy() {
         crossfade?.cancelAutoMixVisual()
         invalidateQueueUndo()
@@ -8628,6 +8653,8 @@ class PlaybackService : MediaLibraryService() {
         closeAudioEffectSession()
         bluetoothTracker.stop()
         audioManager?.unregisterAudioDeviceCallback(outputDeviceCallback)
+        runCatching { unregisterReceiver(screenStateReceiver) }
+        com.kuromusic.ui.lockscreen.LockScreenController.onUserPresent()
         partySync?.stop()
         partySync = null
         player?.let {
