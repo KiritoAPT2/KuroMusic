@@ -80,6 +80,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.Density
+import com.kuromusic.sharedui.resources.Res
+import com.kuromusic.sharedui.resources.lyrics_not_available
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -1667,7 +1670,7 @@ private fun MochyBlock(
             ) {
                 if (lines.isEmpty()) {
                     Text(
-                        text = "Sin letras sincronizadas",
+                        text = stringResource(Res.string.lyrics_not_available),
                         color = nextColor,
                         fontSize = sizeSp,
                         fontFamily = spec.fontFamily,

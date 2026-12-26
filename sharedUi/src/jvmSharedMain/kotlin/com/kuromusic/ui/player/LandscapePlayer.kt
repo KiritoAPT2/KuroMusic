@@ -519,7 +519,7 @@ internal fun LandscapeCredits(
             GlassDiscPair(hazeState = hazeState, overlayOpen = overlayOpen) {
                 CircleGlyph(
                     icon = if (isDownloaded) Icons.Rounded.DownloadDone else Icons.Rounded.Download,
-                    contentDescription = if (isDownloaded) "Descargada" else "Descargar",
+                    contentDescription = stringResource(if (isDownloaded) Res.string.downloaded else Res.string.queue_download),
                     onClick = onToggleDownload,
                     active = isDownloaded,
                     haptic = if (isDownloaded) Haptic.ToggleOff else Haptic.ToggleOn,

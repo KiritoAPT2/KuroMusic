@@ -4693,7 +4693,7 @@ fun NowPlayingScreen(
                                         if (!song.videoId.startsWith("local:") && onToggleDownload != null) {
                                             Triple(
                                                 if (isDownloaded) Icons.Rounded.DownloadDone else Icons.Rounded.Download,
-                                                if (isDownloaded) "Descargada" else "Descargar",
+                                                stringResource(if (isDownloaded) Res.string.downloaded else Res.string.queue_download),
                                                 onToggleDownload,
                                             )
                                         } else {
@@ -5305,7 +5305,7 @@ private fun StudioBottomPillsBar(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Lyrics,
-                    contentDescription = "Letras",
+                    contentDescription = stringResource(Res.string.open_lyrics),
                     tint = Color.White.copy(alpha = 0.9f),
                     modifier = Modifier.size(16.dp),
                 )
@@ -5325,7 +5325,7 @@ private fun StudioBottomPillsBar(
             ) {
                 Icon(
                     imageVector = BitChordIcons.Queue,
-                    contentDescription = "Cola",
+                    contentDescription = stringResource(Res.string.queue),
                     tint = Color.White.copy(alpha = 0.9f),
                     modifier = Modifier.size(16.dp),
                 )
@@ -5394,13 +5394,17 @@ private fun PlayerUpNextDeck(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Siguiente",
+                    text = stringResource(Res.string.widget_next),
                     style = MaterialTheme.typography.labelSmall,
                     color = Color.White.copy(alpha = 0.68f),
                     maxLines = 1,
                 )
                 Text(
-                    text = if (nextSong != null) "${nextSong.title} · ${nextSong.artist}" else "Cola de reproducción",
+                    text = if (nextSong != null) {
+                        "${nextSong.title} · ${nextSong.artist}"
+                    } else {
+                        stringResource(Res.string.playback_queue)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Medium,
                     color = Color.White,
@@ -5417,7 +5421,7 @@ private fun PlayerUpNextDeck(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Lyrics,
-                    contentDescription = "Letras",
+                    contentDescription = stringResource(Res.string.open_lyrics),
                     tint = Color.White.copy(alpha = 0.88f),
                     modifier = Modifier.size(18.dp),
                 )
@@ -5431,7 +5435,7 @@ private fun PlayerUpNextDeck(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.MoreHoriz,
-                    contentDescription = "Cola",
+                    contentDescription = stringResource(Res.string.queue),
                     tint = Color.White.copy(alpha = 0.88f),
                     modifier = Modifier.size(20.dp),
                 )
