@@ -217,8 +217,6 @@ class KuroMusicApplication : Application(), SingletonImageLoader.Factory, Config
         }
         // Initialize LastFM with saved settings if available
         initLastfm()
-        // The public "apps open right now" count; see Presence.
-        com.kuromusic.data.presence.AndroidPresence.install(this)
         backgroundInit.join()
     }
 

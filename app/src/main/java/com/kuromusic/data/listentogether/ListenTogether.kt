@@ -716,10 +716,11 @@ object ListenTogether {
         }
 
         startHealthMonitor()
-        // One resolution per process so create/join targets the right server
-        // (custom vs default fallback) without opening the screen first. The
-        // periodic monitor above is what was draining in #788, not this.
-        refreshServerHealth(showChecking = true)
+        // Deliberately no probe here: creating the process must not talk to any
+        // party server before the listener opens Listen Together. The screen
+        // triggers the first check through [setScreenActive], and create/join
+        // resolve the target server as part of the action itself. The periodic
+        // monitor only polls while the screen is open (see [shouldSkipIdleProbe]).
     }
 
     /**

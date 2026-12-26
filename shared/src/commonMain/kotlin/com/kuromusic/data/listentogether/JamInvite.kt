@@ -9,7 +9,7 @@ package com.kuromusic.data.listentogether
  */
 object JamInvite {
 
-    const val ORIGIN = "https://bitchord.kushagrasingh.in"
+    const val ORIGIN = "https://kiritoapt2.github.io"
 
     /** How many characters a party code carries. */
     const val CODE_LENGTH = 6

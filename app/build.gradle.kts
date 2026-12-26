@@ -43,14 +43,16 @@ val lastfmSecret: String = (
  *
  * Empty is a supported state, not a broken build: the field below is only the
  * *default* the address box on the Listen Together screen starts with, and
- * anything typed there wins and persists. So a fresh checkout without this line
- * builds and runs, and simply asks for an address the first time somebody opens
- * the screen. See ListenTogether.DEFAULT_SERVER.
+ * anything typed there wins and persists. The default is deliberately empty so
+ * no build contacts a third-party party server out of the box; set
+ * LISTEN_TOGETHER_SERVER in local.properties or the environment to point a
+ * build at your own deployment. A fresh checkout without it builds and runs,
+ * and simply asks for an address the first time somebody opens the screen.
  */
 val listenTogetherServer: String = (
     localProps.getProperty("LISTEN_TOGETHER_SERVER")
         ?: System.getenv("LISTEN_TOGETHER_SERVER")
-        ?: "https://bitchord-listen-together.onrender.com"
+        ?: ""
     ).trim().trimEnd('/')
 
 /*
