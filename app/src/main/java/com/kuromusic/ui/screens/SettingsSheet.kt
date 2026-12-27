@@ -292,6 +292,8 @@ fun SettingsScreen(
     val lockScreenTallArtwork by AppSettings.lockScreenTallArtwork.collectAsStateWithLifecycle()
     val lockScreenQuickActions by AppSettings.lockScreenQuickActions.collectAsStateWithLifecycle()
     val lockScreenKeepAwake by AppSettings.lockScreenKeepAwake.collectAsStateWithLifecycle()
+    val lockScreenOled by AppSettings.lockScreenOled.collectAsStateWithLifecycle()
+    val lockScreenUseAccent by AppSettings.lockScreenUseAccent.collectAsStateWithLifecycle()
     val supportPromptEnabled by AppSettings.supportPromptEnabled.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val disableBlendEffects by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
@@ -2135,6 +2137,38 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { if (lockScreenPlayer) AppSettings.setLockScreenKeepAwake(!lockScreenKeepAwake) },
+                )
+            }
+            val lockScreenOledTitle = stringResource(R.string.lock_screen_oled)
+            row(lockScreenOledTitle, "oled", "amoled", "black", "battery", "lock screen") {
+                SettingsRow(
+                    icon = KuroMusicIcons.Appearance,
+                    title = lockScreenOledTitle,
+                    subtitle = stringResource(R.string.lock_screen_oled_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = lockScreenOled,
+                            onCheckedChange = AppSettings::setLockScreenOled,
+                            enabled = lockScreenPlayer,
+                        )
+                    },
+                    onClick = { if (lockScreenPlayer) AppSettings.setLockScreenOled(!lockScreenOled) },
+                )
+            }
+            val lockScreenAccentTitle = stringResource(R.string.lock_screen_use_accent)
+            row(lockScreenAccentTitle, "accent", "color", "theme", "kuro", "lock screen") {
+                SettingsRow(
+                    icon = KuroMusicIcons.Appearance,
+                    title = lockScreenAccentTitle,
+                    subtitle = stringResource(R.string.lock_screen_use_accent_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = lockScreenUseAccent,
+                            onCheckedChange = AppSettings::setLockScreenUseAccent,
+                            enabled = lockScreenPlayer,
+                        )
+                    },
+                    onClick = { if (lockScreenPlayer) AppSettings.setLockScreenUseAccent(!lockScreenUseAccent) },
                 )
             }
         }

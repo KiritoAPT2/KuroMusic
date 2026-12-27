@@ -122,6 +122,7 @@ import coil3.compose.AsyncImage
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FlashlightOff
 import androidx.compose.material.icons.rounded.FlashlightOn
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import com.kuromusic.R
 import com.kuromusic.auth.SignedIn
 import com.kuromusic.data.LikeState
@@ -353,7 +354,9 @@ internal fun LockScreenPlayer(
                     }
                 }
             } else {
-                LockScreenClock(largeClock, haze = null, Modifier.align(Alignment.TopCenter).padding(top = clockTop()))
+                val useAccent by AppSettings.lockScreenUseAccent.collectAsStateWithLifecycle()
+                val accent = if (useAccent) MaterialTheme.colorScheme.primary else Color.White
+                LockScreenClock(largeClock, accent = accent, useAccent = useAccent, modifier = Modifier.align(Alignment.TopCenter).padding(top = clockTop()))
             }
         }
 
@@ -394,6 +397,7 @@ private fun LockScreenSleeve(
     val blur = rememberFullArtworkBlurImage(remoteArt, PLAYER_ART_PX)
     val tallArtwork by AppSettings.lockScreenTallArtwork.collectAsStateWithLifecycle()
     val animatedArtwork by AppSettings.lockScreenAnimatedArtwork.collectAsStateWithLifecycle()
+    val oledBackground by AppSettings.lockScreenOled.collectAsStateWithLifecycle()
     val canvas = rememberCanvasArtwork(song).takeIf { animatedArtwork }
     // The rendition the main player picks at this width, so the clip it has
     // already cached is the one played here rather than a second download.
@@ -424,7 +428,11 @@ private fun LockScreenSleeve(
 
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().hazeSource(haze)) {
-            SleeveBackdrop(blur, backdropFrame, Modifier.fillMaxSize())
+            if (oledBackground) {
+                Box(Modifier.fillMaxSize().background(Color.Black))
+            } else {
+                SleeveBackdrop(blur, backdropFrame, Modifier.fillMaxSize())
+            }
             if (stillAlpha > 0f && artworkUrl != null) {
                 AsyncImage(
                     // The player's own request: its decode, not a second one.
@@ -678,6 +686,9 @@ private fun LockScreenChrome(
     swipe: LockScreenTrackSwipe,
 ) {
     val density = LocalDensity.current
+    val oledBackground by AppSettings.lockScreenOled.collectAsStateWithLifecycle()
+    val useAccent by AppSettings.lockScreenUseAccent.collectAsStateWithLifecycle()
+    val accent = if (useAccent) MaterialTheme.colorScheme.primary else Color.White
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier
@@ -696,7 +707,7 @@ private fun LockScreenChrome(
                     exit = fadeOut(tween(200)),
                     modifier = Modifier.align(Alignment.TopCenter),
                 ) {
-                    LockScreenClock(largeClock, haze, Modifier.padding(top = clockTop()))
+                    LockScreenClock(largeClock, accent = accent, useAccent = useAccent, modifier = Modifier.padding(top = clockTop()))
                 }
                 androidx.compose.animation.AnimatedVisibility(
                     visible = lyricsOpen,
@@ -759,6 +770,9 @@ private fun LockScreenChrome(
                 onToggleLyrics = onToggleLyrics,
                 swipe = swipe,
                 haze = haze,
+                oled = oledBackground,
+                accent = accent,
+                useAccent = useAccent,
                 modifier = Modifier
                     .padding(horizontal = 13.dp)
                     .onGloballyPositioned { onCardTop(with(density) { it.positionInParent().y.toDp() }) },
@@ -776,7 +790,8 @@ private fun LockScreenChrome(
                         icon = rememberVectorPainter(if (torchOn) Icons.Rounded.FlashlightOn else Icons.Rounded.FlashlightOff),
                         contentDescription = stringResource(R.string.lock_screen_flashlight),
                         active = torchOn,
-                        haze = haze,
+                        accent = accent,
+                        oled = oledBackground,
                         onClick = onToggleTorch,
                     )
                 } else {
@@ -784,10 +799,11 @@ private fun LockScreenChrome(
                 }
                 QuickAction(
                     icon = painterResource(R.drawable.ic_logo),
-                    iconSize = DpSize(28.dp, 18.dp),
+                    iconSize = DpSize(24.dp, 24.dp),
                     contentDescription = stringResource(R.string.lock_screen_open_app),
                     active = false,
-                    haze = haze,
+                    accent = accent,
+                    oled = oledBackground,
                     onClick = onOpenApp,
                 )
             }
@@ -796,24 +812,22 @@ private fun LockScreenChrome(
 }
 
 /**
- * The clock, in the app's SF Pro: compact, the time and date on one line as
- * the lock screen shows them while music plays, or [large], the date over the
- * big time. Both blend into the artwork as the player's text does: the
- * compact time added on, so the cover tints it, its date dodged, so the
- * cover's colour comes back brighter; the large date added on, and the large
- * time glass over the sleeve's [haze] (see [GlassText]; plain white without one).
- *
- * The colon is the font's case form, centred on the figures as Apple sets a
- * clock, rather than the default one at lowercase height.
+ * Crisp, battery-friendly KuroMusic clock (no GPU real-time glyph blur).
+ * Shows the date tinted with the active theme accent when enabled, and a
+ * subtle KUROMUSIC mark above the time in large mode.
  */
 @Composable
-private fun LockScreenClock(large: Boolean, haze: HazeState?, modifier: Modifier = Modifier) {
+private fun LockScreenClock(
+    large: Boolean,
+    accent: Color,
+    useAccent: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     LaunchedEffect(Unit) {
         while (true) {
             now = LocalDateTime.now()
-            // To the turn of the next minute, so the clock changes when the minute does.
             delay((60 - now.second) * 1000L - now.nano / 1_000_000L + 50L)
         }
     }
@@ -825,50 +839,66 @@ private fun LockScreenClock(large: Boolean, haze: HazeState?, modifier: Modifier
         DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEMMMd"), locale)
     }
     val family = MaterialTheme.typography.titleLarge.fontFamily
+    val dateColor = if (useAccent) accent.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.80f)
     if (large) {
         Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
+                text = "KUROMUSIC",
+                style = TextStyle(
+                    fontFamily = family,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.W700,
+                    letterSpacing = 3.2.sp,
+                ),
+                color = dateColor.copy(alpha = 0.82f),
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = now.format(timeFormat),
+                style = TextStyle(
+                    fontFamily = family,
+                    fontSize = 88.sp,
+                    lineHeight = 88.sp,
+                    fontWeight = FontWeight.W800,
+                    letterSpacing = (-2).sp,
+                    fontFeatureSettings = CLOCK_FEATURES,
+                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+                ),
+                color = Color.White,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
                 text = now.format(dateFormat),
-                style = TextStyle(fontFamily = family, fontSize = 23.sp, fontWeight = FontWeight.W700, letterSpacing = 0.sp),
-                color = Color.White.copy(alpha = 0.84f),
-                modifier = Modifier.additiveChrome(true),
+                style = TextStyle(fontFamily = family, fontSize = 18.sp, fontWeight = FontWeight.W600, letterSpacing = 0.3.sp),
+                color = dateColor,
             )
-            val timeStyle = TextStyle(
-                fontFamily = family,
-                fontSize = 104.sp,
-                lineHeight = 104.sp,
-                fontWeight = FontWeight.W800,
-                letterSpacing = (-2).sp,
-                fontFeatureSettings = CLOCK_FEATURES,
-                lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
-            )
-            if (haze != null) {
-                GlassText(now.format(timeFormat), timeStyle, haze, Modifier.padding(top = LARGE_CLOCK_GAP))
-            } else {
-                Text(now.format(timeFormat), style = timeStyle, color = Color.White)
-            }
         }
         return
     }
-    Row(modifier, verticalAlignment = Alignment.Bottom) {
+    Row(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xA60E1016))
+            .border(0.8.dp, if (useAccent) accent.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.16f), RoundedCornerShape(16.dp))
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             text = now.format(timeFormat),
             style = TextStyle(
                 fontFamily = family,
-                fontSize = 25.sp,
+                fontSize = 22.sp,
                 fontWeight = FontWeight.W800,
                 letterSpacing = (-0.2).sp,
                 fontFeatureSettings = CLOCK_FEATURES,
             ),
-            color = Color.White.copy(alpha = 0.86f),
-            modifier = Modifier.additiveChrome(true),
+            color = Color.White,
         )
-        Spacer(Modifier.width(22.dp))
+        Spacer(Modifier.width(12.dp))
         Text(
             text = now.format(dateFormat),
-            style = TextStyle(fontFamily = family, fontSize = 25.sp, fontWeight = FontWeight.W700, letterSpacing = (-0.2).sp),
-            color = VibrantChromeInk,
-            modifier = Modifier.vibrantChrome(true),
+            style = TextStyle(fontFamily = family, fontSize = 16.sp, fontWeight = FontWeight.W600, letterSpacing = 0.sp),
+            color = dateColor,
         )
     }
 }
@@ -996,6 +1026,9 @@ private fun MediaCard(
     onToggleLyrics: () -> Unit,
     swipe: LockScreenTrackSwipe,
     haze: HazeState,
+    oled: Boolean,
+    accent: Color,
+    useAccent: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -1038,60 +1071,74 @@ private fun MediaCard(
         swipe = swipe,
         modifier = modifier
             .clip(CardShape)
-            .lockGlass(haze, cardGlassStyle)
-            .border(0.8.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.12f))), CardShape)
+            .background(if (oled) Color(0xF20B0D12) else Color(0xE0141821))
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    if (useAccent) listOf(accent.copy(alpha = 0.55f), accent.copy(alpha = 0.14f))
+                    else listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.08f)),
+                ),
+                shape = CardShape,
+            )
             .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 6.dp),
     )
 }
 
 private val QUICK_ACTION_SIZE = 52.dp
 
-/** A round glass button in the bottom corners — the flashlight and the camera. */
+private val QUICK_ACTION_SHAPE = RoundedCornerShape(18.dp)
+
+/** A rounded-square KuroMusic quick action button. */
 @Composable
 private fun QuickAction(
     icon: Painter,
     iconSize: DpSize,
     contentDescription: String,
     active: Boolean,
-    haze: HazeState,
+    accent: Color,
+    oled: Boolean,
     onClick: () -> Unit,
 ) {
+    val bg = when {
+        active -> accent
+        oled -> Color(0xF20B0D12)
+        else -> Color(0xCC141821)
+    }
+    val fg = if (active) Color(0xFF0B0D12) else Color.White.copy(alpha = 0.90f)
     Box(
         Modifier
             .size(QUICK_ACTION_SIZE)
-            .clip(CircleShape)
-            .then(
-                if (active) Modifier.background(Color.White)
-                else Modifier.lockGlass(haze, buttonGlassStyle),
+            .clip(QUICK_ACTION_SHAPE)
+            .background(bg)
+            .border(
+                1.dp,
+                if (active) Color.Transparent else Color.White.copy(alpha = 0.14f),
+                QUICK_ACTION_SHAPE,
             )
-            .border(0.8.dp, Color.White.copy(alpha = if (active) 0f else 0.18f), CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(color = if (active) Color.Black else Color.White),
+                indication = ripple(color = if (active) Color.Black else accent),
                 onClick = onClick,
             ),
         contentAlignment = Alignment.Center,
     ) {
-        // Dodged into the glass as the card's glyphs are, so the cover's
-        // colour comes through. Lit, the torch is solid black on white.
         Icon(
             painter = icon,
             contentDescription = contentDescription,
-            tint = if (active) Color.Black else VibrantChromeInk,
-            modifier = Modifier.size(iconSize).vibrantChrome(!active),
+            tint = fg,
+            modifier = Modifier.size(iconSize),
         )
     }
 }
 
-/** The bar at the foot of the screen that says "swipe up from here". */
+/** Subtle upward chevron hint instead of an iOS home indicator pill. */
 @Composable
 private fun HomeIndicator(modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .width(140.dp)
-            .height(5.dp)
-            .clip(CircleShape)
-            .background(Color.White),
+    Icon(
+        imageVector = Icons.Rounded.KeyboardArrowUp,
+        contentDescription = null,
+        tint = Color.White.copy(alpha = 0.48f),
+        modifier = modifier.size(22.dp),
     )
 }
 

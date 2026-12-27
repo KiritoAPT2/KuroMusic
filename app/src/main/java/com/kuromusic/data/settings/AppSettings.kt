@@ -591,6 +591,12 @@ object AppSettings {
     /** Keep the screen on for as long as the lock screen player shows. */
     val lockScreenKeepAwake = MutableStateFlow(false)
 
+    /** Use pure black (#000000) OLED background instead of full-screen blur to save battery. */
+    val lockScreenOled = MutableStateFlow(true)
+
+    /** Tint lock screen accents (border, date, active buttons) with the active KuroMusic theme color. */
+    val lockScreenUseAccent = MutableStateFlow(true)
+
     val reduceAnimation = MutableStateFlow(false)
 
     /** The occasional support/donation sheet. On unless the listener turns it off. */
@@ -1374,6 +1380,8 @@ object AppSettings {
         lockScreenTallArtwork.value = prefs.getBoolean(KEY_LOCK_SCREEN_TALL_ARTWORK, true)
         lockScreenQuickActions.value = prefs.getBoolean(KEY_LOCK_SCREEN_QUICK_ACTIONS, true)
         lockScreenKeepAwake.value = prefs.getBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, false)
+        lockScreenOled.value = prefs.getBoolean(KEY_LOCK_SCREEN_OLED, true)
+        lockScreenUseAccent.value = prefs.getBoolean(KEY_LOCK_SCREEN_USE_ACCENT, true)
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
         supportPromptEnabled.value = prefs.getBoolean(KEY_SUPPORT_PROMPT, true)
         onboardingComplete.value = prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)
@@ -2144,6 +2152,16 @@ object AppSettings {
     fun setLockScreenKeepAwake(value: Boolean) {
         lockScreenKeepAwake.value = value
         prefs.edit().putBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, value).apply()
+    }
+
+    fun setLockScreenOled(value: Boolean) {
+        lockScreenOled.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_OLED, value).apply()
+    }
+
+    fun setLockScreenUseAccent(value: Boolean) {
+        lockScreenUseAccent.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_USE_ACCENT, value).apply()
     }
 
     fun setHighPerformanceMode(value: Boolean) {
@@ -3057,6 +3075,8 @@ object AppSettings {
     private const val KEY_LOCK_SCREEN_TALL_ARTWORK = "lock_screen_tall_artwork"
     private const val KEY_LOCK_SCREEN_QUICK_ACTIONS = "lock_screen_quick_actions"
     private const val KEY_LOCK_SCREEN_KEEP_AWAKE = "lock_screen_keep_awake"
+    private const val KEY_LOCK_SCREEN_OLED = "lock_screen_oled"
+    private const val KEY_LOCK_SCREEN_USE_ACCENT = "lock_screen_use_accent"
     private const val KEY_REDUCE_ANIMATION = "reduce_animation"
     private const val KEY_SUPPORT_PROMPT = "support_prompt_enabled"
     private const val KEY_ONBOARDING_COMPLETE = "onboarding_complete"
