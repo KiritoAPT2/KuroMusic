@@ -1987,8 +1987,10 @@
     <string name="smart_track_buffering">Buffer inteligente de pistas</string>
     <string name="smart_track_buffering_subtitle">Guarda temporalmente la pista completa para evitar interrupciones en la reproducción. Usa almacenamiento y datos adicionales</string>
     <string name="christmas_playlist">Éxitos de Navidad</string>
-    <string name="lock_screen_oled">Fondo negro OLED</string>
-    <string name="lock_screen_oled_subtitle">Usa negro puro detrás de la portada para ahorrar batería en pantallas AMOLED</string>
-    <string name="lock_screen_use_accent">Acento de tema KuroMusic</string>
-    <string name="lock_screen_use_accent_subtitle">Tiñe la fecha, el borde de la tarjeta y el botón activo con el color de tu tema</string>
+    <string name="lock_screen_hide_status_bar">Ocultar barra de estado</string>
+    <string name="lock_screen_hide_status_bar_subtitle">Oculta batería, Wi-Fi e iconos arriba para ver la pantalla completa más limpia</string>
+    <string name="lock_screen_integrated">Integrado al fondo</string>
+    <string name="lock_screen_integrated_subtitle">Funde los controles directamente con la portada en lugar de mostrar una tarjeta</string>
+    <string name="lock_screen_cover_accent">Colores de la carátula</string>
+    <string name="lock_screen_cover_accent_subtitle">Adapta el reloj, el brillo y los botones activos a la carátula de cada canción</string>
 </resources>

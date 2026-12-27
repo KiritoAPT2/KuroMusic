@@ -1856,8 +1856,10 @@
     <string name="smart_track_buffering">Smart track buffering</string>
     <string name="smart_track_buffering_subtitle">Stores the full track temporarily to prevent playback interruptions. Uses extra storage and data</string>
     <string name="christmas_playlist">Christmas Hits</string>
-    <string name="lock_screen_oled">OLED black background</string>
-    <string name="lock_screen_oled_subtitle">Uses pure black behind the cover to save battery on AMOLED screens</string>
-    <string name="lock_screen_use_accent">KuroMusic theme accent</string>
-    <string name="lock_screen_use_accent_subtitle">Tints the date, card border and active button with your theme color</string>
+    <string name="lock_screen_hide_status_bar">Hide status bar</string>
+    <string name="lock_screen_hide_status_bar_subtitle">Hides battery, Wi-Fi and notification icons for a clean full-screen view</string>
+    <string name="lock_screen_integrated">Seamless background</string>
+    <string name="lock_screen_integrated_subtitle">Blends the controls directly into the artwork instead of showing a floating card</string>
+    <string name="lock_screen_cover_accent">Dynamic cover colors</string>
+    <string name="lock_screen_cover_accent_subtitle">Adapts the clock, glow and active buttons to each song\'s artwork</string>
 </resources>

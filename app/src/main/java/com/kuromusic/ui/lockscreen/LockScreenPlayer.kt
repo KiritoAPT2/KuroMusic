@@ -145,6 +145,7 @@ import com.kuromusic.ui.player.FullArtworkBlurBackdrop
 import com.kuromusic.ui.player.PlayerPlatform
 import com.kuromusic.ui.player.rememberCanvasArtwork
 import com.kuromusic.ui.player.rememberFullArtworkBlurImage
+import com.kuromusic.ui.theme.rememberArtworkPalette
 import dev.chrisbanes.haze.ExperimentalHazeApi
 import dev.chrisbanes.haze.HazeEffectScope
 import dev.chrisbanes.haze.HazeState
@@ -329,7 +330,7 @@ internal fun LockScreenPlayer(
                         largeClock = largeClock,
                         lyricsOpen = lyricsOpen,
                         cardTop = cardTop,
-                    ) { haze, spotify ->
+                    ) { haze, spotify, coverAccent ->
                         LockScreenChrome(
                             song = song,
                             controller = controller,
@@ -342,6 +343,7 @@ internal fun LockScreenPlayer(
                             onToggleLyrics = toggleLyrics,
                             haze = haze,
                             spotify = spotify,
+                            coverAccent = coverAccent,
                             largeClock = largeClock,
                             quickActions = quickActions,
                             torchAvailable = torchAvailable,
@@ -354,9 +356,9 @@ internal fun LockScreenPlayer(
                     }
                 }
             } else {
-                val useAccent by AppSettings.lockScreenUseAccent.collectAsStateWithLifecycle()
-                val accent = if (useAccent) MaterialTheme.colorScheme.primary else Color.White
-                LockScreenClock(largeClock, accent = accent, useAccent = useAccent, modifier = Modifier.align(Alignment.TopCenter).padding(top = clockTop()))
+                val coverAccentEnabled by AppSettings.lockScreenCoverAccent.collectAsStateWithLifecycle()
+                val accent = if (coverAccentEnabled) MaterialTheme.colorScheme.primary else Color.White
+                LockScreenClock(largeClock, haze = null, accent = accent, useAccent = coverAccentEnabled, modifier = Modifier.align(Alignment.TopCenter).padding(top = clockTop()))
             }
         }
 
@@ -387,7 +389,7 @@ private fun LockScreenSleeve(
     /** Lyrics are up: the whole sleeve goes behind a blur for them to sit on. */
     lyricsOpen: Boolean,
     cardTop: Dp,
-    chrome: @Composable (haze: HazeState, spotify: Boolean) -> Unit,
+    chrome: @Composable (haze: HazeState, spotify: Boolean, coverAccent: Color) -> Unit,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -395,9 +397,11 @@ private fun LockScreenSleeve(
     val remoteArt = PlayerPlatform.host.rememberRemoteArtworkUrl(song)
     val artworkUrl = remoteArt.artworkAt(PLAYER_ART_PX)
     val blur = rememberFullArtworkBlurImage(remoteArt, PLAYER_ART_PX)
+    val palette = rememberArtworkPalette(remoteArt, dark = true, artPx = PLAYER_ART_PX)
     val tallArtwork by AppSettings.lockScreenTallArtwork.collectAsStateWithLifecycle()
     val animatedArtwork by AppSettings.lockScreenAnimatedArtwork.collectAsStateWithLifecycle()
-    val oledBackground by AppSettings.lockScreenOled.collectAsStateWithLifecycle()
+    val integrated by AppSettings.lockScreenIntegrated.collectAsStateWithLifecycle()
+    val coverAccentEnabled by AppSettings.lockScreenCoverAccent.collectAsStateWithLifecycle()
     val canvas = rememberCanvasArtwork(song).takeIf { animatedArtwork }
     // The rendition the main player picks at this width, so the clip it has
     // already cached is the one played here rather than a second download.
@@ -428,11 +432,7 @@ private fun LockScreenSleeve(
 
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().hazeSource(haze)) {
-            if (oledBackground) {
-                Box(Modifier.fillMaxSize().background(Color.Black))
-            } else {
-                SleeveBackdrop(blur, backdropFrame, Modifier.fillMaxSize())
-            }
+            SleeveBackdrop(blur, backdropFrame, Modifier.fillMaxSize())
             if (stillAlpha > 0f && artworkUrl != null) {
                 AsyncImage(
                     // The player's own request: its decode, not a second one.
@@ -515,16 +515,17 @@ private fun LockScreenSleeve(
 
         // A Canvas has no blurred cover under its foot to melt into, so the
         // card and the buttons get a blurred, dimmed band of their own.
-        if (spotify && clipShowing) {
+        if ((spotify && clipShowing) || integrated) {
+            val tintWash = if (coverAccentEnabled) palette.background.copy(alpha = 0.52f) else Color.Black.copy(alpha = 0.42f)
             Box(
                 Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .height(height * 0.42f)
+                    .height(height * if (integrated) 0.48f else 0.42f)
                     .lockGlass(haze, edgeBlurStyle) {
-                        mask = Brush.verticalGradient(0f to Color.Transparent, 0.45f to Color.Black, 1f to Color.Black)
+                        mask = Brush.verticalGradient(0f to Color.Transparent, 0.42f to Color.Black, 1f to Color.Black)
                     }
-                    .background(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.38f))),
+                    .background(Brush.verticalGradient(0f to Color.Transparent, 1f to tintWash)),
             )
         }
 
@@ -545,7 +546,7 @@ private fun LockScreenSleeve(
             )
         }
 
-        chrome(haze, spotify && clipShowing)
+        chrome(haze, spotify && clipShowing, palette.accent)
     }
 }
 
@@ -676,6 +677,7 @@ private fun LockScreenChrome(
     onToggleLyrics: () -> Unit,
     haze: HazeState,
     spotify: Boolean,
+    coverAccent: Color,
     largeClock: Boolean,
     quickActions: Boolean,
     torchAvailable: Boolean,
@@ -686,9 +688,9 @@ private fun LockScreenChrome(
     swipe: LockScreenTrackSwipe,
 ) {
     val density = LocalDensity.current
-    val oledBackground by AppSettings.lockScreenOled.collectAsStateWithLifecycle()
-    val useAccent by AppSettings.lockScreenUseAccent.collectAsStateWithLifecycle()
-    val accent = if (useAccent) MaterialTheme.colorScheme.primary else Color.White
+    val integrated by AppSettings.lockScreenIntegrated.collectAsStateWithLifecycle()
+    val useAccent by AppSettings.lockScreenCoverAccent.collectAsStateWithLifecycle()
+    val accent = if (useAccent) coverAccent else Color.White
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier
@@ -707,7 +709,7 @@ private fun LockScreenChrome(
                     exit = fadeOut(tween(200)),
                     modifier = Modifier.align(Alignment.TopCenter),
                 ) {
-                    LockScreenClock(largeClock, accent = accent, useAccent = useAccent, modifier = Modifier.padding(top = clockTop()))
+                    LockScreenClock(largeClock, haze = haze, accent = accent, useAccent = useAccent, modifier = Modifier.padding(top = clockTop()))
                 }
                 androidx.compose.animation.AnimatedVisibility(
                     visible = lyricsOpen,
@@ -770,7 +772,7 @@ private fun LockScreenChrome(
                 onToggleLyrics = onToggleLyrics,
                 swipe = swipe,
                 haze = haze,
-                oled = oledBackground,
+                integrated = integrated,
                 accent = accent,
                 useAccent = useAccent,
                 modifier = Modifier
@@ -791,7 +793,7 @@ private fun LockScreenChrome(
                         contentDescription = stringResource(R.string.lock_screen_flashlight),
                         active = torchOn,
                         accent = accent,
-                        oled = oledBackground,
+                        haze = haze,
                         onClick = onToggleTorch,
                     )
                 } else {
@@ -803,7 +805,7 @@ private fun LockScreenChrome(
                     contentDescription = stringResource(R.string.lock_screen_open_app),
                     active = false,
                     accent = accent,
-                    oled = oledBackground,
+                    haze = haze,
                     onClick = onOpenApp,
                 )
             }
@@ -812,13 +814,14 @@ private fun LockScreenChrome(
 }
 
 /**
- * Crisp, battery-friendly KuroMusic clock (no GPU real-time glyph blur).
- * Shows the date tinted with the active theme accent when enabled, and a
- * subtle KUROMUSIC mark above the time in large mode.
+ * Translucent KuroMusic clock that melts into the artwork backdrop:
+ * uses [GlassText] over [haze] for the large clock (updating only once per minute)
+ * and blends the date/KuroMusic mark with the dynamic cover accent.
  */
 @Composable
 private fun LockScreenClock(
     large: Boolean,
+    haze: HazeState?,
     accent: Color,
     useAccent: Boolean,
     modifier: Modifier = Modifier,
@@ -839,66 +842,51 @@ private fun LockScreenClock(
         DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEMMMd"), locale)
     }
     val family = MaterialTheme.typography.titleLarge.fontFamily
-    val dateColor = if (useAccent) accent.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.80f)
+    val dateColor = if (useAccent) accent.copy(alpha = 0.90f) else Color.White.copy(alpha = 0.84f)
     if (large) {
         Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = "KUROMUSIC",
-                style = TextStyle(
-                    fontFamily = family,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.W700,
-                    letterSpacing = 3.2.sp,
-                ),
-                color = dateColor.copy(alpha = 0.82f),
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = now.format(timeFormat),
-                style = TextStyle(
-                    fontFamily = family,
-                    fontSize = 88.sp,
-                    lineHeight = 88.sp,
-                    fontWeight = FontWeight.W800,
-                    letterSpacing = (-2).sp,
-                    fontFeatureSettings = CLOCK_FEATURES,
-                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
-                ),
-                color = Color.White,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
                 text = now.format(dateFormat),
-                style = TextStyle(fontFamily = family, fontSize = 18.sp, fontWeight = FontWeight.W600, letterSpacing = 0.3.sp),
+                style = TextStyle(fontFamily = family, fontSize = 22.sp, fontWeight = FontWeight.W700, letterSpacing = 0.sp),
                 color = dateColor,
+                modifier = if (useAccent) Modifier else Modifier.additiveChrome(true),
             )
+            val timeStyle = TextStyle(
+                fontFamily = family,
+                fontSize = 100.sp,
+                lineHeight = 100.sp,
+                fontWeight = FontWeight.W800,
+                letterSpacing = (-2).sp,
+                fontFeatureSettings = CLOCK_FEATURES,
+                lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+            )
+            if (haze != null) {
+                GlassText(now.format(timeFormat), timeStyle, haze, Modifier.padding(top = LARGE_CLOCK_GAP))
+            } else {
+                Text(now.format(timeFormat), style = timeStyle, color = Color.White, modifier = Modifier.padding(top = LARGE_CLOCK_GAP))
+            }
         }
         return
     }
-    Row(
-        modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xA60E1016))
-            .border(0.8.dp, if (useAccent) accent.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.16f), RoundedCornerShape(16.dp))
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Row(modifier, verticalAlignment = Alignment.Bottom) {
         Text(
             text = now.format(timeFormat),
             style = TextStyle(
                 fontFamily = family,
-                fontSize = 22.sp,
+                fontSize = 25.sp,
                 fontWeight = FontWeight.W800,
                 letterSpacing = (-0.2).sp,
                 fontFeatureSettings = CLOCK_FEATURES,
             ),
-            color = Color.White,
+            color = Color.White.copy(alpha = 0.88f),
+            modifier = Modifier.additiveChrome(true),
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(18.dp))
         Text(
             text = now.format(dateFormat),
-            style = TextStyle(fontFamily = family, fontSize = 16.sp, fontWeight = FontWeight.W600, letterSpacing = 0.sp),
-            color = dateColor,
+            style = TextStyle(fontFamily = family, fontSize = 22.sp, fontWeight = FontWeight.W700, letterSpacing = (-0.2).sp),
+            color = if (useAccent) accent.copy(alpha = 0.90f) else VibrantChromeInk,
+            modifier = if (useAccent) Modifier else Modifier.vibrantChrome(true),
         )
     }
 }
@@ -1026,7 +1014,7 @@ private fun MediaCard(
     onToggleLyrics: () -> Unit,
     swipe: LockScreenTrackSwipe,
     haze: HazeState,
-    oled: Boolean,
+    integrated: Boolean,
     accent: Color,
     useAccent: Boolean,
     modifier: Modifier = Modifier,
@@ -1069,26 +1057,28 @@ private fun MediaCard(
         lyricsOpen = lyricsOpen,
         onToggleLyrics = onToggleLyrics,
         swipe = swipe,
-        modifier = modifier
-            .clip(CardShape)
-            .background(if (oled) Color(0xF20B0D12) else Color(0xE0141821))
-            .border(
-                width = 1.dp,
-                brush = Brush.verticalGradient(
-                    if (useAccent) listOf(accent.copy(alpha = 0.55f), accent.copy(alpha = 0.14f))
-                    else listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.08f)),
-                ),
-                shape = CardShape,
-            )
-            .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 6.dp),
+        modifier = if (integrated) {
+            modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+        } else {
+            modifier
+                .clip(CardShape)
+                .lockGlass(haze, cardGlassStyle)
+                .border(
+                    0.8.dp,
+                    Brush.verticalGradient(
+                        if (useAccent) listOf(accent.copy(alpha = 0.48f), accent.copy(alpha = 0.14f))
+                        else listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.12f)),
+                    ),
+                    CardShape,
+                )
+                .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 6.dp)
+        },
     )
 }
 
 private val QUICK_ACTION_SIZE = 52.dp
 
-private val QUICK_ACTION_SHAPE = RoundedCornerShape(18.dp)
-
-/** A rounded-square KuroMusic quick action button. */
+/** A round translucent button at the bottom corners — the flashlight and KuroMusic. */
 @Composable
 private fun QuickAction(
     icon: Painter,
@@ -1096,25 +1086,18 @@ private fun QuickAction(
     contentDescription: String,
     active: Boolean,
     accent: Color,
-    oled: Boolean,
+    haze: HazeState,
     onClick: () -> Unit,
 ) {
-    val bg = when {
-        active -> accent
-        oled -> Color(0xF20B0D12)
-        else -> Color(0xCC141821)
-    }
-    val fg = if (active) Color(0xFF0B0D12) else Color.White.copy(alpha = 0.90f)
     Box(
         Modifier
             .size(QUICK_ACTION_SIZE)
-            .clip(QUICK_ACTION_SHAPE)
-            .background(bg)
-            .border(
-                1.dp,
-                if (active) Color.Transparent else Color.White.copy(alpha = 0.14f),
-                QUICK_ACTION_SHAPE,
+            .clip(CircleShape)
+            .then(
+                if (active) Modifier.background(accent)
+                else Modifier.lockGlass(haze, buttonGlassStyle),
             )
+            .border(0.8.dp, if (active) Color.Transparent else Color.White.copy(alpha = 0.16f), CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = ripple(color = if (active) Color.Black else accent),
@@ -1125,8 +1108,8 @@ private fun QuickAction(
         Icon(
             painter = icon,
             contentDescription = contentDescription,
-            tint = fg,
-            modifier = Modifier.size(iconSize),
+            tint = if (active) Color.Black else VibrantChromeInk,
+            modifier = Modifier.size(iconSize).vibrantChrome(!active),
         )
     }
 }

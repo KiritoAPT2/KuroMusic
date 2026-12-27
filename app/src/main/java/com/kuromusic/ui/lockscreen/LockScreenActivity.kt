@@ -108,8 +108,17 @@ class LockScreenActivity : ComponentActivity() {
             val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
             val enabled by AppSettings.lockScreenPlayer.collectAsStateWithLifecycle()
             val keepAwake by AppSettings.lockScreenKeepAwake.collectAsStateWithLifecycle()
+            val hideStatusBar by AppSettings.lockScreenHideStatusBar.collectAsStateWithLifecycle()
             val quickActions by AppSettings.lockScreenQuickActions.collectAsStateWithLifecycle()
             LaunchedEffect(enabled) { if (!enabled) finishQuietly() }
+            LaunchedEffect(hideStatusBar) {
+                val controller = WindowCompat.getInsetsController(window, window.decorView)
+                if (hideStatusBar) {
+                    controller.hide(WindowInsetsCompat.Type.statusBars())
+                } else {
+                    controller.show(WindowInsetsCompat.Type.statusBars())
+                }
+            }
             DisposableEffect(keepAwake) {
                 if (keepAwake) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }

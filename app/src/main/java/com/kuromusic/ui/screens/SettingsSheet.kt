@@ -292,8 +292,9 @@ fun SettingsScreen(
     val lockScreenTallArtwork by AppSettings.lockScreenTallArtwork.collectAsStateWithLifecycle()
     val lockScreenQuickActions by AppSettings.lockScreenQuickActions.collectAsStateWithLifecycle()
     val lockScreenKeepAwake by AppSettings.lockScreenKeepAwake.collectAsStateWithLifecycle()
-    val lockScreenOled by AppSettings.lockScreenOled.collectAsStateWithLifecycle()
-    val lockScreenUseAccent by AppSettings.lockScreenUseAccent.collectAsStateWithLifecycle()
+    val lockScreenHideStatusBar by AppSettings.lockScreenHideStatusBar.collectAsStateWithLifecycle()
+    val lockScreenIntegrated by AppSettings.lockScreenIntegrated.collectAsStateWithLifecycle()
+    val lockScreenCoverAccent by AppSettings.lockScreenCoverAccent.collectAsStateWithLifecycle()
     val supportPromptEnabled by AppSettings.supportPromptEnabled.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val disableBlendEffects by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
@@ -2139,36 +2140,52 @@ fun SettingsScreen(
                     onClick = { if (lockScreenPlayer) AppSettings.setLockScreenKeepAwake(!lockScreenKeepAwake) },
                 )
             }
-            val lockScreenOledTitle = stringResource(R.string.lock_screen_oled)
-            row(lockScreenOledTitle, "oled", "amoled", "black", "battery", "lock screen") {
+            val lockScreenIntegratedTitle = stringResource(R.string.lock_screen_integrated)
+            row(lockScreenIntegratedTitle, "seamless", "transparent", "card", "background", "lock screen") {
                 SettingsRow(
                     icon = KuroMusicIcons.Appearance,
-                    title = lockScreenOledTitle,
-                    subtitle = stringResource(R.string.lock_screen_oled_subtitle),
+                    title = lockScreenIntegratedTitle,
+                    subtitle = stringResource(R.string.lock_screen_integrated_subtitle),
                     trailing = {
                         IosSwitch(
-                            checked = lockScreenOled,
-                            onCheckedChange = AppSettings::setLockScreenOled,
+                            checked = lockScreenIntegrated,
+                            onCheckedChange = AppSettings::setLockScreenIntegrated,
                             enabled = lockScreenPlayer,
                         )
                     },
-                    onClick = { if (lockScreenPlayer) AppSettings.setLockScreenOled(!lockScreenOled) },
+                    onClick = { if (lockScreenPlayer) AppSettings.setLockScreenIntegrated(!lockScreenIntegrated) },
                 )
             }
-            val lockScreenAccentTitle = stringResource(R.string.lock_screen_use_accent)
-            row(lockScreenAccentTitle, "accent", "color", "theme", "kuro", "lock screen") {
+            val lockScreenCoverAccentTitle = stringResource(R.string.lock_screen_cover_accent)
+            row(lockScreenCoverAccentTitle, "accent", "color", "artwork", "cover", "lock screen") {
                 SettingsRow(
                     icon = KuroMusicIcons.Appearance,
-                    title = lockScreenAccentTitle,
-                    subtitle = stringResource(R.string.lock_screen_use_accent_subtitle),
+                    title = lockScreenCoverAccentTitle,
+                    subtitle = stringResource(R.string.lock_screen_cover_accent_subtitle),
                     trailing = {
                         IosSwitch(
-                            checked = lockScreenUseAccent,
-                            onCheckedChange = AppSettings::setLockScreenUseAccent,
+                            checked = lockScreenCoverAccent,
+                            onCheckedChange = AppSettings::setLockScreenCoverAccent,
                             enabled = lockScreenPlayer,
                         )
                     },
-                    onClick = { if (lockScreenPlayer) AppSettings.setLockScreenUseAccent(!lockScreenUseAccent) },
+                    onClick = { if (lockScreenPlayer) AppSettings.setLockScreenCoverAccent(!lockScreenCoverAccent) },
+                )
+            }
+            val lockScreenHideStatusTitle = stringResource(R.string.lock_screen_hide_status_bar)
+            row(lockScreenHideStatusTitle, "status bar", "fullscreen", "battery", "icons", "lock screen") {
+                SettingsRow(
+                    icon = KuroMusicIcons.Fullscreen,
+                    title = lockScreenHideStatusTitle,
+                    subtitle = stringResource(R.string.lock_screen_hide_status_bar_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = lockScreenHideStatusBar,
+                            onCheckedChange = AppSettings::setLockScreenHideStatusBar,
+                            enabled = lockScreenPlayer,
+                        )
+                    },
+                    onClick = { if (lockScreenPlayer) AppSettings.setLockScreenHideStatusBar(!lockScreenHideStatusBar) },
                 )
             }
         }
