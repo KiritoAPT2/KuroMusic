@@ -458,6 +458,11 @@ object ListenTogether {
 
     fun setScreenActive(active: Boolean) {
         isScreenActive = active
+        if (active && !hasServer) {
+            _serverConnectionState.value = ServerConnectionState.Offline
+            _serverStatus.value = ServerStatus(Health.UNKNOWN)
+            return
+        }
         if (active && !shouldSkipIdleProbe(
                 screenActive = true,
                 connectionLive = _state.value.connection == Connection.LIVE,
@@ -551,6 +556,17 @@ object ListenTogether {
         showChecking: Boolean = false,
         targetGeneration: Long? = null,
     ): ServerConnectionState {
+        val custom = _customServer.value
+        if (custom.isBlank() && defaultServer.isBlank()) {
+            resolutionMutex.withLock {
+                if (targetGeneration == null || targetGeneration == resolutionGeneration) {
+                    _effectiveIdleServer.value = ""
+                    _serverConnectionState.value = ServerConnectionState.Offline
+                    _serverStatus.value = ServerStatus(Health.UNKNOWN)
+                }
+            }
+            return ServerConnectionState.Offline
+        }
         if (showChecking) {
             resolutionMutex.withLock {
                 if (targetGeneration == null || targetGeneration == resolutionGeneration) {
@@ -560,7 +576,6 @@ object ListenTogether {
             }
         }
 
-        val custom = _customServer.value
         val (effectiveServer, state) = resolveServerConnection(
             customServer = custom,
             defaultServer = defaultServer,
@@ -675,6 +690,10 @@ object ListenTogether {
             normalizedSaved
         } else {
             defaultServer
+        }
+        if (_effectiveIdleServer.value.isBlank()) {
+            _serverConnectionState.value = ServerConnectionState.Offline
+            _serverStatus.value = ServerStatus(Health.UNKNOWN)
         }
 
         val code = prefs.getString(KEY_CODE, null)

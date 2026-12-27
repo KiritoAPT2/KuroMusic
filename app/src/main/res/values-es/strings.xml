@@ -733,7 +733,10 @@
     <string name="listen_together_server_unknown">Toca para comprobar</string>
     <string name="listen_together_custom_server">Usar tu propio servidor</string>
     <string name="listen_together_custom_server_footer">Déjalo vacío para usar el servidor integrado. Si tienes tu propia copia, todos en la fiesta deben apuntar al mismo.</string>
+    <string name="listen_together_custom_server_footer_no_default">Introduce la URL de un servidor de fiesta para crear o unirte a una sesión. Todos en la fiesta deben apuntar al mismo servidor.</string>
     <string name="listen_together_using_default">Usando el servidor integrado</string>
+    <string name="listen_together_no_server_configured">Sin servidor configurado</string>
+    <string name="listen_together_server_unconfigured">Introduce primero la dirección de un servidor</string>
     <string name="listen_together_remove_server">Quitar servidor</string>
     <string name="listen_together_switched_to_default">Se cambió al servidor predeterminado</string>
     <string name="listen_together_custom_server_saved">Servidor personalizado guardado</string>

@@ -547,9 +547,13 @@ fun ListenTogetherScreen(
         // applies to, why it greys out, what becomes of a half-typed address
         // when the page is scrolled away from. Behind a row there is nothing
         // half-typed to explain — the same shape as the ListenBrainz token.
+        val hasDefaultServer = ListenTogether.defaultServer.isNotBlank()
         SettingsGroup(
             header = stringResource(R.string.listen_together_custom_server),
-            footer = stringResource(R.string.listen_together_custom_server_footer),
+            footer = stringResource(
+                if (hasDefaultServer) R.string.listen_together_custom_server_footer
+                else R.string.listen_together_custom_server_footer_no_default,
+            ),
         ) {
             SettingsRow(
                 icon = KuroMusicIcons.Dns,
@@ -557,7 +561,10 @@ fun ListenTogetherScreen(
                 subtitleContent = {
                     Text(
                         text = customServer.ifBlank {
-                            stringResource(R.string.listen_together_using_default)
+                            stringResource(
+                                if (hasDefaultServer) R.string.listen_together_using_default
+                                else R.string.listen_together_no_server_configured,
+                            )
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -608,7 +615,9 @@ private fun ServerHealthRow(
                 else -> KuroMusicIcons.Cloud
             },
             title = stringResource(R.string.listen_together_server),
-            subtitle = when (status.health) {
+            subtitle = if (!ListenTogether.hasServer) {
+                stringResource(R.string.listen_together_server_unconfigured)
+            } else when (status.health) {
                 ListenTogether.Health.ONLINE ->
                     if (status.isFallback) {
                         stringResource(R.string.listen_together_server_online_fallback, status.latencyMs)
@@ -622,7 +631,7 @@ private fun ServerHealthRow(
                 ListenTogether.Health.UNKNOWN ->
                     stringResource(R.string.listen_together_server_unknown)
             },
-            trailing = if (status.health == ListenTogether.Health.CHECKING) ({ Spinner() }) else null,
+            trailing = if (ListenTogether.hasServer && status.health == ListenTogether.Health.CHECKING) ({ Spinner() }) else null,
             onClick = onRecheck,
         )
     }

@@ -95,7 +95,10 @@ fun PartyServerEditor(hazeState: HazeState, onDismiss: () -> Unit) {
             busy = false
             Toast.makeText(
                 context,
-                context.getString(R.string.listen_together_switched_to_default),
+                context.getString(
+                    if (ListenTogether.defaultServer.isNotBlank()) R.string.listen_together_switched_to_default
+                    else R.string.listen_together_no_server_configured,
+                ),
                 Toast.LENGTH_SHORT,
             ).show()
             onDismiss()
@@ -105,7 +108,10 @@ fun PartyServerEditor(hazeState: HazeState, onDismiss: () -> Unit) {
     AddonEditorAlert(
         hazeState = hazeState,
         title = stringResource(R.string.listen_together_custom_server),
-        description = stringResource(R.string.listen_together_custom_server_footer),
+        description = stringResource(
+            if (ListenTogether.defaultServer.isNotBlank()) R.string.listen_together_custom_server_footer
+            else R.string.listen_together_custom_server_footer_no_default,
+        ),
         urlValue = input,
         // A result describes the address it was run against, so the moment that
         // address is edited it stops being true and is cleared. Left up, it
