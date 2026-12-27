@@ -1000,6 +1000,8 @@ class PlaybackService : MediaLibraryService() {
             // The player this fired on, which is by definition the one the
             // session is currently pointed at.
             val exoPlayer = player ?: return
+            updateSmartBufferHold(exoPlayer)
+            if (isPlaying) maybeStartSmartBuffer()
             // The only number that describes what a listener actually
             // waits through. Every other timing in this app measures one
             // leg of getting a track started — a resolve, a client walk, an
@@ -1206,7 +1208,19 @@ class PlaybackService : MediaLibraryService() {
             // The player this fired on, which is by definition the one the
             // session is currently pointed at.
             val exoPlayer = player ?: return
+            updateSmartBufferHold(exoPlayer)
             if (state == Player.STATE_ENDED) {
+                val endedId = smartBufferFor ?: exoPlayer.currentMediaItem?.mediaId
+                smartBufferJob?.cancel()
+                smartBufferJob = null
+                smartBufferFor = null
+                smartBufferUri = null
+                SmartTrackBuffer.setHolding(false)
+                endedId?.let { id ->
+                    SmartTrackBuffer.unmarkManifestTracked(id)
+                    manifestTracked.remove(id)
+                }
+                SmartTrackBuffer.forget(endedId)
                 SleepTimer.cancel()
                 // The queue ran dry, so no transition will ever close the last
                 // track out. Without this its history entry keeps whatever
@@ -1434,6 +1448,7 @@ class PlaybackService : MediaLibraryService() {
         if (com.kuromusic.data.innertube.Innertube.cookie == null) {
             com.kuromusic.data.innertube.Innertube.cookie = com.kuromusic.auth.AuthStore(this).cookie
         }
+        SmartTrackBuffer.init(this)
 
         // First, because everything below assumes it is standing up fresh and
         // one of the two ways this service starts does not give it that.
@@ -1882,25 +1897,59 @@ class PlaybackService : MediaLibraryService() {
             // track's bytes it is fetching; this is the seam where both are in
             // hand. See [StreamContainer].
             streamResolver.resolveDataSpec(dataSpec).also { resolved ->
-                mediaIdIn(dataSpec.uri)?.let { StreamContainer.served(it, resolved.uri.toString()) }
+                val resolvedUrl = resolved.uri.toString()
+                val mediaId = mediaIdIn(dataSpec.uri)
+                val described = mediaId?.let { StreamChoice.of(it) }
+                    ?.takeIf { it.url == resolvedUrl }
+                    ?: QualityUpgrade.forcedStream(dataSpec.uri)
+                        ?.takeIf { it.url == resolvedUrl }
+                val previousResolved = SmartTrackBuffer.resolvedStreamOf(dataSpec.uri.toString())?.url
+                SmartTrackBuffer.recordResolvedStream(
+                    playbackUri = dataSpec.uri.toString(),
+                    url = resolvedUrl,
+                    headers = resolved.httpRequestHeaders,
+                    format = described?.format,
+                    durationSec = described?.durationSec,
+                )
+                if (previousResolved != resolvedUrl) {
+                    TrackLog.d(
+                        "KuroMusic",
+                        "smart buffer source: ${SmartBufferProtocol.describeUrl(dataSpec.uri.toString())} -> " +
+                            "${SmartBufferProtocol.describeUrl(resolvedUrl)} " +
+                            "(${described?.format?.summary ?: "format unknown"})",
+                        about = mediaId,
+                    )
+                }
+                mediaId?.let { StreamContainer.served(it, resolvedUrl) }
                 // The same seam tells the cache whose file it is writing, which
                 // decides whether the entry outlives the track — see
                 // [AudioCache.Origin].
-                AudioCache.recordServed(dataSpec, resolved.uri.toString())
+                AudioCache.recordServed(dataSpec, resolvedUrl)
             }
         }
         // Read-ahead resolves streams through the same chain the player does.
         // smb:// tracks read straight off the share below the cache (so they
         // cache and seek like HTTP); everything else flows as before, and the
         // YouTube resolver never sees a scheme it cannot answer.
-        val defaultDataSourceFactory = SmbDataSource.RoutingFactory(
-            DefaultDataSource.Factory(this, resolvingFactory),
+        val defaultDataSourceFactory = SmartTrackBuffer.DataSourceFactory(
+            SmbDataSource.RoutingFactory(
+                DefaultDataSource.Factory(this, resolvingFactory),
+            ),
+            enabled = { AppSettings.smartTrackBuffering.value },
         )
         AudioCache.setUpstream(defaultDataSourceFactory)
+        val playbackDataSourceFactory = SmartTrackBuffer.DataSourceFactory(
+            SmbDataSource.RoutingFactory(
+                DefaultDataSource.Factory(this, resolvingFactory),
+            ),
+            mediaIdProvider = { smartBufferFor },
+            renditionKeyProvider = { smartBufferUri },
+            enabled = { AppSettings.smartTrackBuffering.value },
+        )
         // DsdExtractorsFactory: the stock extractors plus DSF/DFF, which Media3
         // cannot open at all. A DSD file leaves the extractor as float PCM.
         mediaSourceFactory = DefaultMediaSourceFactory(
-            MusicOnlyPlayback.holdingFactory(AudioCache.playbackFactory(defaultDataSourceFactory)),
+            MusicOnlyPlayback.holdingFactory(AudioCache.playbackFactory(playbackDataSourceFactory)),
             DsdExtractorsFactory(),
         )
             .setLoadErrorHandlingPolicy(PermanentAwareLoadErrorPolicy())
@@ -4378,6 +4427,7 @@ class PlaybackService : MediaLibraryService() {
         // The entry this track is read from now counts as played — the only
         // kind the Cached songs folder lists. See [AudioCache.Origin].
         mediaItem?.let { AudioCache.notePlayed(it.toSong(), it.localConfiguration?.uri) }
+        maybeStartSmartBuffer()
         scheduleForeignCachePurge()
         mediaItem?.mediaId?.let { id ->
             resolveLocalBitrate(id, mediaItem)
@@ -4596,6 +4646,162 @@ class PlaybackService : MediaLibraryService() {
      * that fails the same way every time stops rather than loops. Reset when
      * the queue genuinely moves on, not when a track merely re-prepares.
      */
+    // ── Smart Track Buffering ───────────────────────────────────────────────
+
+    private var smartBufferJob: Job? = null
+    private var smartBufferFor: String? = null
+    private var smartBufferUri: String? = null
+    private val smartBufferFailed = mutableSetOf<String>()
+    private val manifestTracked = mutableSetOf<String>()
+
+    private fun maybeStartSmartBuffer() {
+        val currentId = player?.currentMediaItem?.mediaId
+        val currentUri = player?.currentMediaItem?.localConfiguration?.uri?.toString()
+        if (SmartTrackBuffer.bufferTargetChanged(smartBufferFor, smartBufferUri, currentId, currentUri)) {
+            val previous = smartBufferFor
+            TrackLog.d(
+                "KuroMusic",
+                "smart buffer target changed ${smartBufferUri?.let(SmartBufferProtocol::describeUrl)}" +
+                    " -> ${currentUri?.let(SmartBufferProtocol::describeUrl)}",
+                about = previous,
+            )
+            smartBufferJob?.cancel()
+            smartBufferJob = null
+            SmartTrackBuffer.setHolding(false)
+            SmartTrackBuffer.forget(previous)
+            previous?.let { id ->
+                SmartTrackBuffer.unmarkManifestTracked(id)
+                manifestTracked.remove(id)
+            }
+            smartBufferFor = null
+            smartBufferUri = null
+            manifestTracked.clear()
+            smartBufferFailed.clear()
+        }
+        if (!AppSettings.smartTrackBuffering.value) return
+        val p = player ?: return
+        if (!p.playWhenReady) return
+        val item = p.currentMediaItem ?: return
+        val mediaId = item.mediaId.takeIf { it.isNotBlank() } ?: return
+        val uri = item.localConfiguration?.uri ?: return
+        val uriText = uri.toString()
+        if (smartBufferFor == mediaId && smartBufferJob?.isActive == true) return
+        if (smartBufferFor == mediaId && SmartTrackBuffer.hasCopy(mediaId)) return
+        if (mediaId in smartBufferFailed) return
+        when (uri.scheme) {
+            "file", "content", "smb" -> return
+        }
+        if (Downloads.verifiedSavedUri(mediaId) != null) return
+        if (AudioCache.isFullyCached(uri)) return
+
+        smartBufferFor = mediaId
+        smartBufferUri = uriText
+        TrackLog.d(
+            "KuroMusic",
+            "smart buffering $mediaId (${SmartBufferProtocol.describeUrl(uriText)})",
+            about = mediaId,
+        )
+        smartBufferJob = scope.launch(TrackLog.about(mediaId)) {
+            val stream = runCatching { withContext(Dispatchers.IO) { smartBufferStream(mediaId, uri) } }
+                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+                .getOrNull()
+            if (stream == null) {
+                TrackLog.d("KuroMusic", "no stream to buffer for $mediaId", about = mediaId)
+                smartBufferFailed += mediaId
+                return@launch
+            }
+            TrackLog.d(
+                "KuroMusic",
+                "smart buffer stream for $mediaId: ${SmartBufferProtocol.describeUrl(stream.url)}",
+                about = mediaId,
+            )
+            if (StreamContainer.manifestMimeOf(stream.url) != null) {
+                TrackLog.d(
+                    "KuroMusic",
+                    "manifest stream for $mediaId: segments will be cached on first read",
+                    about = mediaId,
+                )
+                SmartTrackBuffer.markManifestTracked(mediaId, smartBufferUri, stream)
+                manifestTracked += mediaId
+                return@launch
+            }
+            val file = SmartTrackBuffer.download(mediaId, uriText, stream)
+            if (file == null) smartBufferFailed += mediaId
+        }
+    }
+
+    private suspend fun smartBufferStream(mediaId: String, uri: Uri): SmartTrackBuffer.Stream? {
+        val playbackUri = uri.toString()
+        val playerOwned = uri.authority == "watch" || uri.authority == "source"
+        if (playerOwned) {
+            SmartTrackBuffer.awaitResolvedStream(playbackUri)?.let { return it }
+            TrackLog.d(
+                "KuroMusic",
+                "no resolved stream for ${SmartBufferProtocol.describeUrl(playbackUri)} after the wait; falling back",
+                about = mediaId,
+            )
+        }
+        SmartTrackBuffer.resolvedStreamOf(playbackUri)?.let { return it }
+        QualityUpgrade.forcedStream(uri)?.let {
+            return SmartTrackBuffer.Stream(it.url, it.headers, it.format, it.durationSec)
+        }
+        StreamChoice.of(mediaId)?.let {
+            return SmartTrackBuffer.Stream(it.url, it.headers, it.format, it.durationSec)
+        }
+        val fallback = try {
+            fallbackStream(mediaId, uri)
+        } catch (e: Throwable) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            TrackLog.w("KuroMusic", "fallback stream for $mediaId failed: ${e.message}", about = mediaId)
+            null
+        }
+        return SmartTrackBuffer.resolvedStreamOf(playbackUri) ?: fallback
+    }
+
+    private suspend fun fallbackStream(mediaId: String, uri: Uri): SmartTrackBuffer.Stream? =
+        when (uri.authority) {
+            "watch" -> {
+                val videoId = uri.getQueryParameter("v") ?: return null
+                val url = StreamResolver.resolve(videoId)
+                SmartTrackBuffer.Stream(
+                    url = url,
+                    headers = StreamResolver.mediaHeadersFor(url),
+                    format = SmartBufferProtocol.formatFromUrl(url),
+                )
+            }
+            "source" -> SourceResolver.resolve(uri)?.let {
+                SmartTrackBuffer.Stream(it.url, it.headers, it.format, it.durationSec)
+            }
+            else -> when (uri.scheme) {
+                "http", "https" -> SmartTrackBuffer.Stream(
+                    url = uri.toString(),
+                    format = SmartBufferProtocol.formatFromUrl(uri.toString()),
+                )
+                else -> null
+            }
+        }
+
+    private fun updateSmartBufferHold(exoPlayer: ExoPlayer) {
+        val starving = exoPlayer.playWhenReady &&
+            exoPlayer.playbackState == Player.STATE_BUFFERING &&
+            exoPlayer.currentPosition > 0
+        SmartTrackBuffer.setHolding(starving)
+    }
+
+    private fun stopSmartBuffer() {
+        val current = smartBufferFor ?: player?.currentMediaItem?.mediaId
+        smartBufferJob?.cancel()
+        smartBufferJob = null
+        smartBufferFor = null
+        smartBufferUri = null
+        SmartTrackBuffer.setHolding(false)
+        current?.let { id ->
+            SmartTrackBuffer.unmarkManifestTracked(id)
+            manifestTracked.remove(id)
+        }
+        SmartTrackBuffer.forget(current)
+    }
+
     private val recoveries = mutableMapOf<String, Int>()
 
     /**
@@ -8029,6 +8235,11 @@ class PlaybackService : MediaLibraryService() {
             }
         }
         scope.launch {
+            AppSettings.smartTrackBuffering.collect { on ->
+                if (on) maybeStartSmartBuffer() else stopSmartBuffer()
+            }
+        }
+        scope.launch {
             AppSettings.skipSilence.collect { on -> eachPlayer { it.skipSilenceEnabled = on } }
         }
         scope.launch {
@@ -8639,6 +8850,12 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        smartBufferJob?.cancel()
+        smartBufferJob = null
+        smartBufferFor = null
+        smartBufferUri = null
+        manifestTracked.clear()
+        SmartTrackBuffer.release()
         crossfade?.cancelAutoMixVisual()
         invalidateQueueUndo()
         queueUndoRestoreBatch = null

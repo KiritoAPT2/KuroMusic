@@ -1984,4 +1984,6 @@
     <string name="lock_screen_quick_actions_subtitle">Los dos botones redondos bajo el reproductor: la linterna y uno que desbloquea y abre la app</string>
     <string name="lock_screen_keep_awake">Mantener la pantalla encendida</string>
     <string name="lock_screen_keep_awake_subtitle">Evita que la pantalla se apague mientras se muestra el reproductor. Consume más batería</string>
+    <string name="smart_track_buffering">Buffer inteligente de pistas</string>
+    <string name="smart_track_buffering_subtitle">Guarda temporalmente la pista completa para evitar interrupciones en la reproducción. Usa almacenamiento y datos adicionales</string>
 </resources>
