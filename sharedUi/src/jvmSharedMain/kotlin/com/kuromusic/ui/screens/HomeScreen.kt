@@ -756,7 +756,7 @@ private fun HomeTitle(
     val capHeight = capWidth * (CAP_UNITS_H / CAP_UNITS_W)
     val capX = logoHeight * CAP_ANCHOR_X - capWidth * CAP_BRIM_X
     val capY = logoHeight * CAP_ANCHOR_Y - capHeight * CAP_BRIM_Y
-    val topPadding = if (onSantaCapTap != null) maxOf(4.dp, -capY + 4.dp) else 4.dp
+    val topPadding = 4.dp
     Column(modifier = modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = topPadding, bottom = 4.dp)) {
         // The wordmark, and the year story's button right after it when there
         // is a year to tell. Sized off the wordmark so the two keep their
