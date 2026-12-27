@@ -120,9 +120,17 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import coil3.compose.AsyncImage
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.FlashlightOff
 import androidx.compose.material.icons.rounded.FlashlightOn
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import androidx.compose.runtime.DisposableEffect
+import androidx.core.content.ContextCompat
 import com.kuromusic.R
 import com.kuromusic.auth.SignedIn
 import com.kuromusic.data.LikeState
@@ -373,7 +381,7 @@ internal fun LockScreenPlayer(
 
 @Composable
 private fun clockTop(): Dp =
-    stableStatusBarInsets().asPaddingValues().calculateTopPadding() + 42.dp
+    stableStatusBarInsets().asPaddingValues().calculateTopPadding() + 18.dp
 
 /**
  * The artwork layers, recorded for the blurs drawn over them, with [chrome]
@@ -827,6 +835,7 @@ private fun LockScreenClock(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val battery = rememberBatteryStatus()
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -845,12 +854,18 @@ private fun LockScreenClock(
     val dateColor = if (useAccent) accent.copy(alpha = 0.90f) else Color.White.copy(alpha = 0.84f)
     if (large) {
         Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = now.format(dateFormat),
-                style = TextStyle(fontFamily = family, fontSize = 22.sp, fontWeight = FontWeight.W700, letterSpacing = 0.sp),
-                color = dateColor,
-                modifier = if (useAccent) Modifier else Modifier.additiveChrome(true),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = now.format(dateFormat),
+                    style = TextStyle(fontFamily = family, fontSize = 22.sp, fontWeight = FontWeight.W700, letterSpacing = 0.sp),
+                    color = dateColor,
+                    modifier = if (useAccent) Modifier else Modifier.additiveChrome(true),
+                )
+                if (battery != null) {
+                    Spacer(Modifier.width(10.dp))
+                    BatteryBadge(battery, family, dateColor.copy(alpha = 0.78f), fontSize = 15.sp)
+                }
+            }
             val timeStyle = TextStyle(
                 fontFamily = family,
                 fontSize = 100.sp,
@@ -881,12 +896,82 @@ private fun LockScreenClock(
             color = Color.White.copy(alpha = 0.88f),
             modifier = Modifier.additiveChrome(true),
         )
-        Spacer(Modifier.width(18.dp))
+        Spacer(Modifier.width(14.dp))
         Text(
             text = now.format(dateFormat),
-            style = TextStyle(fontFamily = family, fontSize = 22.sp, fontWeight = FontWeight.W700, letterSpacing = (-0.2).sp),
+            style = TextStyle(fontFamily = family, fontSize = 21.sp, fontWeight = FontWeight.W700, letterSpacing = (-0.2).sp),
             color = if (useAccent) accent.copy(alpha = 0.90f) else VibrantChromeInk,
             modifier = if (useAccent) Modifier else Modifier.vibrantChrome(true),
+        )
+        if (battery != null) {
+            Spacer(Modifier.width(12.dp))
+            BatteryBadge(
+                battery = battery,
+                family = family,
+                color = Color.White.copy(alpha = 0.70f),
+                fontSize = 14.sp,
+                modifier = Modifier.padding(bottom = 2.dp),
+            )
+        }
+    }
+}
+
+private data class BatteryStatus(val percent: Int, val charging: Boolean)
+
+@Composable
+private fun rememberBatteryStatus(): BatteryStatus? {
+    val context = LocalContext.current
+    var status by remember { mutableStateOf<BatteryStatus?>(null) }
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context, intent: Intent) {
+                val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+                val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+                if (level >= 0 && scale > 0) {
+                    val pct = ((level * 100f) / scale).toInt().coerceIn(0, 100)
+                    val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+                    val next = BatteryStatus(pct, plugged)
+                    if (status != next) status = next
+                }
+            }
+        }
+        ContextCompat.registerReceiver(
+            context,
+            receiver,
+            IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        onDispose { runCatching { context.unregisterReceiver(receiver) } }
+    }
+    return status
+}
+
+@Composable
+private fun BatteryBadge(
+    battery: BatteryStatus,
+    family: androidx.compose.ui.text.font.FontFamily?,
+    color: Color,
+    fontSize: androidx.compose.ui.unit.TextUnit,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        if (battery.charging) {
+            Icon(
+                imageVector = Icons.Rounded.Bolt,
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(14.dp),
+            )
+        }
+        Text(
+            text = "${battery.percent}%",
+            style = TextStyle(
+                fontFamily = family,
+                fontSize = fontSize,
+                fontWeight = FontWeight.W600,
+                fontFeatureSettings = "tnum",
+            ),
+            color = color,
         )
     }
 }
