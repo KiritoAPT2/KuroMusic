@@ -221,6 +221,7 @@
     <string name="library_sort_alphabetical_desc">Alfabético (Z–A)</string>
     <string name="library_kind_playlist">Playlist</string>
     <string name="library_kind_album">Álbum</string>
+    <string name="santa_cap_play">Reproducir música navideña</string>
     <plurals name="library_item_count">
         <item quantity="one">%1$d elemento</item>
         <item quantity="other">%1$d elementos</item>

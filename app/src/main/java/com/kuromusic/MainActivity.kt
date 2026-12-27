@@ -1944,6 +1944,41 @@ private fun BitChordApp(
      * station, steered by the same scene words the Mood for You card was
      * built with.
      */
+    val playChristmas: () -> Unit = {
+        if (!refusedByHost()) {
+            viewModel.christmasPlaylist { result ->
+                result.fold(
+                    onSuccess = { playlist ->
+                        val label = context.getString(R.string.christmas_playlist)
+                        val queue = playlist.songs.map {
+                            it.copy(
+                                playbackSource = label,
+                                playbackSourceType = PlaybackSourceType.BROWSE,
+                                playbackSourceId = playlist.browseId,
+                            )
+                        }
+                        val source = QueueSource(label, PlaybackSourceType.BROWSE, playlist.browseId)
+                        if (playlist.shuffle) {
+                            QueueShuffle.enableForNextQueue()
+                            playFrom(queue, playlist.start, source)
+                        } else {
+                            QueueShuffle.disableForNextQueue()
+                            playFrom(
+                                queue,
+                                playlist.start,
+                                source,
+                                boundedContext = playlist.continuation != null,
+                                continuationToken = playlist.continuation,
+                            )
+                        }
+                    },
+                    onFailure = {
+                        Toast.makeText(context, context.getString(R.string.couldnt_load_tracks), Toast.LENGTH_SHORT).show()
+                    },
+                )
+            }
+        }
+    }
     val playMood: (TopPickMood, String) -> Unit = { mood, title ->
         val hints = topPicks?.firstOrNull { it.kind == TopPickKind.MOOD }?.hints
         openTopPick(
@@ -3836,6 +3871,7 @@ private fun BitChordApp(
                                     onMoodsShowAll = { navigator.push(AppRoute.Moods) },
                                     artworkMotion = artworkMotion,
                                     replayYear = replayYearBadge,
+                                    onSantaCapTap = playChristmas,
                                 )
                                 }
                             }

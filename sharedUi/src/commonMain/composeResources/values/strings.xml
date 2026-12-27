@@ -303,6 +303,7 @@
     <string name="library_sort_alphabetical_desc">Alphabetical (Z–A)</string>
     <string name="library_kind_playlist">Playlist</string>
     <string name="library_kind_album">Album</string>
+    <string name="santa_cap_play">Play Christmas music</string>
     <plurals name="library_item_count">
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>

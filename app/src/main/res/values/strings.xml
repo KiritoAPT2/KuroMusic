@@ -1855,4 +1855,5 @@
     <string name="lock_screen_keep_awake_subtitle">Stops the screen timing out while the player shows. Uses more battery</string>
     <string name="smart_track_buffering">Smart track buffering</string>
     <string name="smart_track_buffering_subtitle">Stores the full track temporarily to prevent playback interruptions. Uses extra storage and data</string>
+    <string name="christmas_playlist">Christmas Hits</string>
 </resources>
