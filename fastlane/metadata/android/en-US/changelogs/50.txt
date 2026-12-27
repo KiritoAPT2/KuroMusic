@@ -1,0 +1,5 @@
+- Add full-screen Lock Screen player with seamless blurred cover integration, dynamic artwork colors, battery badge, and optional status bar hiding.
+- Add Spotify-style Library search, list/grid toggle, and quick filter chips for Playlists and Albums.
+- Add optional Smart Track Buffering and 1 MiB audio cache fragments for smoother playback.
+- Improve Listen Together status when no default party server is configured.
+- Fix lyrics instrumental-break detection and addon rate-limit/cache handling.
